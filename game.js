@@ -110,7 +110,7 @@
   // 입력
   const inp = { gas: 0, brake: 0, hand: 0, wheel: 0 }, keys = {}; let turn = 0, grab = null, dragged = 0; const LOCK = () => K.lock || 2.6;
   const press = (id, f) => { const e = $(id), set = v => ev => { ev.preventDefault(); if (v) try { e.setPointerCapture(ev.pointerId); } catch (x) { } e.classList.toggle('on', !!v); f(v); }; e.addEventListener('pointerdown', set(1)); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, set(0)); e.addEventListener('contextmenu', ev => ev.preventDefault()); };
-  press('gas', v => { inp.gas = v; if (v && !gear) toast('기어를 D나 R로 바꾸세요'); }); press('brake', v => inp.brake = v); press('hand', v => inp.hand = v); press('horn', v => { if (v) { tone(420, .5, .14); tone(530, .5, .14); } });
+  press('gas', v => { inp.gas = v; if (v && !gear) toast('기어를 D나 R로 바꾸세요'); }); press('brake', v => inp.brake = v); press('horn', v => { if (v) { tone(420, .5, .14); tone(530, .5, .14); } });
   const wh = $('wheel'), ang = e => { const r = wh.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
   wh.addEventListener('pointerdown', e => { e.preventDefault(); wh.setPointerCapture(e.pointerId); grab = ang(e); });
   wh.addEventListener('pointermove', e => { if (grab === null) return; const a = ang(e), d = Math.atan2(Math.sin(a - grab), Math.cos(a - grab)); grab = a; turn = Math.max(-LOCK(), Math.min(LOCK(), turn + d)); });
