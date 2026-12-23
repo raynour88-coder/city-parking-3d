@@ -11,8 +11,9 @@
     truck: { name: '한짐 1톤 전기트럭', L: 5.1, W: 1.74, base: 2.81, acc: 3.8, max: 33.4, lock: 10.7, ev: { pw: 58, regen: 1.5, rpm: 334 } },
     // 2인승 전기 로보캡: 163kW, 1,412kg. 전장, 축간거리, 최고 속도는 공개 수치를 찾지 못해 추정
     cab: { name: '금빛 로보캡', L: 4.25, W: 1.75, base: 2.74, acc: 5.4, max: 44, ev: { pw: 95, regen: 1.9, rpm: 300 } },
-    // 가솔린 2.5 터보 281마력, 공차 1,795kg (공개 카탈로그)
-    boxy: { name: '네모 패밀리 SUV', L: 4.83, W: 1.9, base: 2.815, acc: 5.6, max: 58 },
+    // 1.6 터보 하이브리드: 엔진 180마력 + 모터 47.7kW, 합산 235마력, 공차 1,895kg (공개 카탈로그). 최고 속도와 변속 시점은 추정
+    // hy: 단마다 엔진이 4,800rpm에 닿는 속도(m/s)
+    boxy: { name: '네모 패밀리 SUV', L: 4.83, W: 1.9, base: 2.815, acc: 4.6, max: 52, ev: { pw: 74, regen: 1.3, rpm: 230 }, hy: [11, 19, 28, 38, 50, 66] },
     // 796cc 3기통 수동 경차. 최고 시속 143km
     mini: { name: '꼬마 경차 800', L: 3.34, W: 1.4, base: 2.335, acc: 3.3, max: 39.7 },
   };
@@ -151,12 +152,19 @@
     const c = Math.cos(p.a), s = Math.sin(p.a);
     p.x += (c * p.v - s * p.u) * dt; p.y += (s * p.v + c * p.u) * dt;
   }
+  // 하이브리드 엔진: 출발과 저속은 모터만, 힘을 더 쓰거나 고속이면 엔진이 켜지고 발을 떼면 잠시 뒤 꺼진다
+  function hybrid(p, k, gas, gear, dt) {
+    const s = Math.abs(p.v), want = gear > 0 && (gas ? s > 6.5 : s > 30);
+    p.wait = want ? 1 : Math.max(0, (p.wait || 0) - dt); p.eng = p.wait > 0;
+    let g = Math.min(p.gear || 0, k.hy.length - 1); const at = n => s / k.hy[n] * 4800; while (g < k.hy.length - 1 && at(g) > (gas ? 4300 : 2300)) g++; while (g > 0 && at(g) < (gas ? 1900 : 1200)) g--; p.gear = g;
+    const to = p.eng ? Math.max(1250, at(g)) : 0; p.er = (p.er || 0) + (to - (p.er || 0)) * (1 - Math.exp(-(to ? 9 : 6) * dt)); if (!to && p.er < 40) p.er = 0;
+  }
   const gap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   function parked(p, k, m) {
     const g = m.goal, c = Math.cos(g.a), s = Math.sin(g.a);
     if (m.face !== undefined && gap(p.a, m.face) > .4) return false;
     return corners(body(p, k)).every(([x, y]) => (x -= g.x, y -= g.y, Math.abs(x * c + y * s) <= g.l / 2 + .15 && Math.abs(-x * s + y * c) <= g.w / 2 + .1));
   }
-  root.RULES = { CARS, TYPES, ROADS, ROAD_W, bays, cars, solids, trees, OBS, MISSIONS, push, body, place, step, parked, gap };
+  root.RULES = { CARS, TYPES, ROADS, ROAD_W, bays, cars, solids, trees, OBS, MISSIONS, push, body, place, step, hybrid, parked, gap };
   if (typeof module !== 'undefined') module.exports = root.RULES;
 })(typeof window !== 'undefined' ? window : globalThis);
