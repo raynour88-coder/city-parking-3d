@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>시티 파킹 3D</title>
-<meta name="claude:search" content="A 3D city driving and parking simulator in Korean for phones. The player drives freely around a small town with a steering wheel, pedals, gear lever, turn signals and hazard lights, takes on twenty parking missions, earns coins and customises cars in a garage. Sunny low-poly city with blue parking-sign panels. Also known as a car parking game or driving simulator.">
+<meta name="claude:search" content="A 3D city driving and parking simulator in Korean for phones. The player drives freely around a small town or a 1:1 map of the roads of Gangdong-dong, Busan, with a steering wheel, pedals, gear lever, turn signals and hazard lights, takes on twenty parking missions, earns coins and customises cars in a garage. Sunny low-poly city with blue parking-sign panels. Also known as a car parking game or driving simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
 <style>
@@ -19,8 +19,8 @@ h1,h2,b.n{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:40
 #map{width:104px;height:104px;border-radius:16px;border:3px solid #fff;flex:none;background:#777}
 #menu{margin-left:auto;display:grid;grid-template-columns:repeat(3,auto);gap:6px}
 #menu button{padding:6px 8px;font-size:14px;white-space:nowrap}
-#coins{background:var(--deep);border-radius:12px;padding:10px 8px;font-size:15px;white-space:nowrap;text-align:center}
-#coins i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--yel);margin-right:6px}
+#coins{white-space:nowrap;font-weight:700;margin-left:4px}
+#coins i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--yel);margin-right:4px}
 #card{position:fixed;top:124px;left:12px;max-width:min(330px,calc(100% - 24px));background:var(--blue);border-radius:14px;padding:10px 14px;pointer-events:none}
 #card h2{font-size:22px}#card p{margin:3px 0 0;font-size:15px}
 #card b{color:var(--yel)}
@@ -56,6 +56,7 @@ h1,h2,b.n{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:40
 .sw{width:44px;border-radius:50%;padding:0}
 .lab{font-size:14px;margin:0 0 4px}
 input[type=range]{width:100%;height:44px;accent-color:var(--yel)}
+#regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#regs button{text-align:left;padding:12px;min-height:72px;display:flex;flex-direction:column;justify-content:space-between}#regs b{font-size:18px}#regs span{font-size:14px}#regs [aria-pressed=true]{outline:3px solid var(--yel);outline-offset:-3px}.src{margin:12px 0 0}
 #end{text-align:center}#end h1{font-size:44px}#end .st{font-size:44px;line-height:1.2}#end div.b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 #toast{position:fixed;left:50%;top:32%;transform:translateX(-50%);background:var(--yel);color:#1b1b1b;font-weight:700;border-radius:12px;padding:8px 16px;pointer-events:none;white-space:nowrap}
 @media(max-width:389px){#pads{padding:0 10px 18px;gap:6px}#wheel{width:34vw}#feet{gap:5px}#blink{left:10px}#side{right:10px}.pedal{width:58px;font-size:13px}}
@@ -63,8 +64,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yel)}
 </style></head><body>
 <canvas id="view" aria-label="3D 주행 화면"></canvas>
 <div id="top"><canvas id="map" width="208" height="208" aria-label="지도"></canvas>
-<div id="menu"><div id="coins"><i></i><span id="cn">0</span></div><button id="mMis">미션</button><button id="mCam">시점</button><button id="mGar">차고</button><button id="mTime">시간대</button><button id="mSnd" aria-pressed="true">소리 끄기</button></div></div>
-<div id="card"><h2 id="ct">시티 파킹 3D</h2><p id="cp"></p><div id="hp"><span>내구도</span><div id="hpB"><i></i></div><b id="hpN">100%</b></div><div id="hold" hidden><i></i></div></div>
+<div id="menu"><button id="mReg">지역</button><button id="mMis">미션</button><button id="mCam">시점</button><button id="mGar">차고</button><button id="mTime">시간대</button><button id="mSnd" aria-pressed="true">소리 끄기</button></div></div>
+<div id="card"><h2 id="ct">시티 파킹 3D</h2><p id="cp"></p><div id="hp"><span>내구도</span><div id="hpB"><i></i></div><b id="hpN">100%</b><span id="coins"><i></i><span id="cn">0</span></span></div><div id="hold" hidden><i></i></div></div>
 <div id="sense" hidden></div><div id="toast" role="status" hidden></div>
 <div id="blink"><button id="bL" aria-label="왼쪽 깜박이" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="M14 1V7H31V17H14V23L1 12Z"/></svg></button><button id="bH" aria-label="비상등" aria-pressed="false"><svg viewBox="0 0 32 28"><path d="M16 1 31 27H1ZM16 7 6.500 24H25.500ZM16 12 22 22H10Z" fill-rule="evenodd"/></svg></button><button id="bR" aria-label="오른쪽 깜박이" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="M18 1V7H1V17H18V23L31 12Z"/></svg></button></div>
 <div id="side"><button id="horn">경적</button><button id="lamp" aria-pressed="false">전조등</button></div>
@@ -72,7 +73,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yel)}
 <div id="mid"><div id="speed"><b class="n" id="sp">0</b> <small>km/h</small><div id="rp">0 rpm</div><div id="pw" aria-label="모터 출력과 회생"><i></i></div></div><div id="gear"><button data-g="-1">R</button><button data-g="0">N</button><button data-g="1">D</button></div></div>
 <div id="feet"><button class="pedal" id="brake">브레이크</button><button class="pedal" id="gas">엑셀</button></div></div>
 <section class="sheet" id="mis" hidden><header><h1>주차 미션</h1><button data-x>닫기</button></header><div id="list"></div></section>
+<section class="sheet" id="reg" hidden><header><h1>어디서 달릴까요</h1><button data-x>닫기</button></header><div id="regs"></div><p class="lab src">강동동은 실제 도로와 건물 위치를 1:1로 옮겼습니다. 건물 높이와 겉모습, 비닐하우스, 나무는 꾸민 것입니다. 지도: Overture Maps Foundation, © OpenStreetMap contributors</p></section>
 <section class="sheet" id="gar" hidden><header><h1>차고</h1><button data-x class="go">완료</button></header><p class="lab">차량</p><div class="row" id="gCar"></div><div id="fix"><b id="gHp"></b><button id="gFix" class="go" hidden></button></div><p class="lab">차체 색</p><div class="row" id="gPaint"></div><p class="lab">휠 색</p><div class="row" id="gRim"></div><p class="lab">하부 조명</p><div class="row" id="gGlow"></div><div class="row"><button id="gWing">리어 스포일러</button></div><label class="lab" for="gH">차체 높이</label><input type="range" id="gH" min="-8" max="14"></section>
 <section class="sheet" id="end" hidden><h1 id="eT"></h1><div class="st" id="eS"></div><p id="eP"></p><div class="b"><button id="eFix" hidden></button><button id="eR">다시</button><button id="eF">자유주행</button><button id="eN" class="go">다음 미션</button></div></section>
-<script src="three.min.js"></script><script src="rules.js"></script><script src="models.js"></script><script src="game.js"></script>
+<script src="three.min.js"></script><script src="rules.js"></script><script src="models.js"></script><script src="gangdong.js"></script><script src="region.js"></script><script src="game.js"></script>
 </body></html>
