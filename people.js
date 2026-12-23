@@ -1,14 +1,14 @@
 // 거리의 사람들. 남녀노소 열한 가지 몸을 직접 빚고, 걷는 동작은 그래픽 칩(셰이더)에서 계산해 여러 명이 걸어도 가볍다.
 (function () {
   const T = THREE, C = c => new T.Color(c).convertSRGBToLinear(), TAU = Math.PI * 2, ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  const DUSK = new T.Color(.35, .36, .4), SKIN = '#d8a585', LIP = '#b4705f';
+  const DUSK = new T.Color(.35, .36, .4), SKIN = '#d8a585', LIP = '#b4705f', FLESH = { '#d8a585': '#ffffff', '#c8957a': '#ece4dc', '#cf9a7a': '#f4eeea', '#d19c7c': '#f7f1ec', '#cb9474': '#efe8e2', '#b4705f': '#d3a79a' };   // 살색 부분은 사람마다 다른 피부색을 곱한다
   // slot: 0 정해진 색, 1 머리, 2 윗옷, 3 아래옷. limb: 0 몸, 1/2 왼/오른 다리, 3/4 왼/오른 팔, 5 치마
   let LOW = false;   // 멀리 있는 사람은 면을 줄인다
   const few = (n, k, m) => LOW ? Math.max(m, Math.round(n * k)) : n;
   function maker() {
     const P = [], N = [], K = [], S = [], I = [];
     const put = (g, c, slot = 0, limb = 0) => {
-      if (!g) return;
+      if (!g) return; if (!slot && FLESH[c]) { slot = 4; c = FLESH[c]; }
       const o = P.length / 3, p = g.attributes.position, n = g.attributes.normal, k = C(c), v = g.userData.shade; for (let i = 0; i < p.count; i++) { const s = v ? v[i] : 1; P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); K.push(k.r * s, k.g * s, k.b * s); S.push(slot, limb); }
       for (const i of g.index ? g.index.array : [...Array(p.count).keys()]) I.push(o + i);
     };
@@ -69,9 +69,14 @@
     m.put(ball(...A(.0925, .058, 0), .006 * hs, .0055 * hs, .024 * hs, 8, 5), LIP);
     if (o.glasses) for (const s of [-1, 1]) { m.put(new T.TorusGeometry(.019 * hs, .0024, 5, 14).rotateY(Math.PI / 2).translate(...A(.104, .132, s * .031)), '#1d1d20'); m.put(bx(.1 * hs, .004, .003, ...A(.055, .136, s * .076)), '#1d1d20'); }
     // 머리카락: 방향마다 내려오는 길이가 다르다
-    const hair = o.hair || 'short', back = { short: .055, bob: .0, long: -.2, perm: .035, pony: .06, bald: .06, boy: .06 }[hair], puff = { short: .012, bob: .02, long: .017, perm: .034, pony: .011, bald: .006, boy: .017 }[hair], front = hair === 'bald' ? .245 : hair === 'bob' || hair === 'boy' ? .163 : .19, side = hair === 'long' || hair === 'bob' ? back + .015 : .115;
-    m.put(skin((u, v) => { const a = (.5 - u) * TAU, c = Math.cos(a), low = c > .55 ? front : c > -.1 ? side + (front - side) * ss(.32, .55, c) : back + (side - back) * ss(-.55, -.1, c), y = .262 + puff * .6 + (low - .262 - puff * .6) * v; const k = v < .02 ? .02 : 1, q = y > .15 ? Math.sqrt(Math.max(0, 1 - Math.pow((y - .15) / (.113 + puff * .62), 2))) : 1; let rx = .1 * q, rz = .08 * q; const e = 1 + (hair === 'perm' ? .09 * Math.sin(a * 9) * Math.sin(v * 17) : .015 * Math.sin(a * 23)); rx = (rx + puff * q) * k * e; rz = (rz + puff * q) * k * e; if (y < .075) { rx = .1 + puff; rz = .078 + puff; } return A(-.004 + c * rx - (y < .06 ? .012 : 0), y, Math.sin(a) * rz); }, 40, 12, (u, v) => .82 + .18 * Math.sin(u * 90) * Math.sin(u * 37)), '#fff', 1);
+    const hair = o.hair || 'short', back = { short: .055, bob: .0, long: -.2, perm: .035, pony: .06, bald: .06, boy: .06, crop: .075, curl: -.1, bun: .07, two: .1 }[hair], puff = (o.cap || o.beanie ? .3 : 1) * { short: .012, bob: .02, long: .017, perm: .034, pony: .011, bald: .006, boy: .017, crop: .004, curl: .036, bun: .011, two: .022 }[hair], front = hair === 'bald' ? .245 : hair === 'bob' || hair === 'boy' ? .163 : hair === 'crop' ? .205 : hair === 'two' ? .172 : .19, side = hair === 'long' || hair === 'bob' || hair === 'curl' ? back + .015 : hair === 'two' ? .16 : .115;
+    m.put(skin((u, v) => { const a = (.5 - u) * TAU, c = Math.cos(a), low = c > .55 ? front : c > -.1 ? side + (front - side) * ss(.32, .55, c) : back + (side - back) * ss(-.55, -.1, c), y = .262 + puff * .6 + (low - .262 - puff * .6) * v; const k = v < .02 ? .02 : 1, q = y > .15 ? Math.sqrt(Math.max(0, 1 - Math.pow((y - .15) / (.113 + puff * .62), 2))) : 1; let rx = .1 * q, rz = .08 * q; const e = 1 + (hair === 'perm' || hair === 'curl' ? .09 * Math.sin(a * 9) * Math.sin(v * 17) : .015 * Math.sin(a * 23)); rx = (rx + puff * q) * k * e; rz = (rz + puff * q) * k * e; if (y < .075) { rx = .1 + puff; rz = .078 + puff; } return A(-.004 + c * rx - (y < .06 ? .012 : 0), y, Math.sin(a) * rz); }, 40, 12, (u, v) => .82 + .18 * Math.sin(u * 90) * Math.sin(u * 37)), '#fff', 1);
     if (hair === 'pony') { m.put(loft([[hy + .2 * hs, hx - .11 * hs, 0, .022, .024], [hy + .14 * hs, hx - .15 * hs, 0, .036, .034], [hy + .02 * hs, hx - .15 * hs, 0, .03, .028], [hy - .09 * hs, hx - .13 * hs, 0, .01, .01]], 9, 7), '#eee', 1); m.put(ball(...A(-.112, .195, 0), .016, .02, .022, 7, 5), o.band || '#d2456a'); }
+    if (hair === 'bun') { m.put(ball(...A(-.1, .235, 0), .045, .045, .048, 10, 8), '#f4f4f4', 1); }
+    if (hair === 'two') m.put(loft([[hy + .15 * hs, hx - .012 * hs, 0, .1 * hs, .0805 * hs], [hy + .08 * hs, hx - .03 * hs, 0, .082 * hs, .0785 * hs]], 14, 3), '#777', 1);
+    if (o.beanie) m.put(skin((u, v) => { const a = -u * TAU, q = Math.sqrt(1 - Math.pow(1 - v, 2.4)), k = v > .74 ? 1.05 : 1; return A(-.008 + Math.cos(a) * .117 * q * k, .165 + .13 * (1 - v), Math.sin(a) * .099 * q * k); }, 20, 9, (u, v) => .86 + .14 * Math.sin(u * TAU * 22)), o.beanie);
+    if (o.phones) { m.put(new T.TorusGeometry(.106 * hs, .009, 6, 16, Math.PI).rotateY(Math.PI / 2).translate(...A(-.005, .155, 0)), o.phones); for (const s of [-1, 1]) m.put(ball(...A(-.004, .118, s * .096), .036, .042, .018, 10, 6), o.phones); }
+    if (o.beard) m.put(skin((u, v) => { const r = lerpRow(face, .56 + v * .4), a = (.5 - u) * (1.9 - v * .5); return [r[1] + (r[3] + .003) * Math.cos(a), r[0], (r[4] + .003) * Math.sin(a)]; }, 10, 5), o.beard);
     if (o.cap) { m.put(skin((u, v) => { const a = -u * TAU, q = Math.cos(v * 1.5); return A(-.004 + Math.cos(a) * .116 * Math.sqrt(1 - q * q * 0 - Math.pow(1 - v, 2.6)), .185 + .095 * (1 - v), Math.sin(a) * .096 * Math.sqrt(1 - Math.pow(1 - v, 2.6))); }, 18, 7), o.cap); if (o.brim) m.put(skin((u, v) => { const a = -u * TAU, r = .1 + .062 * v; /*위*/ return A(-.004 + Math.cos(a) * (r + .016), .19 - .022 * v, Math.sin(a) * r); }, 20, 1), o.cap), m.put(skin((u, v) => { const a = u * TAU, r = .1 + .062 * v; return A(-.004 + Math.cos(a) * (r + .016), .188 - .022 * v, Math.sin(a) * r); }, 20, 1), '#777'); else m.put(skin((u, v) => { const a = (.5 - u) * 1.9 + 0, r = .1 + .085 * v; return A(-.012 + Math.cos(a) * (r + .01), .193 - .02 * v, Math.sin(a) * r * .95); }, 10, 2), o.cap), m.put(skin((u, v) => { const a = (u - .5) * 1.9, r = .1 + .085 * v; return A(-.012 + Math.cos(a) * (r + .01), .191 - .02 * v, Math.sin(a) * r * .95); }, 10, 2), '#444'); }
     if (o.pack) { const c = o.pack; m.put(loft([[1.44, -.17, 0, .04, .09], [1.41, -.185, 0, .075, .135], [1.25, -.195, 0, .09, .15], [1.05, -.19, 0, .085, .145], [1.0, -.18, 0, .05, .11]], 14, 8, .6), c); m.put(loft([[1.2, -.275, 0, .02, .09], [1.17, -.28, 0, .035, .105], [1.06, -.27, 0, .03, .1]], 12, 4, .6), '#' + new T.Color(c).multiplyScalar(.75).getHexString()); for (const s of [-1, 1]) m.put(skin((u, v) => { const t = Math.min(1, v * 1.7) * Math.PI, f = Math.max(0, v - .59) / .41, q = (u - .5) * .04 * s; return [-.012 - Math.cos(t) * (.098 + f * .03), 1.385 + Math.sin(t) * .085 - f * .25, s * (.088 + f * .012) + q]; }, 1, 14), c); }
     if (o.scarf) m.put(loft([[hy + .02, hx - .02, 0, .075, .078], [hy - .02, hx - .02, 0, .095, .1], [hy - .06, hx - .02, 0, .085, .1]], 14, 5), o.scarf);
@@ -81,22 +86,35 @@
   }
   const TOPS = { suit: ['#262b36', '#3b3f46', '#1f2f4a', '#4b443d'], shirt: ['#e9ecef', '#7fa6c9', '#c8553d', '#4c6b52', '#2f3742', '#d9b25b', '#8d8f94'], coat: ['#b99b77', '#5c6a7d', '#7a2f35', '#e6ddcf', '#31353d', '#8a6f5a'], bright: ['#e2574c', '#f0b83c', '#4aa3d8', '#7cbf5a', '#ea8fb0', '#8c6cc9'], old: ['#6d5a4a', '#5e6b58', '#7b7f86', '#8a4b52', '#4b5667'], school: ['#22304d', '#3a3d45', '#4c2f36'] };
   const BOT = { suit: null, pants: ['#2b3446', '#1f2125', '#5b6470', '#8a7a62', '#3d4f6e'], skirt: ['#27303f', '#8a3b46', '#c9b79a', '#4a5b52', '#2b2b30'], old: ['#4d4a45', '#6b6258', '#383d47'] };
-  const DARK = ['#17130f', '#1f1814', '#2b1f18', '#3a281c'], GREY = ['#b9b7b3', '#d8d6d2', '#8f8d8a'];
+  const DARK = ['#17130f', '#1f1814', '#2b1f18', '#3a281c'], GREY = ['#b9b7b3', '#d8d6d2', '#8f8d8a', '#6f6c69'], TINT = ['#17130f', '#2b1f18', '#5a3a24', '#7d5230', '#a87a48', '#6b2f22', '#8d8478', '#3c3340'];
+  const TONE = ['#f3d3bd', '#ecc6aa', '#e2b595', '#d8a585', '#d8a585', '#cb9672', '#b98260', '#8a5a3e'];
   // s 키 배율, v 걷는 속도(m/s)
   const KINDS = {
     suit: { n: '회사원', s: 1, v: 1.45, top: TOPS.suit, bot: null, hair: DARK, o: { open: '#eef0f2', tie: '#7a2030', shoe: '#17130f', sole: '#2a2522', hem: .85, coat: 1 } },
-    man: { n: '청년', s: 1.01, v: 1.35, top: TOPS.shirt, bot: BOT.pants, hair: DARK, o: { short: 1, pack: '#2d3138', shoe: '#e8e8e6', belt: '#2a211a' } },
+    man: { n: '청년', s: 1.01, v: 1.35, top: TOPS.shirt, bot: BOT.pants, hair: TINT, o: { short: 1, pack: '#2d3138', shoe: '#e8e8e6', belt: '#2a211a' } },
     phone: { n: '전화 보는 청년', s: .99, v: 1.05, top: ['#4a4f57', '#7a8b6f', '#30384a', '#a7a9ac'], bot: BOT.pants, hair: DARK, hold: 1, o: { phone: 1, cap: '#23262c', coat: 1, shoe: '#d9d5cd' } },
-    lady: { n: '긴 머리 여성', s: .94, v: 1.3, top: TOPS.coat, bot: BOT.pants, hair: DARK, o: { fem: 1, hair: 'long', coat: 1, hem: .74, buttons: '#2a2420', shoe: '#3a2a22', sole: '#2a2522', pants: .84 } },
-    skirt: { n: '치마 입은 여성', s: .93, v: 1.25, top: TOPS.shirt, bot: BOT.skirt, hair: DARK, o: { fem: 1, hair: 'bob', skirt: .56, hem: .97, flare: .07, shoe: '#2a2023', sole: '#2a2023', bag: '#a4643c' } },
+    lady: { n: '긴 머리 여성', s: .94, v: 1.3, top: TOPS.coat, bot: BOT.pants, hair: TINT, o: { fem: 1, hair: 'long', coat: 1, hem: .74, buttons: '#2a2420', shoe: '#3a2a22', sole: '#2a2522', pants: .84 } },
+    skirt: { n: '치마 입은 여성', s: .93, v: 1.25, top: TOPS.shirt, bot: BOT.skirt, hair: TINT, o: { fem: 1, hair: 'bob', skirt: .56, hem: .97, flare: .07, shoe: '#2a2023', sole: '#2a2023', bag: '#a4643c' } },
     mom: { n: '장보는 어머니', s: .92, v: 1.15, top: TOPS.coat, bot: BOT.pants, hair: DARK, o: { fem: 1, hair: 'pony', wide: 1.06, belly: .012, bag: '#d8cfa9', shoe: '#dcd6cc', pants: .95 } },
     grandpa: { n: '할아버지', s: .95, v: .85, top: TOPS.old, bot: BOT.old, hair: GREY, o: { old: 1, hair: 'bald', cap: '#5a5046', brim: 1, stoop: .5, belly: .02, cane: 1, glasses: 1, open: '#dad6cc', shoe: '#3a2a20' } },
     grandma: { n: '할머니', s: .87, v: .8, top: ['#a5525e', '#7d5f8d', '#b27a4c', '#5d7f88'], bot: BOT.old, hair: GREY, o: { old: 1, fem: 1, hair: 'perm', stoop: .7, belly: .035, wide: 1.1, vest: '#6a4f5c', bag: '#4a6b57', pants: 1.12, shoe: '#5a3b44' } },
     teen: { n: '학생', s: .97, v: 1.3, top: TOPS.school, bot: ['#4c5563', '#2c3342'], hair: DARK, o: { open: '#f1f2f3', tie: '#8a2a35', pack: '#39424f', hair: 'boy', shoe: '#eceae5' } },
+    uncle: { n: '아저씨', s: .98, v: 1.15, top: ['#2f5d8a', '#7a3b3b', '#58764f', '#c9cdd0', '#b98b3e'], bot: BOT.old, hair: DARK, o: { short: 1, hair: 'bald', wide: 1.12, belly: .055, shoe: '#2c221c', beard: '#8f7463' } },
+    office: { n: '정장 여성', s: .95, v: 1.35, top: ['#2c313b', '#54586a', '#8b7f73', '#6b2f3a', '#d9d4ca'], bot: ['#2c313b', '#3f434c', '#1f2125'], hair: TINT, o: { fem: 1, hair: 'bun', open: '#f3f1ee', glasses: 1, coat: 1, hem: .88, shoe: '#17130f', sole: '#17130f', pants: .84, bag: '#2a2523' } },
+    hood: { n: '후드 청년', s: 1, v: 1.2, top: ['#8f9398', '#c9a13b', '#4d7a68', '#b5533f', '#d8d3ca', '#5c5f8d'], bot: ['#23262b', '#6f6553', '#4a5f80'], hair: TINT, o: { hair: 'two', coat: 1, hem: .86, scarf: '#9a9da1', phones: '#ececec', pants: 1.14, shoe: '#f2f0ec' } },
+    curly: { n: '파마 머리 여성', s: .93, v: 1.2, top: ['#d98a5b', '#5f8f8a', '#b8a2cc', '#efe6d8', '#8a3d4b'], bot: BOT.skirt, hair: TINT, o: { fem: 1, hair: 'curl', skirt: .36, hem: .97, flare: .05, shoe: '#e6ded2', bag: '#c7a06a', wide: 1.02 } },
+    knit: { n: '털모자 여성', s: .92, v: 1.2, top: ['#e8e2d6', '#a9bfd2', '#d3a3a0', '#7d8f6b', '#3d4350'], bot: ['#3d4f6e', '#1f2125', '#8a7a62'], hair: TINT, o: { fem: 1, hair: 'long', beanie: '#c2685a', scarf: '#e4d7bd', coat: 1, hem: .8, wide: 1.1, shoe: '#a8763f', sole: '#5a4026', pants: .86 } },
+    hiker: { n: '등산복 할아버지', s: .96, v: 1.15, top: ['#c23b34', '#2f6fae', '#e07b26', '#4f8a4a'], bot: ['#3a3d42', '#5c5548'], hair: GREY, o: { old: 1, hair: 'crop', cap: '#38424e', pack: '#4e6b3c', stoop: .18, glasses: 1, shoe: '#6a4f38', sole: '#241f1b', open: '#e9e6dc' } },
+    sunhat: { n: '모자 쓴 할머니', s: .88, v: .85, top: ['#e3a5b0', '#8fb8b0', '#d9c27a', '#9b86b5'], bot: ['#5b4a63', '#4a5560', '#7a5a4a'], hair: GREY, o: { old: 1, fem: 1, hair: 'perm', cap: '#e8d9b4', brim: 1, stoop: .45, belly: .03, wide: 1.06, pants: 1.16, shoe: '#efe9de', bag: '#b8556a' } },
+    worker: { n: '현장 근로자', s: 1.0, v: 1.25, top: ['#3f4b58', '#59616a'], bot: ['#3f4b58', '#6a6354'], hair: DARK, o: { hair: 'crop', cap: '#f1c21b', vest: '#e8641c', wide: 1.08, shoe: '#8a5a2c', sole: '#2a211a', belt: '#2a211a', beard: '#9a7f6e' } },
+    runner: { n: '운동하는 사람', s: .99, v: 2.3, top: ['#2bb3a3', '#e2574c', '#f0b83c', '#e9ecef'], bot: ['#23262b', '#2d3a55'], hair: TINT, o: { hair: 'crop', short: 1, shorts: 1, sock: '#f5f5f5', shoe: '#ff6a3d', wide: .96 } },
+    uni: { n: '교복 여학생', s: .92, v: 1.25, top: TOPS.school, bot: ['#4c5563', '#7a3440', '#2f4a63'], hair: DARK, o: { fem: 1, hair: 'bob', open: '#f5f5f4', tie: '#8a2a35', skirt: .54, hem: .95, flare: .05, sock: '#f7f7f7', shoe: '#1b1613', pack: '#d8d0c0', phones: '#f2f2f2' } },
+    boy2: { n: '모자 쓴 아이', s: .62, v: 1.05, top: TOPS.bright, bot: ['#4a6a94', '#6b7a4a', '#8a6a4a'], hair: DARK, o: { head: 1.32, cap: '#f0b83c', wide: 1.05, belly: .02, pants: 1.12, shoe: '#3a8fd0', scarf: '#f3f0e8' } },
+    girl2: { n: '단발 아이', s: .72, v: 1.12, top: TOPS.bright, bot: ['#3c5273', '#a35a72', '#5a5f66'], hair: TINT, o: { head: 1.27, fem: 1, hair: 'bob', pack: '#8c6cc9', shoe: '#ffffff', pants: .92, belly: .012 } },
     boy: { n: '남자아이', s: .7, v: 1.15, top: TOPS.bright, bot: ['#3c5273', '#77694f', '#4a4d52'], hair: DARK, o: { head: 1.28, hair: 'boy', short: 1, shorts: 1, sock: '#f0f0ee', pack: '#2f6fc0', shoe: '#d6413a', wide: .98, belly: .012 } },
     girl: { n: '여자아이', s: .67, v: 1.1, top: ['#f3c6d3', '#fff0c9', '#cfe6f2', '#e98aa5'], bot: ['#e0607f', '#4b6ea8', '#8a6bb5', '#f0b83c'], hair: DARK, o: { head: 1.3, fem: 1, hair: 'pony', skirt: .58, flare: .1, hem: .96, sock: '#ffffff', shoe: '#c23a5a', pack: '#e77f9c', belly: .012 } }
   };
-  const HEAD = `attribute vec2 part; attribute vec3 iTop, iBot, iHair; attribute vec4 iAnim; uniform float uHold;
+  const HEAD = `attribute vec2 part; attribute vec3 iTop, iBot, iHair; attribute vec4 iAnim, iSkin; uniform float uHold;
 vec3 rz(vec3 p, vec3 o, float t){ vec3 q=p-o; float c=cos(t),s=sin(t); return o+vec3(c*q.x-s*q.y, s*q.x+c*q.y, q.z); }
 vec3 rx(vec3 p, vec3 o, float t){ vec3 q=p-o; float c=cos(t),s=sin(t); return o+vec3(q.x, c*q.y-s*q.z, s*q.y+c*q.z); }
 void pose(inout vec3 p, inout vec3 n){
@@ -109,33 +127,37 @@ void pose(inout vec3 p, inout vec3 n){
     float sw=smoothstep(1.46,1.36,y)*.35+.65; vec3 sh=vec3(0.,1.4,side*.185); p=rz(p,sh,up*sw); n=rz(n,O,up*sw); if(wv*R>.01){ float t=-wv*(2.7+.28*sin(ph)); p=rx(p,sh,t); n=rx(n,O,t); } }
   else if(part.y>4.5){ float d=max(0.,.95-y); p.x+=d*(am*.28*sin(ph*2.+p.z*6.)*.5)+sit*d*.9; p.y+=sit*d*.75; p.x*=1.+am*d*.5; }
   else { float t=am*.05*sin(ph); float c=cos(t*smoothstep(1.,1.4,y)),s=sin(t*smoothstep(1.,1.4,y)); p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z); p.x+=am*.03*smoothstep(.9,1.6,y); }
+  float hd=smoothstep(1.5,1.56,y)*step(part.y,.5), fc=fract(iSkin.w)-.5; p.z*=1.+hd*fc*.22; p.x+=hd*fc*.012; p.y+=hd*(y-1.5)*fc*-.16;
   p.y+=-am*.022+am*.03*abs(cos(ph))-sit*.44; }
 `;
-  const PAINT = `#include <color_vertex>\n if(part.x>2.5) vColor*=iBot; else if(part.x>1.5) vColor*=iTop; else if(part.x>.5) vColor*=iHair;`;
+  const PAINT = `#include <color_vertex>\n if(part.x>3.5) vColor*=iSkin.rgb; else if(part.x>2.5) vColor*=iBot; else if(part.x>1.5) vColor*=iTop; else if(part.x>.5) vColor*=iHair;
+ vPat=vec4(position, abs(part.x-2.)<.1?floor(iSkin.w):0.);`;
+  // 옷 무늬: 1 가로줄, 2 체크, 3 위아래 배색, 4 세로줄
+  const CLOTH = `#include <color_fragment>\n if(vPat.w>.5){ float k=1.; if(vPat.w<1.5) k=mix(1.,.42,smoothstep(.1,.25,sin(vPat.y*105.))); else if(vPat.w<2.5) k=(sin(vPat.y*80.)>.3?.62:1.)*(sin(vPat.z*80.)>.3?.62:1.); else if(vPat.w<3.5) k=vPat.y<1.24?.5:1.; else k=sin(vPat.z*130.)>.72?.7:1.; diffuseColor.rgb*=k; }`;
   const uNo = { value: 0 }, uYes = { value: 1 };
   function mats(hold) {
     const u = hold ? uYes : uNo, m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, envMapIntensity: .75 }), d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
-    m.onBeforeCompile = s => { s.uniforms.uHold = u; s.vertexShader = HEAD + s.vertexShader.replace('#include <color_vertex>', PAINT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 pp=position; pose(pp, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pp;'); };
+    m.onBeforeCompile = s => { s.uniforms.uHold = u; s.fragmentShader = 'varying vec4 vPat;\n' + s.fragmentShader.replace('#include <color_fragment>', CLOTH); s.vertexShader = 'varying vec4 vPat;\n' + HEAD + s.vertexShader.replace('#include <color_vertex>', PAINT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 pp=position; pose(pp, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pp;'); };
     d.onBeforeCompile = s => { s.uniforms.uHold = u; s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; vec3 nn = vec3(0.,1.,0.); pose(transformed, nn);'); };
     m.customProgramCacheKey = () => 'person'; d.customProgramCacheKey = () => 'personD'; return [m, d];
   }
   let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
-  const NEAR = 20;
+  const NEAR = 20, BASE = (() => { const q = new T.Color(1, 1, 1); return [q.r, q.g, q.b]; })();
   function makePeople(scene, cap = 22) {
     const sets = {}, all = [], M = new T.Matrix4(), S = new T.Vector3();
     for (const k in KINDS) {
       const d = KINDS[k], [m, dm] = mats(d.hold); sets[k] = { d, lod: [0, 1].map(l => {
-        LOW = !!l; const g = figure(d.o); LOW = false; const me = new T.InstancedMesh(g, m, cap); me.customDepthMaterial = dm; me.castShadow = true; me.frustumCulled = false; me.count = 0;
-        const at = {}; for (const [n, z] of [['iTop', 3], ['iBot', 3], ['iHair', 3], ['iAnim', 4]]) { at[n] = new T.InstancedBufferAttribute(new Float32Array(cap * z), z); at[n].setUsage(T.DynamicDrawUsage); g.setAttribute(n, at[n]); } scene.add(me); return { me, at };
+        LOW = !!l; const g = figure(d.o); LOW = false; const me = new T.InstancedMesh(g, m, cap); me.customDepthMaterial = dm; me.castShadow = !l; me.frustumCulled = false; me.count = 0;
+        const at = {}; for (const [n, z] of [['iTop', 3], ['iBot', 3], ['iHair', 3], ['iAnim', 4], ['iSkin', 4]]) { at[n] = new T.InstancedBufferAttribute(new Float32Array(cap * z), z); at[n].setUsage(T.DynamicDrawUsage); g.setAttribute(n, at[n]); } scene.add(me); return { me, at };
       }) };
     }
-    const add = (kind, o = {}) => { const d = KINDS[kind], c = q => { const x = C(q).lerp(DUSK, .05); return [x.r, x.g, x.b]; }, top = o.top || pick(d.top), p = { kind, x: 0, y: 0, a: 0, h: 0, ph: rnd() * 6, amp: 0, sit: 0, wave: 0, on: true, s: d.s * (.97 + rnd() * .06), v: d.v * (.92 + rnd() * .16), top: c(top), bot: c(o.bot || (d.bot ? pick(d.bot) : top)), hair: c(pick(d.hair)), ...o.set }; all.push(p); return p; };
+    const add = (kind, o = {}) => { const d = KINDS[kind], c = q => { const x = C(q).lerp(DUSK, .05); return [x.r, x.g, x.b]; }, top = o.top || pick(d.top), p = { kind, x: 0, y: 0, a: 0, h: 0, ph: rnd() * 6, amp: 0, sit: 0, wave: 0, on: true, s: d.s * (.95 + rnd() * .1), w: .93 + rnd() * .17, skin: [...c(pick(TONE)).map((v, i) => v / BASE[i]), 0], v: d.v * (.92 + rnd() * .16), top: c(top), bot: c(o.bot || (d.bot ? pick(d.bot) : top)), hair: c(pick(d.hair)), ...o.set }; p.skin[3] = (d.o.coat || d.o.open || d.o.vest || o.top ? 0 : pick([0, 0, 0, 1, 2, 3, 4])) + .05 + rnd() * .9; all.push(p); return p; };
     // 가까운 사람부터 그린다
     function sync(cx, cy, far = 115) {
       const by = {}; for (const p of all) { if (!p.on) continue; const d = (p.x - cx) ** 2 + (p.y - cy) ** 2; if (d < far * far) (by[p.kind] = by[p.kind] || []).push([d, p]); }
       for (const k in sets) {
         for (const l of [0, 1]) { const { me, at } = sets[k].lod[l], L = (by[k] || []).filter(e => e[0] > NEAR * NEAR == l); if (L.length > cap) { L.sort((a, b) => a[0] - b[0]); L.length = cap; }
-        L.forEach(([, p], i) => { M.makeRotationY(-p.a).scale(S.set(p.s, p.s, p.s)).setPosition(p.x, p.h || 0, p.y); me.setMatrixAt(i, M); at.iTop.array.set(p.top, i * 3); at.iBot.array.set(p.bot, i * 3); at.iHair.array.set(p.hair, i * 3); const v = at.iAnim.array; v[i * 4] = p.ph; v[i * 4 + 1] = p.amp; v[i * 4 + 2] = p.sit; v[i * 4 + 3] = p.wave; });
+        L.forEach(([, p], i) => { M.makeRotationY(-p.a).scale(S.set(p.s * p.w, p.s, p.s * p.w)).setPosition(p.x, p.h || 0, p.y); me.setMatrixAt(i, M); at.iTop.array.set(p.top, i * 3); at.iBot.array.set(p.bot, i * 3); at.iHair.array.set(p.hair, i * 3); at.iSkin.array.set(p.skin, i * 4); const v = at.iAnim.array; v[i * 4] = p.ph; v[i * 4 + 1] = p.amp; v[i * 4 + 2] = p.sit; v[i * 4 + 3] = p.wave; });
         me.count = L.length; me.visible = L.length > 0; if (L.length) { me.instanceMatrix.needsUpdate = true; for (const n in at) at[n].needsUpdate = true; } }
       }
     }

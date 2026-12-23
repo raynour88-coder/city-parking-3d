@@ -130,14 +130,19 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
 
     // 걷는 사람: 길 가장자리를 따라간다. stroll은 새 자리, pace는 v미터 나아가고 향한 방향을 돌려준다(끝이거나 멀면 null)
     const edge = (p, s) => { const r = roads[p.re], q = pose(r, s), o = p.rz * (r.w / 2 + .9 + p.ro); return { x: q.x - Math.sin(q.a) * o, y: q.y + Math.cos(q.a) * o, a: q.a + (p.rd < 0 ? Math.PI : 0) }; };
+    // 걸어도 되는 자리: 땅이거나 자기 길의 가장자리. 다른 큰길 위와 물, 건물 속은 안 된다
+    const free = (p, x, y) => { const g = ground(x, y), c = cell(x, y); if (g % 2 === 0 || !c) return false; for (const { a, b, r } of c.seg) { if (r === roads[p.re] || r.w < 5.5) continue; const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(x - a[0] - dx * k, y - a[1] - dy * k) < r.w / 2 + .3) return false; } return true; };
     const stroll = (p, x, y, min) => {
       p.on = false; for (let n = 0; n < 24; n++) {
         const a = Math.random() * 6.283, d = min + Math.random() * 95, c = cell(x + Math.cos(a) * d, y + Math.sin(a) * d); if (!c || !c.seg.length) continue; const e = roads.indexOf(c.seg[Math.floor(Math.random() * c.seg.length)].r), r = roads[e]; if (r.L < 20) continue;
         p.re = e; p.rz = Math.random() < .5 ? 1 : -1; p.rd = Math.random() < .5 ? 1 : -1; p.ro = Math.random() * .7; let best = 1e9; for (let s = 5; s < r.L; s += 12) { const q = pose(r, s), m = Math.hypot(q.x - x, q.y - y); if (m > min && m < 130 && Math.random() < .5 && Math.abs(m - d) < best) { best = Math.abs(m - d); p.rs = s; } } if (best > 60) continue;
-        const q = edge(p, p.rs); if (ground(q.x, q.y) !== 1 || c.obs.some(o => Math.hypot(o.x - q.x, o.y - q.y) < Math.max(o.w, o.h) / 2 + .5)) continue; p.bx = q.x; p.by = q.y; p.a = q.a; p.on = true; return;
+        const q = edge(p, p.rs); if (!free(p, q.x, q.y) || c.obs.some(o => Math.hypot(o.x - q.x, o.y - q.y) < Math.max(o.w, o.h) / 2 + .5)) continue; p.bx = q.x; p.by = q.y; p.a = q.a; p.on = true; return;
       }
     };
-    const pace = (p, v, x, y) => { p.rs += v * p.rd; const r = roads[p.re]; if (p.rs < 1 || p.rs > r.L - 1) { p.rd *= -1; p.rs = Math.max(1, Math.min(r.L - 1, p.rs)); } const q = edge(p, p.rs); if (Math.hypot(q.x - x, q.y - y) > 170) return null; if (ground(q.x, q.y) !== 1) p.rd *= -1; p.bx = q.x; p.by = q.y; return q.a || 1e-6; };
+    const pace = (p, v, x, y) => {                        // v가 0이면 방향만 묻는다. 막히면 그 자리에서 돌아선다
+      const r = roads[p.re]; if (v) { const s = p.rs + v * p.rd, q = edge(p, s); if (s < 1 || s > r.L - 1 || !free(p, q.x, q.y)) p.rd *= -1; else p.rs = s; }
+      const q = edge(p, p.rs); if (Math.hypot(q.x - x, q.y - y) > 170) return null; p.bx = q.x; p.by = q.y; return q.a || 1e-6;
+    };
 
     // 동전: 큰길 위에 드문드문
     const coins = []; for (const i of wide) { const r = roads[i], q = spot({ e: i, d: 1, s: r.L / 2 }, 0); if (!coins.some(c => Math.hypot(c[0] - q.x, c[1] - q.y) < 260)) coins.push([q.x, q.y]); }

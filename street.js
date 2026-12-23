@@ -49,19 +49,19 @@
   // ── 걷는 사람들 ──
   // 인도의 선은 길 중심에서 양쪽으로 하나씩, 가로세로 여섯 줄. 이웃한 두 줄 사이가 길이면 횡단보도다
   const line = (n, off) => ROADS[n >> 1] + (n & 1 ? off : -off), cross = (u, v, k) => (Math.min(u, v) & 1) === 0 && k > 0 && k < 5;
-  const GROUPS = [['mom', 'boy'], ['mom', 'girl'], ['grandpa', 'grandma'], ['man', 'lady'], ['teen', 'teen'], ['skirt', 'lady'], ['suit', 'suit'], ['mom', 'girl', 'boy'], ['grandma', 'girl'], ['phone', 'skirt']];
-  const LONE = ['suit', 'man', 'phone', 'lady', 'skirt', 'mom', 'grandpa', 'grandma', 'teen', 'lady', 'suit', 'man', 'teen', 'boy', 'phone', 'skirt', 'mom', 'grandma', 'grandpa', 'man', 'lady', 'suit', 'girl', 'teen', 'mom', 'grandpa', 'phone', 'suit', 'lady', 'skirt', 'boy', 'man', 'grandma', 'teen', 'mom', 'lady', 'man', 'suit', 'phone', 'skirt'];
+  const GROUPS = [['mom', 'boy'], ['mom', 'girl2'], ['grandpa', 'grandma'], ['man', 'lady'], ['teen', 'uni'], ['skirt', 'curly'], ['suit', 'office'], ['knit', 'girl', 'boy2'], ['sunhat', 'girl'], ['hood', 'knit'], ['hiker', 'uncle'], ['uni', 'uni'], ['uncle', 'mom'], ['boy', 'girl2'], ['worker', 'worker'], ['curly', 'boy2'], ['lady', 'office'], ['teen', 'teen'], ['grandpa', 'boy2'], ['hood', 'phone']];
+  const LONE = ['suit', 'man', 'phone', 'lady', 'uncle', 'office', 'grandpa', 'sunhat', 'teen', 'curly', 'hiker', 'hood', 'uni', 'boy', 'knit', 'skirt', 'mom', 'grandma', 'worker', 'man', 'lady', 'suit', 'girl2', 'uncle', 'curly', 'hiker', 'phone', 'office', 'hood', 'skirt', 'runner', 'man', 'sunhat', 'teen', 'mom', 'knit', 'uni', 'suit', 'phone', 'runner'];
   function makeCrowd(scene, statics) {
     const P = PEOPLE.makePeople(scene), walkers = [], still = [], rnd = Math.random, grid = new Map(), key = (x, y) => Math.floor(x / 4) * 1009 + Math.floor(y / 4);
     for (const o of statics) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = key(o.x + i * 4, o.y + j * 4); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o); }
     const team = kinds => { const L = kinds.map(k => P.add(k)), lead = L[0]; lead.mates = L.slice(1); lead.v = Math.min(...L.map(p => p.v)) * 1.03; const kid = /boy|girl/; lead.mates.forEach((m, i) => { m.dx = kid.test(m.kind) ? .05 : -.05; m.dy = (i % 2 ? -1 : 1) * (kid.test(m.kind) ? .46 : .6); m.lead = lead; }); walkers.push(lead); return lead; };
-    for (const g of [...GROUPS, ...GROUPS]) team(g); for (const k of LONE) team([k]);
+    for (const g of GROUPS) team(g); for (const k of LONE) team([k]);
     const LOOPS = [[[-10.3, 25], [-79.7, 25], [-79.7, 57], [-10.3, 57]], [[-45, 25], [-45, 10.3], [-79.7, 10.3], [-79.7, 25]]];
-    const runners = ['man', 'grandpa', 'lady', 'mom', 'grandma', 'boy'].map((k, n) => { const p = team([k]); p.loop = LOOPS[n % 2]; p.rev = n % 3 === 0; return p; });
+    const runners = ['runner', 'grandpa', 'curly', 'runner', 'sunhat', 'boy2'].map((k, n) => { const p = team([k]); p.loop = LOOPS[n % 2]; p.rev = n % 3 === 0; return p; });
     // 앉아 있거나 기다리는 사람
     const sit = (kind, x, y, a, s = 1) => { const p = P.add(kind); Object.assign(p, { x, y, a, sit: s, still: 1 }); still.push(p); return p; };
-    for (const [n, b] of RULES.benches.entries()) { const K = [['grandpa', 'grandma'], ['lady'], ['man', 'skirt'], ['grandma'], ['phone'], ['mom', 'girl']][n % 6]; K.forEach((k, i) => sit(k, b.x + Math.cos(b.a) * .06 - Math.sin(b.a) * (i - (K.length - 1) / 2) * .62, b.y + Math.sin(b.a) * .06 + Math.cos(b.a) * (i - (K.length - 1) / 2) * .62, b.a)); }
-    for (const [n, b] of BUS.entries()) [['teen', 'grandma'], ['suit', 'lady', 'phone'], ['mom', 'boy'], ['grandpa', 'skirt', 'teen']][n].forEach((k, i) => sit(k, b.x + DX[b.h] * (i * 1.1 - 1) + DY[b.h] * .5, b.y + DY[b.h] * (i * 1.1 - 1) - DX[b.h] * .5, b.a - H + (rnd() - .5) * .9, 0));
+    for (const [n, b] of RULES.benches.entries()) { const K = [['grandpa', 'grandma'], ['knit'], ['hood', 'skirt'], ['sunhat'], ['phone'], ['mom', 'girl2']][n % 6]; K.forEach((k, i) => sit(k, b.x + Math.cos(b.a) * .06 - Math.sin(b.a) * (i - (K.length - 1) / 2) * .62, b.y + Math.sin(b.a) * .06 + Math.cos(b.a) * (i - (K.length - 1) / 2) * .62, b.a)); }
+    for (const [n, b] of BUS.entries()) [['uni', 'grandma'], ['suit', 'curly', 'phone'], ['uncle', 'boy'], ['hiker', 'office', 'teen']][n].forEach((k, i) => sit(k, b.x + DX[b.h] * (i * 1.1 - 1) + DY[b.h] * .5, b.y + DY[b.h] * (i * 1.1 - 1) - DX[b.h] * .5, b.a - H + (rnd() - .5) * .9, 0));
 
     const begin = p => {
       p.off = 7.95 + rnd() * 2.6; p.sh = p.want = 0; p.sx = p.sy = 0; p.wait = 0; p.e = undefined;
@@ -75,7 +75,7 @@
       const L = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([u, v]) => [p.gx + u, p.gy + v]).filter(([x, y]) => x >= 0 && y >= 0 && x < 6 && y < 6 && !(x === p.ox && y === p.oy)), g = L[Math.floor(rnd() * L.length)];
       const along = g[0] !== p.gx; p.cw = along ? cross(p.gx, g[0], g[1]) : cross(p.gy, g[1], g[0]); p.node = p.cw ? (along ? at(Math.min(p.gx, g[0]) >> 1, g[1] >> 1) : at(g[0] >> 1, Math.min(p.gy, g[1]) >> 1)) : null; p.ox = p.gx; p.oy = p.gy; p.gx = g[0]; p.gy = g[1]; p.tx = line(g[0], p.off); p.ty = line(g[1], p.off); p.hold = !!p.cw;
     };
-    const mates = (p, snap) => { for (const m of p.mates) { const c = Math.cos(p.a), s = Math.sin(p.a), x = p.x + c * m.dx - s * m.dy, y = p.y + s * m.dx + c * m.dy, k = snap ? 1 : .12; m.x = snap ? x : m.x + (x - m.x) * k; m.y = snap ? y : m.y + (y - m.y) * k; m.a = snap ? p.a : m.a + ang(p.a - m.a) * k; m.on = p.on; } };
+    const mates = (p, snap) => { for (const m of p.mates) { const c = Math.cos(p.a), s = Math.sin(p.a), x = p.x + c * m.dx - s * m.dy, y = p.y + s * m.dx + c * m.dy, k = snap ? 1 : .05, ox = m.x, oy = m.y; m.x = snap ? x : m.x + (x - m.x) * k; m.y = snap ? y : m.y + (y - m.y) * k; const go = Math.hypot(m.x - ox, m.y - oy); m.mv = snap ? 0 : go; m.a = snap ? p.a : m.a + ang((go * 90 > .3 ? Math.atan2(m.y - oy, m.x - ox) : p.a) - m.a) * .1; m.on = p.on; } };
     let wide = false, region = null, turnN = 0; const road = [];
     const live = p => wide ? !p.loop && walkers.indexOf(p) % 2 === 0 : true;
     function mode(w, r, x, y) { wide = w; region = r; for (const p of still) p.on = !w; for (const p of walkers) { p.on = live(p); for (const m of p.mates) m.on = p.on; if (!p.on) continue; if (w) { p.sx = p.sy = p.sh = p.want = 0; region.stroll(p, x, y, 12); p.x = p.bx; p.y = p.by; mates(p, 1); } else if (p.loop) begin(p); else near(p, x, y, 1, 0, true); } }
@@ -102,17 +102,18 @@
         if (p.jam) v *= .35; const block = !car.up && Math.abs(car.x - p.x) < 9 && (() => { const dx = p.x + c * .9 - car.x, dy = p.y + s * .9 - car.y; return Math.abs(dx * cc + dy * cs) < car.w / 2 + .4 && Math.abs(-dx * cs + dy * cc) < car.h / 2 + .4; })();
         if (block) { v = 0; if ((p.wait += dt) > 2.5) { p.want = p.want > 0 ? -2.2 : 2.2; p.sh += Math.sign(p.want) * dt; v = .5; } } else p.wait = 0;
         for (const o of cars) if (!o.off && Math.abs(o.x - p.x) < 7 && Math.abs(o.y - p.y) < 7 && p.cw && !p.hold) { const dx = p.x + c - o.x, dy = p.y + s - o.y, a = Math.cos(o.a), b = Math.sin(o.a); if (Math.abs(dx * a + dy * b) < o.k.L / 2 + .3 && Math.abs(-dx * b + dy * a) < o.k.W / 2 + .3) v *= .15; }
+        v *= Math.max(0, Math.cos(ang(p.hd - p.a))) ** 2;
         const run = p.jump > 0; if (run) { p.jump -= dt; v *= .3; } else { const l = Math.hypot(p.sx, p.sy), q = Math.min(l, .9 * dt); if (l > 1e-3) { p.sx -= p.sx / l * q; p.sy -= p.sy / l * q; } }
         dodge(p); p.sh += Math.max(-.9 * dt, Math.min(.9 * dt, p.want - p.sh));
         if (wide) region.pace(p, v * dt, car.x, car.y);
         else { p.bx += c * v * dt; p.by += s * v * dt; if (Math.hypot(tx - p.bx, ty - p.by) < Math.max(.06, v * dt * 1.1)) { p.bx = tx; p.by = ty; p.cw = false; if (p.loop) p.n = (p.n + (p.rev ? p.loop.length - 1 : 1)) % p.loop.length; else next(p); } }
-        const nx = p.bx - s * p.sh + p.sx, ny = p.by + c * p.sh + p.sy, mv = Math.hypot(nx - p.x, ny - p.y) / dt; p.x = nx; p.y = ny; const face = p.hold && !wide ? p.hd : run ? Math.atan2(car.y - p.y, car.x - p.x) : p.hd + Math.max(-.6, Math.min(.6, (p.want - p.sh) * .7)); p.a += ang(face - p.a) * Math.min(1, 6 * dt);
-        gait(p, mv, dt); mates(p); for (const m of p.mates) { const ox = m.x, oy = m.y; m.sx = m.sy = 0; dodge(m); m.x += m.sx; m.y += m.sy; if (m.jump > 0) m.jump -= dt; gait(m, mv, dt); }
+        const nx = p.bx - s * p.sh + p.sx, ny = p.by + c * p.sh + p.sy, ox0 = p.x, oy0 = p.y, mv = Math.hypot(nx - ox0, ny - oy0) / dt; p.x = nx; p.y = ny; const face = mv > .3 ? Math.atan2(ny - oy0, nx - ox0) : p.hd; p.a += ang(face - p.a) * Math.min(1, (mv > 1.8 ? 16 : 8) * dt);
+        gait(p, mv, dt); mates(p); for (const m of p.mates) { const ox = m.x, oy = m.y; m.sx = m.sy = 0; dodge(m); m.x += m.sx; m.y += m.sy; if (m.jump > 0) m.jump -= dt; if (dt) gait(m, m.mv / dt, dt); }
       }
       if (!wide) for (const p of still) { p.sx = p.sy = 0; if (!p.sit) { p.ox = p.ox ?? p.x; p.oy = p.oy ?? p.y; dodge(p); const mv = Math.hypot(p.sx, p.sy); p.x += p.sx; p.y += p.sy; if (!mv && p.jump > 0) p.jump -= dt; else if (!mv && Math.hypot(car.x - p.ox, car.y - p.oy) > 6) { p.x += (p.ox - p.x) * dt; p.y += (p.oy - p.y) * dt; } gait(p, mv / dt, dt); } }
       return scared;
     }
-    const gait = (p, v, dt) => { v = Math.min(v, 4); const t = Math.min(1.35, v / 1.35 / Math.sqrt(p.s)); p.amp += ((v > .1 ? Math.max(.35, t) : 0) - p.amp) * Math.min(1, 8 * dt); p.ph = (p.ph + v / (.42 * p.s) / Math.max(.6, Math.min(1.3, t + .25)) * dt * 1.05) % 6.28319; };
+    const gait = (p, v, dt) => { v = Math.min(v, 4); const t = Math.min(1.35, v / 1.35 / Math.sqrt(p.s)); p.amp += ((v > .1 ? Math.max(.35, t) : 0) - p.amp) * Math.min(1, 8 * dt); p.ph = (p.ph + v * dt * 1.745 / p.s / Math.sin(.43 * Math.max(.35, p.amp))) % 6.28319; };
     return { P, step, mode, road, walkers, still, sync: (x, y, f) => P.sync(x, y, f) };
   }
 
