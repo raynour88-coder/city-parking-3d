@@ -84,6 +84,20 @@
   fit(street(6), [[street(5), 'sedan'], [street(7), 'hatch']]);
   const narrow = { x: -5.6, y: 32, a: S, l: 6.2, w: 2.4 };
   bays.push(narrow); park({ ...narrow, y: 26.1 }, 'suv'); park({ ...narrow, y: 37.7 }, 'hatch');
+  // 21번 이후 미션 칸
+  const B_ = bay, garage = { x: 40.7, y: 70.2, a: N, l: 6.4, w: 3 }, pump2 = { x: 34.3, y: 22, a: N, l: 6, w: 2.6 };
+  fit(B_('B', 9), [[B_('B', 8), 'sedan'], [B_('B', 10), 'suv']]);
+  fit(B_('E', 8), [[B_('E', 7), 'truck'], [B_('E', 9), 'truck']]);
+  fit(B_('F', 7), [[B_('F', 6), 'sedan'], [B_('F', 8), 'hatch']]);
+  fit(B_('F', 14), [[B_('F', 13), 'suv'], [B_('F', 15), 'sedan', 1]]);
+  fit(B_('A', 12), [[B_('A', 11), 'hatch'], [B_('A', 13), 'suv']]);
+  fit(B_('C', 19), [[B_('C', 18), 'suv']]);
+  fit(B_('D', 12), [[B_('D', 11), 'truck'], [B_('D', 13), 'truck']]);
+  fit(B_('D', 6), [[B_('D', 5), 'sedan'], [B_('D', 7), 'suv']]);
+  const curb = (x, y, a, l) => ({ x, y, a, l, w: 2.4 }), row = (g, near) => { bays.push(g); for (const [d, t] of near) park({ ...g, x: g.x + Math.cos(g.a) * d, y: g.y + Math.sin(g.a) * d }, t); };
+  const front = curb(-59.6, -5.6, WEST, 6.4), east = curb(95.6, 20, N, 6.1), south = curb(-40, 84.4, WEST, 6);
+  row(front, [[5.8, 'sedan'], [-5.8, 'suv']]); row(east, [[5.7, 'hatch'], [-5.7, 'sedan']]); row(south, [[5.75, 'truck'], [-5.75, 'truck']]);
+  const zone = (x, y, a) => ({ x, y, a, l: 9, w: 3.2 });      // 잠깐 서는 자리는 넉넉하게
   const OBS = [...solids, ...cars, ...trees.map(t => ({ x: t.x, y: t.y, w: .6, h: .6, a: 0, kind: 'tree' }))];
 
   // start: [x, z, 방향], face: 차 앞이 봐야 하는 방향(없으면 양쪽 허용), par: 별 기준 시간, time: 시간대(1 노을, 2 밤)
@@ -108,6 +122,27 @@
     { name: '틈새 평행주차', tip: '앞뒤 여유가 아주 적습니다. 천천히 나눠 넣으세요', start: [-2.4, 16, S], goal: narrow, face: S, par: 90, pay: 360, time: 1 },
     { name: '밤의 도시 횡단', tip: '지도의 노란 점을 따라 주차장 E줄까지 가세요', start: [-87.6, 70, N], goal: bay('E', 4), face: N, par: 120, pay: 380, time: 2 },
     { name: '졸업 시험', tip: '도시를 반 바퀴 돌아 트럭 사이에 후진으로 넣으세요', start: [-70, 92.4, EAST], goal: bay('C', 14), face: S, par: 150, pay: 500, time: 2 },
+    // via: 순서대로 들르는 곳. rider: 첫 정차에서 손님이 타고 마지막 정차에서 내린다 [기다리는 곳, 내려서 가는 곳]. free: 앞 미션과 상관없이 열림
+    { name: '손님 태워 주기', tip: '손님이 탔어요. 노란 점을 따라 상가 앞에 내려주세요', start: [62, -2.4, WEST], via: [{ goal: zone(-30, -5.3, WEST), face: WEST, tip: '빌딩 앞에서 손 흔드는 손님 옆에 세우세요' }], goal: zone(5.3, 44, N), face: N, rider: [[-31, -8.3], [9.2, 42.6]], par: 170, pay: 450, free: 1, done: '손님을 잘 모셨어요' },
+    { name: '깊은 칸 전진주차', tip: '왼쪽 칸입니다. 크게 돌아 앞으로 넣으세요', start: [72, -66.5, WEST], goal: B_('B', 9), face: S, par: 45, pay: 200 },
+    { name: '트럭 사이 전진주차', tip: '양옆이 트럭이라 칸이 좁아 보입니다', start: [15, -27.5, EAST], goal: B_('E', 8), face: N, par: 50, pay: 220 },
+    { name: '빌딩 앞 평행주차', tip: '앞차 옆에 나란히 선 뒤 후진하세요', start: [-36, -2.4, WEST], goal: front, face: WEST, par: 70, pay: 250, time: 1 },
+    { name: '교차로 지나 평행주차', tip: '교차로를 지나 길가 두 번째 칸에 세우세요', start: [-24, 2.4, EAST], goal: street(1), face: EAST, par: 75, pay: 250 },
+    { name: '거꾸로 온 사선주차', tip: '칸이 반대로 기울었어요. 지나친 뒤 돌아서 넣으세요', start: [66, 38, WEST], goal: slant(2), face: slant(2).a, par: 70, pay: 260 },
+    { name: '택배 배달', tip: '마지막 배달입니다. 노란 점을 따라가세요', start: [2.4, 72, N], via: [{ goal: zone(5.3, 20, N), face: N, tip: '첫 번째 배달지 옆에 세우세요', ok: '1곳 배달 완료' }, { goal: zone(95.3, -45, N), face: N, tip: '두 번째 배달지로 가세요', ok: '2곳 배달 완료' }, { goal: zone(40, -95.3, WEST), face: WEST, tip: '세 번째 배달지로 가세요', ok: '3곳 배달 완료' }], goal: zone(-5.3, -50, S), face: S, par: 200, pay: 420, done: '배달 완료' },
+    { name: '주유하고 주차하기', tip: '길 건너 공영주차장 F줄에 세우세요', start: [2.4, 66, N], via: [{ goal: pump2, tip: '먼저 안쪽 주유기 옆에 세우세요', ok: '주유를 마쳤어요' }], goal: B_('F', 7), par: 140, pay: 320 },
+    { name: '빌딩 틈 후진', tip: '두 빌딩 사이로 뒤로 들어가세요', start: [-34, -51, WEST], goal: { x: -68, y: -26, a: 0, l: 6, w: 2.8 }, face: EAST, par: 80, pay: 300 },
+    { name: '밤의 골목 차고', tip: '어두운 골목입니다. 전조등을 보며 천천히 넣으세요', start: [64, 63.2, WEST], goal: garage, face: S, par: 90, pay: 320, time: 2 },
+    { name: '끝 칸 후진주차', tip: '통로 끝까지 가서 왼쪽 마지막 칸에 뒤로 넣으세요', start: [16, -47.8, EAST], goal: B_('C', 19), face: S, par: 60, pay: 280 },
+    { name: '연못 옆 주차', tip: '산책로로 우회전해 연못을 지난 뒤 오른쪽으로 도세요', start: [-2.4, 42, S], goal: { x: -65, y: 42, a: N, l: 6, w: 2.8 }, face: N, par: 80, pay: 280, time: 1 },
+    { name: '골목에서 방향 바꾸기', tip: '차고 자리를 이용해 반대로 돌려 세우세요', start: [22, 63.2, EAST], goal: { x: 24, y: 63.2, a: 0, l: 6.4, w: 3 }, face: WEST, par: 85, pay: 330 },
+    { name: '동쪽 길 틈새주차', tip: '앞뒤 여유가 적습니다. 조금씩 나눠 넣으세요', start: [92.4, 52, N], goal: east, face: N, par: 95, pay: 380, time: 2 },
+    { name: '주차장 지그재그', tip: '주차장을 돌아 F줄 칸에 뒤로 넣으세요', start: [15, -66.5, EAST], goal: B_('F', 14), face: N, par: 100, pay: 320 },
+    { name: '후진으로 골목 나오기', tip: '차고에서 나와 골목 오른쪽 끝까지 뒤로 가세요', start: [40.7, 70.2, N], goal: { x: 70, y: 63.2, a: 0, l: 6.4, w: 3 }, face: WEST, par: 70, pay: 330 },
+    { name: '두 곳 들러 퇴근', tip: '이제 주차장 A줄에 세우면 퇴근입니다', start: [-87.6, 60, N], via: [{ goal: zone(-84.7, -45, N), face: N, tip: '빌딩 옆 길가에 잠깐 세우세요', ok: '첫 번째 일을 마쳤어요' }, { goal: zone(-40, -84.7, EAST), face: EAST, tip: '북쪽 길 빌딩 뒤에 잠깐 세우세요', ok: '두 번째 일을 마쳤어요' }], goal: B_('A', 12), par: 190, pay: 450, time: 1 },
+    { name: '트럭 사이 평행주차', tip: '앞뒤가 모두 트럭입니다. 천천히 나눠 넣으세요', start: [-14, 87.6, WEST], goal: south, face: WEST, par: 110, pay: 420 },
+    { name: '밤의 트럭 사이 후진', tip: '도시를 지나 주차장 D줄 트럭 사이에 뒤로 넣으세요', start: [-92.4, -60, S], goal: B_('D', 12), face: N, par: 170, pay: 520, time: 2 },
+    { name: '마스터 시험', tip: '마지막입니다. 골목 차고에 뒤로 넣으세요', start: [-2.4, -60, S], via: [{ goal: street(3), face: EAST, tip: '1단계. 길가에 평행주차하세요', ok: '1단계 통과' }, { goal: B_('D', 6), face: N, tip: '2단계. 주차장 D줄에 뒤로 넣으세요', ok: '2단계 통과' }], goal: garage, face: N, par: 320, pay: 1000, time: 2 },
   ];
 
   const corners = r => {

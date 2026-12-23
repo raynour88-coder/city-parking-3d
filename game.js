@@ -175,13 +175,48 @@
   function open(id) { SH.forEach(s => $(s).hidden = s !== id); HUD.forEach(h => $(h).hidden = !!id); paused = !!id; $('top').hidden = id === 'gar'; for (const k of ['gas', 'brake', 'hand']) inp[k] = 0; for (const k in keys) keys[k] = 0; grab = null; if (id && kb) focusIn(id); else if (document.activeElement) document.activeElement.blur(); }
   document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { open(null); store(); });
   const starsHtml = n => '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s>';
-  $('mMis').onclick = () => { $('list').innerHTML = MISSIONS.map((m, i) => `<button data-i="${i}" ${i && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`).join(''); open('mis'); const nx = [...$('list').children].find((b, i) => !b.disabled && !save.stars[i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
+  $('mMis').onclick = () => { $('list').innerHTML = MISSIONS.map((m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`).join(''); open('mis'); const nx = [...$('list').children].find((b, i) => !b.disabled && !save.stars[i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
   $('list').onclick = e => { const b = e.target.closest('button'); if (b) begin(+b.dataset.i); };
+  // 들르는 곳이 있는 미션: leg번째 장소가 지금 목표다
+  let leg = 0; const cur = () => { const m = MISSIONS[mission]; return m && m.via && m.via[leg] || m; };
+  const mark1 = () => { const g = cur().goal; goal.visible = true; goal.position.set(g.x, 0, g.y); gp.rotation.y = -g.a; gp.scale.set(g.l, 1, g.w); };
+  // 손님: 인도에서 손을 흔들다가 차가 서면 걸어와 타고, 도착하면 내려서 걸어간다
+  const man = (() => {
+    const root = new T.Group(), M = c => new T.MeshStandardMaterial({ color: c, roughness: .85 }), coat = M('#c8553d'), pants = M('#2b3446'), skin = M('#d9a583'), dark = M('#1d1a19');
+    const cap = (r, l, m, p, x, y, z) => { const o = new T.Mesh(new T.CapsuleGeometry(r, l, 4, 10), m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+    const limb = (x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); root.add(g); return g; };
+    const legs = [-1, 1].map(s => { const g = limb(0, .86, s * .1); cap(.078, .66, pants, g, 0, -.4, 0); const f = cap(.055, .13, dark, g, .06, -.81, 0); f.rotation.z = Math.PI / 2; return g; });
+    const arms = [-1, 1].map(s => { const g = limb(0, 1.4, s * .24); cap(.056, .46, coat, g, 0, -.25, 0); cap(.045, .05, skin, g, 0, -.57, 0); return g; });
+    cap(.17, .36, coat, root, 0, 1.17, 0).scale.set(.8, 1, 1.15); cap(.05, .06, skin, root, 0, 1.5, 0); cap(.1, .05, skin, root, .01, 1.64, 0); cap(.107, .04, dark, root, -.022, 1.675, 0); cap(.09, .16, dark, root, -.2, 1.2, 0).scale.set(.8, 1, 1.4);
+    root.visible = false; scene.add(root); return { root, legs, arms, x: 0, y: 0, a: 0, mode: '', t: 0 };
+  })();
+  function riderSet(m) { man.mode = m && m.rider ? 'wait' : ''; man.root.visible = !!man.mode; if (man.mode) { [man.x, man.y] = m.rider[0]; man.t = 0; } }
+  const busy = () => man.mode === 'in' || man.mode === 'out';
+  const door = () => { const b = body(P, K), r = K.W / 2 + .3, f = save.type === 'truck' ? K.L * .27 : 0; return [b.x + Math.cos(b.a) * f - Math.sin(b.a) * r, b.y + Math.sin(b.a) * f + Math.cos(b.a) * r]; };
+  const thud = () => { tone(95, .16, .3, 'sine'); tone(210, .06, .12, 'triangle'); };
+  function walk(dt) {
+    if (!man.mode) return; man.t += dt; let go1 = 0; const m = MISSIONS[mission];
+    if (busy()) {
+      const [x, y] = man.mode === 'in' ? door() : m.rider[1], d = Math.hypot(x - man.x, y - man.y);
+      if (d > .08) { go1 = 1; man.a = Math.atan2(y - man.y, x - man.x); const s = Math.min(d, 1.5 * dt); man.x += Math.cos(man.a) * s; man.y += Math.sin(man.a) * s; man.end = 0; }
+      else if (man.mode === 'in') { man.mode = 'ride'; man.root.visible = false; thud(); toast('손님이 탔어요. 출발하세요'); leg++; mark1(); hold = 0; }
+      else if ((man.end = (man.end || 0) + dt) > 1.1) { man.mode = 'bye'; return finish(true); }
+    }
+    if (!go1 && man.mode !== 'ride') { const b = body(P, K), d = Math.hypot(b.x - man.x, b.y - man.y); man.a = d < 45 ? Math.atan2(b.y - man.y, b.x - man.x) : Math.atan2(3, 1); }
+    const s = go1 ? Math.sin(man.t * 8.5) * .5 : 0; man.legs[0].rotation.z = s; man.legs[1].rotation.z = -s; man.arms[0].rotation.z = -s * .8; man.arms[1].rotation.z = s * .8; man.arms[1].rotation.x = go1 ? 0 : -2.75 + Math.sin(man.t * 7) * .28;
+    man.root.position.set(man.x, Math.abs(s) * .04, man.y); man.root.rotation.y = -man.a;
+  }
+  // 한 장소에서 1초 멈췄을 때
+  function arrive() {
+    const m = MISSIONS[mission], v = m.via && m.via[leg]; hold = 0;
+    if (m.rider) { goal.visible = false; if (!v) { [man.x, man.y] = door(); man.root.visible = true; thud(); } man.mode = v ? 'in' : 'out'; return; }
+    if (!v) return finish(true); leg++; mark1(); tone(784, .2, .1, 'triangle'); toast(v.ok);
+  }
   function begin(i) {
     if (wide) go(-1);                                     // 미션은 주차 도시에서 한다
     if (hp() <= 0) { free(); garage(); open('gar'); return toast('차가 멈췄어요. 먼저 수리하세요'); }
-    mission = i; const m = MISSIONS[i]; Object.assign(P, place(m.start, K)); clock = hitN = hold = turn = orb = tilt = 0; const tm = m.time === undefined ? myTime : m.time; if (tm !== save.time) setTime(tm); if (sig) signal(sig); setGear(1); snapCam = true;
-    goal.visible = true; goal.position.set(m.goal.x, 0, m.goal.y); gp.rotation.y = -m.goal.a; gp.scale.set(m.goal.l, 1, m.goal.w); open(null);
+    mission = i; leg = 0; const m = MISSIONS[i]; Object.assign(P, place(m.start, K)); riderSet(m); clock = hitN = hold = turn = orb = tilt = 0; const tm = m.time === undefined ? myTime : m.time; if (tm !== save.time) setTime(tm); if (sig) signal(sig); setGear(1); snapCam = true;
+    mark1(); open(null);
     for (const t of traffic) while (Math.hypot(t.x - m.start[0], t.y - m.start[1]) < 14) { t.d += 5; Object.assign(t, lane(t.d, t.cx, t.cz)); }
   }
   // 지역 이동. n이 -1이면 주차 도시, 아니면 강동동의 n번째 출발 위치
@@ -204,11 +239,11 @@
   }
   $('mReg').onclick = () => { if (mission !== null) free(); $('regs').innerHTML = `<button data-n="-1" aria-pressed="${!wide}"><b>주차 도시</b><span>미션을 하는 작은 도시</span></button>` + GANGDONG.marks.map((m, i) => m[3] ? `<button data-n="${i}" aria-pressed="${wide && save.at === i}"><b>${m[0]}</b><span>${m[0] === '에코델타시티' ? '남쪽 새 도시' : '강동동'}</span></button>` : '').join(''); open('reg'); };
   $('regs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; b.lastChild.textContent = '이동 중…'; setTimeout(() => { go(n); open(null); store(); toast(n < 0 ? '주차 도시' : '강동동: ' + region.marks[n][0]); }, 30); };
-  function free() { mission = null; if (save.time !== myTime) setTime(myTime); goal.visible = false; open(null); }
+  function free() { mission = null; riderSet(); if (save.time !== myTime) setTime(myTime); goal.visible = false; open(null); }
   function finish(ok) {
     const m = MISSIONS[mission], s = ok ? 3 - (hitN > 0) - (clock > parOf(m)) : 0, first = Math.max(0, s - (save.stars[mission] || 0)), pay = ok ? Math.round(m.pay * (.25 + first / 3) / 5) * 5 : 0;
     if (ok) { save.stars[mission] = Math.max(s, save.stars[mission] || 0); save.coins += pay; store(); [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .25, .1, 'triangle'), i * 120)); }
-    $('eT').textContent = ok ? (mission === MISSIONS.length - 1 ? '모든 미션 완료' : '주차 성공') : '다시 해볼까요'; $('eS').innerHTML = starsHtml(s);
+    $('eT').textContent = ok ? (mission === MISSIONS.length - 1 ? '모든 미션 완료' : m.done || '주차 성공') : '다시 해볼까요'; $('eS').innerHTML = starsHtml(s);
     $('eP').textContent = ok ? `${clock.toFixed(1)}초 (기준 ${parOf(m)}초), 접촉 ${hitN}회, 동전 ${pay}개` : hp() <= 0 ? '내구도가 0%가 되어 차가 멈췄습니다. 수리한 뒤 다시 도전하세요.' : `${MAX_HIT}번 부딪혀 미션이 끝났습니다.`; fixes(); $('eN').hidden = !ok || mission === MISSIONS.length - 1; open('end');
   }
   $('eR').onclick = () => begin(mission); $('eF').onclick = free; $('eN').onclick = () => begin(mission + 1);
@@ -243,7 +278,7 @@
     const c = body(P, K), z = 1.1; mc.setTransform(1, 0, 0, 1, 0, 0); mc.fillStyle = '#86b562'; mc.fillRect(0, 0, 208, 208); mc.translate(104, 124); mc.rotate(-c.a - Math.PI / 2); mc.scale(z, z); mc.drawImage(base, -c.x * 3 - 320, -c.y * 3 - 320);
     const dot = (x, y, col, r) => { mc.fillStyle = col; mc.strokeStyle = '#1b1b1b'; mc.lineWidth = 1.5; mc.beginPath(); mc.arc((x - c.x) * 3, (y - c.y) * 3, r, 0, 7); mc.fill(); mc.stroke(); };
     for (const t of traffic) dot(t.x, t.y, '#fff', 5); if (mission === null) for (const o of coins) if (!o.w && !o.off) dot(o.x, o.y, '#ffc91f', 5);
-    if (mission !== null) { const g = MISSIONS[mission].goal, d = Math.hypot(g.x - c.x, g.y - c.y), f = Math.min(1, 27 / d); dot(c.x + (g.x - c.x) * f, c.y + (g.y - c.y) * f, '#ffd12e', 10); }
+    if (mission !== null) { const g = cur().goal, d = Math.hypot(g.x - c.x, g.y - c.y), f = Math.min(1, 27 / d); dot(c.x + (g.x - c.x) * f, c.y + (g.y - c.y) * f, '#ffd12e', 10); }
     arrowOn();
   }
   function arrowOn() {
@@ -266,7 +301,7 @@
     const kw = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     if (kw) turn = Math.max(-LOCK(), Math.min(LOCK(), turn + kw * (K.lock ? 13 : 5) * dt));
     else if (grab === null) turn *= Math.exp(-(K.lock ? Math.min(3, Math.abs(P.v) * .4) : 5) * dt);   // 트럭 핸들은 실제처럼 굴러갈 때만 저절로 풀린다
-    const x0 = P.x, y0 = P.y, a0 = P.a; step(P, KD, { gas: gasOn(), brake: brakeOn(), hand: inp.hand, wheel: turn / LOCK(), gear }, dt);
+    const x0 = P.x, y0 = P.y, a0 = P.a; step(P, KD, { gas: busy() ? 0 : gasOn(), brake: busy() ? 1 : brakeOn(), hand: inp.hand, wheel: turn / LOCK(), gear }, dt);
     if (K.hy) hybrid(P, K, gasOn(), gear, dt);
     hitCool -= dt; if (wide) { terrain(dt, x0, y0, a0); region.focus(P.x, P.y); }
     if (sig || haz) sigT += dt;
@@ -277,6 +312,7 @@
       t.v += Math.max(-9 * dt, Math.min(3 * dt, want - t.v)); if (wide) region.drive(t, dt, P.x, P.y); else { t.d += t.v * dt; Object.assign(t, lane(t.d, t.cx, t.cz)); }
     }
     const near = [...(wide ? region.obs(P.x + Math.cos(P.a) * 1.4, P.y + Math.sin(P.a) * 1.4) : OBS), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W }))];
+    if (man.mode === 'wait') near.push({ x: man.x, y: man.y, a: 0, w: .6, h: .6 });
     for (let n = 0; n < 2; n++) for (const o of near) {
       const h = push(body(P, K), o); if (!h) continue;
       P.x += h[0] * h[2]; P.y += h[1] * h[2]; const into = -(Math.cos(P.a) * h[0] + Math.sin(P.a) * h[1]) * P.v, sp = Math.abs(P.v);
@@ -284,8 +320,9 @@
       if (hitCool <= 0 && into > .15) { hitCool = 1; crash(Math.min(.8, .25 + into * .08)); shake = Math.min(.5, into * .06); const d = hurt(into), low = hp() <= 0; if (mission !== null) { hitN++; toast(`접촉 ${hitN}/${MAX_HIT}, 내구도 -${d}%`); if (hitN >= MAX_HIT || low) return finish(false); } else toast(low ? '차가 고장났어요. 차고에서 수리하세요' : `내구도 -${d}%`); }
     }
     if (mission !== null) {
-      clock += dt; const ok = parked(P, K, MISSIONS[mission]); gm.color.set(ok ? '#27d56b' : '#ffd12e');
-      hold = ok && Math.abs(P.v) < .15 ? hold + dt : 0; if (hold > 1) finish(true);
+      walk(dt); if (mission === null || paused) return; if (busy()) return;   // 손님이 타고 내리는 동안은 시간을 재지 않는다
+      clock += dt; const ok = parked(P, K, cur()); gm.color.set(ok ? '#27d56b' : '#ffd12e');
+      hold = ok && Math.abs(P.v) < .15 ? hold + dt : 0; if (hold > 1) arrive();
     } else { const b = body(P, K); for (const o of coins) { if (!o.w === wide) continue; if (o.off) { if ((o.off -= dt) <= 0) { o.off = 0; o.m.visible = true; } } else if (Math.hypot(o.x - b.x, o.y - b.y) < 2.4) { o.off = 60; o.m.visible = false; save.coins += 10; store(); tone(1200, .15, .08, 'sine'); toast('동전 10개'); } } }
   }
   const where = () => { let b = null, d = 1e9; for (const k of region.marks) { const q = Math.hypot(k[1] - P.x, k[2] - P.y); if (q < d) { d = q; b = k[0]; } } return `부산 강서구 강동동. ${b}${d < 1000 ? ' ' + Math.round(d / 10) * 10 + 'm' : ' ' + (d / 1000).toFixed(1) + 'km'}`; };
@@ -329,7 +366,7 @@
     if (frame++ % 4 === 0) {
       map(); sensor(now); $('gas').classList.toggle('on', !!gasOn()); $('brake').classList.toggle('on', !!brakeOn()); $('sp').textContent = Math.round(Math.abs(P.v) * 3.6); $('rp').textContent = (Math.round(rpmOf(P.v, gasOn()) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng; $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
       const m = MISSIONS[mission]; $('hold').hidden = !m; $('hold').firstChild.style.width = Math.min(100, hold * 100) + '%';
-      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (parked(P, K, m) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${m.tip}. ${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : wide ? where() : '동전을 모으거나 미션을 고르세요';
+      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${cur().tip}. ${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : wide ? where() : '동전을 모으거나 미션을 고르세요';
     }
     if (on()) {
       const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn();
@@ -360,14 +397,14 @@
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : wake(); });
 
   const hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => ({ p: [P.x, P.y, P.a], mission, clock, hitN, camN, at: wide ? save.at : -1 }));
+  if (hot && hot.snapshot) hot.snapshot(() => ({ p: [P.x, P.y, P.a], mission, leg, clock, hitN, camN, at: wide ? save.at : -1 }));
   function start(d) {
     size(); sound(save.snd !== false); setTime(save.time % 3); build(); setGear(1); if (save.at >= 0 && GANGDONG.marks[save.at]) go(save.at); store(); snapCam = true;
-    if (d && d.p) { if (d.at !== undefined) go(d.at); if (MISSIONS[d.mission]) begin(d.mission); clock = d.clock || 0; hitN = d.hitN || 0; camN = d.camN || 0; [P.x, P.y, P.a] = d.p; }
+    if (d && d.p) { if (d.at !== undefined) go(d.at); if (MISSIONS[d.mission]) begin(d.mission); if (MISSIONS[d.mission] && MISSIONS[d.mission].via && d.leg && !MISSIONS[d.mission].rider) { leg = d.leg; mark1(); } clock = d.clock || 0; hitN = d.hitN || 0; camN = d.camN || 0; [P.x, P.y, P.a] = d.p; }
     requestAnimationFrame(t => { last = t; loop(t); });
   }
   // 안드로이드 뒤로 가기: 열린 창을 닫거나 미션을 나간다. 할 일이 없으면 false
   const back = () => { if (SH.every(i => $(i).hidden) && mission === null) return false; if (!$('mis').hidden) open(null); else if (!$('reg').hidden) open(null); else if (!$('gar').hidden) { open(null); store(); } else free(); return true; };
-  window.GAME = { back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, state: () => ({ mission, clock, hitN, hp: hp(), hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
+  window.GAME = { back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, man, state: () => ({ mission, leg, clock, hitN, hp: hp(), hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }
