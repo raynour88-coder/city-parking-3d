@@ -7,3 +7,7 @@
 ## 지도 출처
 
 강동동 지도(`gangdong.js`): Overture Maps Foundation, © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). 건물 높이와 겉모습, 비닐하우스, 나무는 꾸민 것입니다.
+
+## 소리 출처
+
+하이브리드 차 소리(`sound.js`)는 CC0 녹음을 다듬은 것입니다: [엔진](https://freesound.org/s/669622/) (TheLittleCrow), [실내](https://freesound.org/s/511831/) (arms84).

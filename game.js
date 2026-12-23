@@ -81,8 +81,8 @@
 
   // 소리
   // 폰 스피커는 약 300Hz 아래를 거의 못 내므로 엔진음에 높은 배음을 섞는다
-  let ac, out, eng, eng2, engF, engG, roadG, ev, nextBeep = 0, nextRev = 0;
-  const on = () => ac && ac.state === 'running' && save.snd;
+  let ac, out, eng, eng2, engF, engG, roadG, ev, hyF, nextBeep = 0, nextRev = 0;
+  const rec = {}, on = () => ac && ac.state === 'running' && save.snd;
   function wake() {
     if (!save.snd) return;
     if (!ac) {
@@ -99,6 +99,9 @@
       const air = ac.createBufferSource(), af = ac.createBiquadFilter(), airG = ac.createGain(); air.buffer = buf; air.loop = true; af.type = 'bandpass'; af.frequency.value = 340; af.Q.value = .8; airG.gain.value = 0; air.connect(af).connect(airG).connect(vol); air.start();
       ev = { m: [line('triangle', vol), line('sine', vol), line('sine', vol)], v: [line('sine', vs), line('sine', vs), line('sine', vs)], af, airG };
       lfo.connect(depth); for (const q of ev.v) depth.connect(q.o.detune);
+      // 하이브리드: 실제 4기통 터보 엔진 녹음(pull 가속, cruise 정속)과 차 실내 녹음(cabin)을 회전수에 맞춰 돌린다
+      hyF = ac.createBiquadFilter(); hyF.type = 'lowpass'; hyF.frequency.value = 900; hyF.Q.value = .4; hyF.connect(vol);
+      for (const [n, s] of Object.entries(window.SOUNDS || {})) ac.decodeAudioData(Uint8Array.from(atob(s.data), c => c.charCodeAt(0)).buffer, b => { const o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; o.loop = true; o.loopStart = .1; o.loopEnd = .1 + s.len; g.gain.value = 0; o.connect(g).connect(s.hz ? hyF : vol); o.start(0, .1); rec[n] = { o, g, hz: s.hz }; }, () => { });
       if (K.ev) [660, 880, 1175].forEach((f, n) => setTimeout(() => tone(f, .35, .07, 'sine'), 150 + n * 130));   // 시동 알림음
     }
     if (ac.state !== 'running') ac.resume();
@@ -111,16 +114,41 @@
 
   // 입력
   const inp = { gas: 0, brake: 0, hand: 0, wheel: 0 }, keys = {}; let turn = 0, grab = null, dragged = 0; const LOCK = () => K.lock || 2.6;
+  const noGear = () => gear || toast('기어를 D나 R로 바꾸세요'), honk = () => { tone(420, .5, .14); tone(530, .5, .14); };
+  const gasOn = () => inp.gas || keys.ArrowUp || keys.KeyW ? 1 : 0, brakeOn = () => inp.brake || keys.ArrowDown || keys.KeyS || keys.Space ? 1 : 0;
   const press = (id, f) => { const e = $(id), set = v => ev => { ev.preventDefault(); if (v) try { e.setPointerCapture(ev.pointerId); } catch (x) { } e.classList.toggle('on', !!v); f(v); }; e.addEventListener('pointerdown', set(1)); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, set(0)); e.addEventListener('contextmenu', ev => ev.preventDefault()); };
-  press('gas', v => { inp.gas = v; if (v && !gear) toast('기어를 D나 R로 바꾸세요'); }); press('brake', v => inp.brake = v); press('horn', v => { if (v) { tone(420, .5, .14); tone(530, .5, .14); } });
+  press('gas', v => { inp.gas = v; if (v) noGear(); }); press('brake', v => inp.brake = v); press('horn', v => v && honk());
   const wh = $('wheel'), ang = e => { const r = wh.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
   wh.addEventListener('pointerdown', e => { e.preventDefault(); wh.setPointerCapture(e.pointerId); grab = ang(e); });
   wh.addEventListener('pointermove', e => { if (grab === null) return; const a = ang(e), d = Math.atan2(Math.sin(a - grab), Math.cos(a - grab)); grab = a; turn = Math.max(-LOCK(), Math.min(LOCK(), turn + d)); });
   for (const n of ['pointerup', 'pointercancel']) wh.addEventListener(n, () => grab = null);
   const setGear = g => { if (g !== gear && Math.abs(P.v) > 2.5 && g) return toast('멈춘 뒤에 기어를 바꾸세요'); gear = g; document.querySelectorAll('#gear button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === g)); };
   $('gear').addEventListener('click', e => e.target.dataset.g && setGear(+e.target.dataset.g));
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys[e.code] = 1; if (e.repeat) return; if (e.code === 'KeyR') setGear(-1); if (e.code === 'KeyF') setGear(1); if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyQ') signal(-1); if (e.code === 'KeyE') signal(1); if (e.code === 'KeyH') hazard(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
-  addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+  // 키보드: 운전 중에는 KEYS, 메뉴가 열리면 화살표로 고르고 Enter로 누르고 Esc로 닫는다. e.code를 쓰므로 한글 입력 상태에서도 된다
+  let kb = false; const keyMode = v => { if (kb !== v) document.body.classList.toggle('kb', kb = v); };
+  const KEYS = { KeyR: () => setGear(-1), KeyN: () => setGear(0), KeyF: () => setGear(1), KeyQ: () => signal(-1), KeyE: () => signal(1), KeyH: () => hazard(), KeyC: () => nextCam(), KeyL: () => $('lamp').click(), KeyB: () => { $('horn').classList.add('on'); honk(); }, KeyW: () => noGear(), ArrowUp: () => noGear() };
+  const MENU = { Digit1: 'mReg', Digit2: 'mMis', Digit3: 'mCam', Digit4: 'mGar', Digit5: 'mTime', Digit6: 'mSnd', Digit7: 'mKey', Escape: 'mMis' }, DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const items = s => [...s.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent);
+  const focusIn = id => { const s = $(id), L = items(s), n = id === 'mis' ? L.find(b => +b.dataset.i === (mission === null ? Math.min(MISSIONS.length - 1, save.stars.filter(Boolean).length) : mission)) : id === 'gar' ? s.querySelector('#gCar [aria-pressed=true]') : id === 'reg' ? s.querySelector('#regs [aria-pressed=true]') : s.querySelector('.go:not([hidden])'); (n || L[0]).focus(); };
+  function sheetKey(e, s) {
+    const c = e.code, cur = s.contains(document.activeElement) ? document.activeElement : null, d = DIR[c];
+    if (c === 'Escape') { e.preventDefault(); return (s.querySelector('[data-x]') || $('eF')).click(); }
+    if (d && !(cur && cur.type === 'range' && d[0])) {
+      e.preventDefault(); if (!cur) return focusIn(s.id); const mid = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, a = mid(cur); let best = null, bd = 1e9;
+      for (const b of items(s)) { const m = mid(b), dx = m[0] - a[0], dy = m[1] - a[1], f = dx * d[0] + dy * d[1], q = Math.abs(dx * d[1] + dy * d[0]); if (b === cur || f < 6 || d[0] && q > 24) continue; const v = f * (d[1] ? 4 : 1) + q; if (v < bd) { bd = v; best = b; } }
+      if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    } else if ((c === 'Enter' || c === 'NumpadEnter' || c === 'Space') && cur && !e.repeat) {   // 누르면 목록을 새로 그리는 칸이 있어 고른 자리를 되찾는다
+      e.preventDefault(); const p = cur.parentNode, n = [...p.children].indexOf(cur); cur.click(); if (!s.hidden && !document.activeElement.closest('.sheet')) { const b = p.children[n]; b && b.offsetParent && !b.disabled ? b.focus() : focusIn(s.id); }
+    }
+  }
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; keyMode(true); const s = document.querySelector('.sheet:not([hidden])'); if (s) return sheetKey(e, s);
+    keys[e.code] = 1; if (/^Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return;
+    if (KEYS[e.code]) KEYS[e.code](); else if (MENU[e.code]) { e.preventDefault(); $(MENU[e.code]).click(); }
+  });
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') keyMode(false); }, true);
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) keyMode(true);
+  addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyB') $('horn').classList.remove('on'); }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   // 깜박이: -1 왼쪽, 1 오른쪽, 0 끔. 운전대를 그쪽으로 꺾었다 풀면 저절로 꺼진다
   let sig = 0, sigT = 0, sigArm = false, sigLit = false, haz = false;
   const signal = d => { sig = sig === d ? 0 : d; sigT = 0; sigArm = false; $('bL').setAttribute('aria-pressed', sig < 0); $('bR').setAttribute('aria-pressed', sig > 0); };
@@ -135,11 +163,12 @@
   let camN = 0; const CAMS = ['뒤에서', '위에서', '운전석'], nextCam = () => { camN = (camN + 1) % 3; orb = tilt = 0; toast('시점: ' + CAMS[camN]); };
   $('mCam').onclick = nextCam; $('mTime').onclick = () => { setTime(myTime = (save.time + 1) % 3); toast(TIMES[save.time].n); store(); };
   $('lamp').onclick = () => { lampOn = !lampOn; $('lamp').setAttribute('aria-pressed', lampOn); }; $('mSnd').onclick = () => { sound(!save.snd); store(); };
-  let tt; function toast(s) { const e = $('toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 1500); }
+  let tt; function toast(s, ms = 1500) { const e = $('toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, ms); }
+  if (kb) toast('키보드로 운전하세요. 전체 조작키는 숫자 7', 5000);
 
   // 시트
-  const SH = ['mis', 'gar', 'end', 'reg'], HUD = ['pads', 'side', 'card', 'blink'];
-  function open(id) { SH.forEach(s => $(s).hidden = s !== id); HUD.forEach(h => $(h).hidden = !!id); paused = !!id; $('top').hidden = id === 'gar'; for (const k of ['gas', 'brake', 'hand']) inp[k] = 0; grab = null; }
+  const SH = ['mis', 'gar', 'end', 'reg', 'key'], HUD = ['pads', 'side', 'card', 'blink'];
+  function open(id) { SH.forEach(s => $(s).hidden = s !== id); HUD.forEach(h => $(h).hidden = !!id); paused = !!id; $('top').hidden = id === 'gar'; for (const k of ['gas', 'brake', 'hand']) inp[k] = 0; for (const k in keys) keys[k] = 0; grab = null; if (id && kb) focusIn(id); else if (document.activeElement) document.activeElement.blur(); }
   document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { open(null); store(); });
   const starsHtml = n => '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s>';
   $('mMis').onclick = () => { $('list').innerHTML = MISSIONS.map((m, i) => `<button data-i="${i}" ${i && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`).join(''); open('mis'); const nx = [...$('list').children].find((b, i) => !b.disabled && !save.stars[i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
@@ -191,6 +220,7 @@
   $('gCar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t; save.pt[save.type] = save.paint; save.paint = save.pt[t] || ({ cab: '#8a7446', boxy: '#6e4434', mini: '#e23b2e' }[t] || save.paint); save.type = t; turn = 0; build(); store(); garage(); };
   $('gFix').onclick = $('eFix').onclick = repair;
   $('gWing').onclick = () => { save.wing = !save.wing; build(); garage(); }; $('gH').oninput = e => { save.lift = +e.target.value; car.hull.position.y = save.lift / 100; };
+  $('mKey').onclick = () => open('key');
   $('mGar').onclick = () => { if (mission !== null) free(); P.v = P.u = 0; garage(); open('gar'); };
 
   // 지도
@@ -228,11 +258,12 @@
 
   // 시뮬레이션
   function tick(dt) {
+    const lk = (keys.KeyX ? 1 : 0) - (keys.KeyZ ? 1 : 0); if (lk) { orb = Math.max(-3.1, Math.min(3.1, orb + lk * 2 * dt)); dragged = performance.now(); }
     const kw = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     if (kw) turn = Math.max(-LOCK(), Math.min(LOCK(), turn + kw * (K.lock ? 13 : 5) * dt));
     else if (grab === null) turn *= Math.exp(-(K.lock ? Math.min(3, Math.abs(P.v) * .4) : 5) * dt);   // 트럭 핸들은 실제처럼 굴러갈 때만 저절로 풀린다
-    const x0 = P.x, y0 = P.y, a0 = P.a; step(P, KD, { gas: inp.gas || (keys.ArrowUp || keys.KeyW ? 1 : 0), brake: inp.brake || (keys.ArrowDown || keys.KeyS ? 1 : 0), hand: inp.hand || (keys.Space ? 1 : 0), wheel: turn / LOCK(), gear }, dt);
-    if (K.hy) hybrid(P, K, inp.gas || keys.ArrowUp || keys.KeyW, gear, dt);
+    const x0 = P.x, y0 = P.y, a0 = P.a; step(P, KD, { gas: gasOn(), brake: brakeOn(), hand: inp.hand, wheel: turn / LOCK(), gear }, dt);
+    if (K.hy) hybrid(P, K, gasOn(), gear, dt);
     hitCool -= dt; if (wide) { terrain(dt, x0, y0, a0); region.focus(P.x, P.y); }
     if (sig || haz) sigT += dt;
     if (sig) { if (turn * sig > (K.lock ? 1.6 : .9)) sigArm = true; else if (sigArm && turn * sig < (K.lock ? .5 : .25)) signal(sig); }
@@ -268,7 +299,7 @@
     const al = Math.min(1, acc * 90), c = body(mix(was.x, was.y, was.a, P, al), K), garageOn = !$('gar').hidden;
     smoke(dt, c); car.root.position.set(c.x, 0, c.y); car.root.rotation.y = -c.a; rollW -= P.v * dt;
     car.wheels.forEach((w, i) => { w.rotation.y = i < 2 ? -P.steer : 0; w.children[0].rotation.z = rollW / w.userData.r; });
-    const br = inp.brake || inp.hand || keys.ArrowDown || keys.KeyS || keys.Space; car.hull.rotation.z += ((br && Math.abs(P.v) > 1 ? -.02 : inp.gas ? .012 : 0) - car.hull.rotation.z) * .1; car.hull.rotation.x += (-P.steer * P.v * .006 - car.hull.rotation.x) * .1;
+    const br = brakeOn() || inp.hand; car.hull.rotation.z += ((br && Math.abs(P.v) > 1 ? -.02 : gasOn() ? .012 : 0) - car.hull.rotation.z) * .1; car.hull.rotation.x += (-P.steer * P.v * .006 - car.hull.rotation.x) * .1;
     car.head.emissiveIntensity = lampOn ? 1.6 : 0; car.tail.emissiveIntensity = br ? 2 : lampOn ? .7 : .1; beam.intensity = lampOn ? 7 : 0;
     const lit = (sig !== 0 || haz) && sigT % .8 < .4; if (lit !== sigLit) { sigLit = lit; if (sig || haz) tone(lit ? 1300 : 950, .04, .1); for (const [id, d] of [['bL', -1], ['bR', 1]]) $(id).classList.toggle('lit', lit && (haz || sig === d)); $('bH').classList.toggle('lit', lit && haz); }
     car.blink.forEach((m, i) => m.emissiveIntensity = lit && (haz || sig === i * 2 - 1) ? 2.5 : 0);
@@ -292,19 +323,26 @@
     const t = TIMES[save.time].p; sun.position.set(c.x + t[0], t[1], c.y + t[2]); sun.target.position.set(c.x, 0, c.y); sky.position.set(c.x, 0, c.y);
     $('rim').setAttribute('transform', `rotate(${turn * 57.3})`); const rev = Math.abs(turn) / 6.283, tell = K.lock && rev > .1; $('rev').style.display = tell ? '' : 'none'; if (tell) $('revT').textContent = (turn < 0 ? '◀' : '') + rev.toFixed(1) + (turn > 0 ? '▶' : '');
     if (frame++ % 4 === 0) {
-      map(); sensor(now); $('sp').textContent = Math.round(Math.abs(P.v) * 3.6); $('rp').textContent = (Math.round(rpmOf(P.v, inp.gas) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng; $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
+      map(); sensor(now); $('gas').classList.toggle('on', !!gasOn()); $('brake').classList.toggle('on', !!brakeOn()); $('sp').textContent = Math.round(Math.abs(P.v) * 3.6); $('rp').textContent = (Math.round(rpmOf(P.v, gasOn()) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng; $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
       const m = MISSIONS[mission]; $('hold').hidden = !m; $('hold').firstChild.style.width = Math.min(100, hold * 100) + '%';
       $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (parked(P, K, m) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${m.tip}. ${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : wide ? where() : '동전을 모으거나 미션을 고르세요';
     }
     if (on()) {
-      const sp = Math.abs(P.v), t = ac.currentTime, gas = inp.gas || keys.ArrowUp || keys.KeyW ? 1 : 0, hz = 62 + sp % 11 * 9 + sp * 1.5 + gas * 22;   // 11m/s마다 변속
+      const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn(), hz = 62 + sp % 11 * 9 + sp * 1.5 + gas * 22;   // 11m/s마다 변속
       eng.frequency.setTargetAtTime(hz, t, .07); eng2.frequency.setTargetAtTime(hz * 2.01, t, .07); engF.frequency.setTargetAtTime(900 + sp * 25 + gas * 900, t, .1);
       engG.gain.setTargetAtTime(paused || K.ev ? 0 : .07 + gas * .07, t, .1);
       if (K.hy) {                                          // 4기통 엔진: 1회전에 두 번 폭발. 방음이 잘된 차라 부드럽게
         const er = Math.max(600, P.er || 0), fire = er / 30; eng.frequency.setTargetAtTime(fire, t, .04); eng2.frequency.setTargetAtTime(fire * 2.005, t, .04); engF.frequency.setTargetAtTime(420 + er * .12 + gas * 350, t, .12);
-        engG.gain.setTargetAtTime(paused || !P.eng ? 0 : .05 + gas * .055, t, P.eng ? .16 : .1);
-      } roadG.gain.setTargetAtTime(paused ? 0 : Math.min(K.ev ? .2 : .12, sp * (K.ev ? .008 : .006)), t, .15);
-      const live = K.ev && !paused ? 1 : 0, turnHz = (K.hy ? sp * K.ev.rpm : rpmOf(P.v)) / 60, soft = K.hy ? .5 : 1, ld = Math.abs(P.load || 0), rise = Math.min(1, sp / 6), kmh = sp * 3.6;
+        const real = rec.pull && rec.cruise, go = !paused && P.eng;
+        engG.gain.setTargetAtTime(go ? (.05 + gas * .055) * (real ? .28 : 1) : 0, t, go ? .16 : .1);
+        if (real) {
+          for (const r of [rec.pull, rec.cruise]) r.o.playbackRate.setTargetAtTime(fire / r.hz, t, .05);
+          const push = gas * Math.min(1, .45 + er / 9000); rec.pull.g.gain.setTargetAtTime(go ? .03 + push * .36 : 0, t, .12); rec.cruise.g.gain.setTargetAtTime(go ? .25 - push * .12 : 0, t, go ? .1 : .14);
+          hyF.frequency.setTargetAtTime(700 + er * .16 + gas * 900, t, .15);
+        }
+      } else for (const n of ['pull', 'cruise']) if (rec[n]) rec[n].g.gain.setTargetAtTime(0, t, .05);
+      if (rec.cabin) { rec.cabin.o.playbackRate.setTargetAtTime(.8 + sp * .012, t, .3); rec.cabin.g.gain.setTargetAtTime(K.hy && !paused ? Math.min(.4, sp * .016) : 0, t, .2); } roadG.gain.setTargetAtTime(paused ? 0 : Math.min(K.ev ? .2 : .12, sp * (K.ev ? .008 : .006)), t, .15);
+      const live = K.ev && !paused ? 1 : 0, turnHz = (K.hy ? sp * K.ev.rpm : rpmOf(P.v)) / 60, soft = K.hy ? .42 : 1, ld = Math.abs(P.load || 0), rise = Math.min(1, sp / 6), kmh = sp * 3.6;
       // 모터 8차, 감속기 17차, 인버터 24차 성분. 힘을 쓰거나 회생할 때 커진다
       [[8, .028 + ld * .085], [17.3, .010 + ld * .032], [24, .006 + ld * .022]].forEach(([order, g], n) => { ev.m[n].o.frequency.setTargetAtTime(Math.max(30, turnHz * order), t, .03); ev.m[n].g.gain.setTargetAtTime(live * rise * g * soft, t, .06); });
       // 멈춰 있으면 거의 들리지 않게, 움직이기 시작하면 서서히 커진다

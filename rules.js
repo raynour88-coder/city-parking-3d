@@ -152,12 +152,13 @@
     const c = Math.cos(p.a), s = Math.sin(p.a);
     p.x += (c * p.v - s * p.u) * dt; p.y += (s * p.v + c * p.u) * dt;
   }
+  // kick: 켜지는 순간 회전수가 잠깐 솟았다 가라앉는다 (오너 후기의 '웅~')
   // 하이브리드 엔진: 출발과 저속은 모터만, 힘을 더 쓰거나 고속이면 엔진이 켜지고 발을 떼면 잠시 뒤 꺼진다
   function hybrid(p, k, gas, gear, dt) {
     const s = Math.abs(p.v), want = gear > 0 && (gas ? s > 6.5 : s > 30);
-    p.wait = want ? 1 : Math.max(0, (p.wait || 0) - dt); p.eng = p.wait > 0;
+    p.wait = want ? 1 : Math.max(0, (p.wait || 0) - dt); if (p.wait > 0 && !p.eng) p.kick = .45; p.eng = p.wait > 0; p.kick = Math.max(0, (p.kick || 0) - dt);
     let g = Math.min(p.gear || 0, k.hy.length - 1); const at = n => s / k.hy[n] * 4800; while (g < k.hy.length - 1 && at(g) > (gas ? 4300 : 2300)) g++; while (g > 0 && at(g) < (gas ? 1900 : 1200)) g--; p.gear = g;
-    const to = p.eng ? Math.max(1250, at(g)) : 0; p.er = (p.er || 0) + (to - (p.er || 0)) * (1 - Math.exp(-(to ? 9 : 6) * dt)); if (!to && p.er < 40) p.er = 0;
+    const to = p.eng ? Math.max(p.kick ? 1900 : 1250, at(g)) : 0; p.er = (p.er || 0) + (to - (p.er || 0)) * (1 - Math.exp(-(to ? 9 : 6) * dt)); if (!to && p.er < 40) p.er = 0;
   }
   const gap = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   function parked(p, k, m) {
