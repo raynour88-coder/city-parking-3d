@@ -18,6 +18,10 @@
     boxy: { name: '네모 패밀리 SUV', L: 4.83, W: 1.9, base: 2.815, acc: 4.2, max: 47.8, cd: .00025, brk: 9.3, grip: 7.8, sway: 1.25, ev: { pw: 55.9, regen: 1.3, rpm: 230 }, hy: [11, 19, 28, 38, 50, 66] },
     // 796cc 3기통 수동 경차. 0-100km/h 17초대, 최고 시속 143km (공개 제원)
     mini: { name: '꼬마 경차 800', L: 3.34, W: 1.4, base: 2.335, acc: 2.9, max: 39.7, pw: 35.9, cd: .0005, brk: 8.2, grip: 7.2, sway: 1.35, g: [8.5, 16, 25, 34, 45], red: 6000, sh: .5, cyl: 3 },
+    // 2인승 전기 스포츠카: 1,000kW, 1,700kg 미만(목표), 0-97km/h 1.6초 이내, 첫 최고 속도 340km/h (제조사 주장). fly: 냉가스 분사로 떠오른다. 실제는 약 5초지만 게임에서는 계속 난다
+    jet: { name: '하늘 로드스터', L: 4.6, W: 1.98, base: 2.825, acc: 17.5, max: 94.4, cd: .00018, brk: 14, grip: 13, sway: .3, fly: 1, ev: { pw: 560, regen: 2, rpm: 200 } },
+    // 탱크로리: 사진 속 장난감을 실제 크기로. tr: 뒤 탱크 [길이, 폭, 연결 핀에서 바퀴까지, 연결 핀에서 가운데까지]
+    tank: { name: '연두 탱크로리', L: 5.8, W: 2.4, base: 3.25, acc: 1.5, max: 25, pw: 12, cd: .0004, brk: 6, grip: 4.6, sway: .5, lock: 12, g: [2.6, 3.9, 5.7, 8.2, 11.6, 16, 21, 28], red: 2100, idle: 600, sh: .45, cyl: 6, tr: { L: 9.8, W: 2.4, D: 5.92, c: -3.6 } },
   };
   const TYPES = Object.keys(CARS);
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -98,7 +102,8 @@
   const front = curb(-59.6, -5.6, WEST, 6.4), east = curb(95.6, 20, N, 6.1), south = curb(-40, 84.4, WEST, 6);
   row(front, [[5.8, 'sedan'], [-5.8, 'suv']]); row(east, [[5.7, 'hatch'], [-5.7, 'sedan']]); row(south, [[5.75, 'truck'], [-5.75, 'truck']]);
   const zone = (x, y, a) => ({ x, y, a, l: 9, w: 3.2 });      // 잠깐 서는 자리는 넉넉하게
-  const OBS = [...solids, ...cars, ...trees.map(t => ({ x: t.x, y: t.y, w: .6, h: .6, a: 0, kind: 'tree' }))];
+  const slabs = [{ x: 26, y: 22, w: 17, h: 13, a: 0, bot: 4.6, top: 5.3 }];   // 떠 있는 판(주유소 지붕): 위에 내릴 수 있다
+  const OBS = [...solids, ...cars.map(c => Object.assign(c, { tall: c.type === 'truck' ? 1.95 : c.type === 'suv' ? 1.7 : 1.42 })), ...trees.map(t => ({ x: t.x, y: t.y, w: .6, h: .6, a: 0, kind: 'tree', tall: 5 * t.s }))];
 
   // start: [x, z, 방향], face: 차 앞이 봐야 하는 방향(없으면 양쪽 허용), par: 별 기준 시간, time: 시간대(1 노을, 2 밤)
   const MISSIONS = [
@@ -163,7 +168,7 @@
     return best;
   }
   const body = (p, k, g = 0) => ({ x: p.x + Math.cos(p.a) * k.base / 2, y: p.y + Math.sin(p.a) * k.base / 2, a: p.a, w: k.L + g * 2, h: k.W + g * 2 });
-  const place = ([x, y, a], k) => ({ x: x - Math.cos(a) * k.base / 2, y: y - Math.sin(a) * k.base / 2, a, v: 0, u: 0, steer: 0 });
+  const place = ([x, y, a], k) => ({ x: x - Math.cos(a) * k.base / 2, y: y - Math.sin(a) * k.base / 2, a, v: 0, u: 0, steer: 0, ta: a, tx: undefined, h: 0, vh: 0, air: 0, yaw: 0 });
   // 한 스텝 주행. p는 뒷바퀴 축 기준, in = {gas, brake, hand, wheel(-1..1), gear(1|-1|0)}
   function step(p, k, i, dt) {
     const lim = Math.min(.62, Math.atan(k.base * k.grip / Math.max(1, p.v * p.v)));
@@ -192,11 +197,28 @@
     const c = Math.cos(p.a), s = Math.sin(p.a);
     p.x += (c * p.v - s * p.u) * dt; p.y += (s * p.v + c * p.u) * dt;
   }
+  // 연결된 탱크: 뒷바퀴는 옆으로 미끄러지지 않고 연결 핀만 따라온다. 후진하면 반대로 꺾인다
+  function trail(p, k) {
+    const D = k.tr.D; if (p.tx === undefined) { p.tx = p.x - Math.cos(p.ta) * D; p.ty = p.y - Math.sin(p.ta) * D; }
+    p.ta = Math.atan2(p.y - p.ty, p.x - p.tx); const d = Math.atan2(Math.sin(p.ta - p.a), Math.cos(p.ta - p.a)), M = 1.3; if (Math.abs(d) > M) { p.ta = p.a + Math.sign(d) * M; p.v *= .97; }
+    p.tx = p.x - Math.cos(p.ta) * D; p.ty = p.y - Math.sin(p.ta) * D;
+  }
+  const trailBody = (p, k) => ({ x: p.x + Math.cos(p.ta) * k.tr.c, y: p.y + Math.sin(p.ta) * k.tr.c, a: p.ta, w: k.tr.L, h: k.tr.W });
+  // 비행: i.up 1 오르기, -1 내리기, 0 그 높이에 머물기. 핸들은 제자리에서도 방향을 돌린다
+  function fly(p, k, i, dt) {
+    const to = i.up > 0 ? 7 : i.up < 0 ? -5 : 0; p.vh += Math.max(-10 * dt, Math.min(9 * dt, to - p.vh)); if (p.h > 150 && p.vh > 0) p.vh = 0;
+    p.yaw += (i.wheel * 1.25 - p.yaw) * (1 - Math.exp(-5 * dt)); p.steer = i.wheel * .4;
+    const cx = p.x + Math.cos(p.a) * k.base / 2, cy = p.y + Math.sin(p.a) * k.base / 2, w = p.yaw * dt, v = p.v, u = p.u; p.a += w; p.v = v * Math.cos(w) + u * Math.sin(w); p.u = u * Math.cos(w) - v * Math.sin(w);   // 가던 방향은 그대로, 차체만 돈다
+    if (i.gas && i.gear) p.v += i.gear * (i.gear < 0 ? 7 : 13) * dt; else p.v *= Math.exp(-.3 * dt);
+    p.v -= p.v * Math.abs(p.v) * (p.v < 0 ? .05 : .0035) * dt; p.u *= Math.exp(-1.5 * dt); if (i.brake) { const f = Math.max(0, 1 - 15 * dt / Math.max(.01, Math.hypot(p.v, p.u))); p.v *= f; p.u *= f; }
+    p.load = i.gas && i.gear ? 1 : .3; const c = Math.cos(p.a), s = Math.sin(p.a);
+    p.x = cx + (c * p.v - s * p.u) * dt - c * k.base / 2; p.y = cy + (s * p.v + c * p.u) * dt - s * k.base / 2; p.h += p.vh * dt;
+  }
   // 엔진차 변속: 밟으면 회전 한계 가까이에서 올리고, 여유가 있으면 낮은 단으로 내려 힘을 쓴다. 변속하는 동안 힘이 끊긴다
   function gears(p, k, gas, gear, dt) {
     const s = Math.abs(p.v), at = n => s / k.g[n] * k.red, n = k.g.length - 1; let g = gear < 0 ? 0 : Math.min(p.gear || 0, n); p.sh = Math.max(0, (p.sh || 0) - dt);
     if (gear > 0 && !p.sh) { if (g < n && at(g) > k.red * (gas ? .94 : .42)) { g++; if (gas) p.sh = k.sh; } else while (g > 0 && at(g - 1) < k.red * (gas ? .8 : .3)) g--; }
-    p.gear = g; const idle = k.red * .13, to = gear ? Math.max(gas ? idle * 1.7 : idle, at(g)) : gas ? k.red * .6 : idle; p.er = (p.er || idle) + (to - (p.er || idle)) * (1 - Math.exp(-12 * dt));
+    p.gear = g; const idle = k.idle || k.red * .13, to = gear ? Math.max(gas ? idle * 1.7 : idle, at(g)) : gas ? k.red * .6 : idle; p.er = (p.er || idle) + (to - (p.er || idle)) * (1 - Math.exp(-12 * dt));
   }
   // kick: 켜지는 순간 회전수가 잠깐 솟았다 가라앉는다 (오너 후기의 '웅~')
   // 하이브리드 엔진: 출발과 저속은 모터만, 힘을 더 쓰거나 고속이면 엔진이 켜지고 발을 떼면 잠시 뒤 꺼진다
@@ -212,6 +234,6 @@
     if (m.face !== undefined && gap(p.a, m.face) > .4) return false;
     return corners(body(p, k)).every(([x, y]) => (x -= g.x, y -= g.y, Math.abs(x * c + y * s) <= g.l / 2 + .15 && Math.abs(-x * s + y * c) <= g.w / 2 + .1));
   }
-  root.RULES = { CARS, TYPES, ROADS, ROAD_W, bays, cars, solids, trees, OBS, MISSIONS, push, body, place, step, hybrid, parked, gap };
+  root.RULES = { CARS, TYPES, ROADS, ROAD_W, bays, cars, solids, trees, OBS, MISSIONS, push, body, place, step, hybrid, trail, trailBody, fly, slabs, parked, gap };
   if (typeof module !== 'undefined') module.exports = root.RULES;
 })(typeof window !== 'undefined' ? window : globalThis);

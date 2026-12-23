@@ -251,6 +251,90 @@
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .2, x, wr, z * (HW - .085), 28), '#17191c'], [disc(wr * .83, .21, x, wr, z * (HW - .085), 28), '#8a7446']);
     geo.cab = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .005, b, tail: [-2, .85], aero: true, plate: [[2.135, .385, .46, .1], [-2.09, .36, .46, .1]] };
   }
+  // 하늘을 나는 2인승: 2026년 공개 차량 사진에서 잰 비율. 폭 약 2,000, 축간거리 2,825mm는 공개 수치, 전장과 높이는 사진으로 추정
+  {
+    const b = CARS.jet.base / 2, wr = .345, HW = .99, d = [], p = [], DK = '#101113', GL = '#17130b';
+    const K = shell({ HW, X0: -2.3, X1: 2.3, DF: .38, DR: .12, NF: 3.5, NR: 5, low: .2, soft: .04, eave: .93, bulge: 1,
+      top: [[-2.3, .9], [-1.72, .885], [-.32, 1.135], [.02, 1.15], [.3, 1.115], [1.2, .81], [1.5, .79], [1.85, .69], [2.3, .52]],
+      belt: [[-2.3, .8], [-1.4, .78], [-.5, .7], [.95, .72], [1.3, .75], [1.6, .735], [2.3, .47]], roof: [[-2.3, .9], [-1.72, .72], [-.3, .56], [.2, .57], [1.2, .8], [2.3, .88]],
+      lean: (x, y) => x < -2 ? (y - .5) * -.22 * Math.min(1, (-2 - x) / .3) : 0 });
+    p.push([K.body(), '#fff']);
+    const top = (x0, x1, w0, w1, off, c) => d.push([sheet((u, v) => { const w = u * 2 - 1, x = x0 + (x1 - x0) * v, k = w0 + (w1 - w0) * v; return K.Q(x, 2 + (1 - Math.abs(w) * k) * .999, w < 0 ? -1 : 1); }, 28, 12, off, 0, .5), c]);
+    top(1.17, .2, .97, .97, .007, GL); top(.19, -.3, .97, .97, .007, '#0c0c0d'); top(-.31, -1.7, .97, .9, .007, GL);
+    for (const z of [1, -1]) {
+      for (const c of [b, -b]) d.push([disc(wr + .022, .12, c, wr + .012, z * (HW - .055), 40), '#0a0a0b']);
+      d.push([K.quad([-.42, .745], [1.02, .735], [.3, 1.02], [-.36, 1.06], z, .007, 24, 6), GL], [K.quad([-1.22, .905], [-.45, .75], [-.39, 1.055], [-1.2, .925], z, .007, 14, 6), GL]);
+      const seam = (x0, y0, x1, y1) => d.push([K.quad([x0, y0], [x0 + .011, y0], [x1 + .011, y1], [x1, y1], z, .004, 1, 8), '#4c4e52']);
+      seam(-.62, .34, -.44, .74); seam(.86, .34, 1.0, .72); seam(-1.72, .56, -1.62, .87);
+      d.push([K.quad([.86, .585], [1.0, .585], [1.0, .63], [.9, .635], z, .009, 3, 2), DK], [K.quad([.9, .572], [1.0, .572], [1.0, .585], [.9, .585], z, .009, 3, 1), '#7c241b']);
+      d.push([K.quad([-.97, .2], [.97, .2], [.97, .3], [-.97, .345], z, .016, 20, 2), DK], [box(1.6, .05, .1, 0, .17, z * (HW - .05)), '#1b1c1f'], [K.quad([-2.29, .2], [-1.8, .2], [-1.8, .43], [-2.3, .55], z, .014, 8, 3), DK], [K.quad([1.8, .2], [2.29, .2], [2.29, .33], [1.82, .3], z, .014, 8, 2), DK]);
+      for (const x of [b - .52, -b - .5]) d.push([cyl(.05, .13, x, .16, z * .84, 12, .038), '#8d9196']);     // 바퀴 뒤에서 아래를 보는 노즐
+      const cr = []; for (let i = 0; i < 2; i++) cr.push(sheet((u, v) => { const x = 1.2 + 1.02 * u, k = .8 + v * .008; return K.Q(x, 2 + (1 - (i ? .52 + .24 * u : k)) * .999 + (i ? v * .008 : 0), z); }, 14, 1, .005, 0, .4)); d.push([cr[1], '#8b8d90']);
+    }
+    d.push([K.band(1, -.93, .93, .2, .345, .03, 40), DK], [K.band(1, -.72, .72, .345, .375, .006, 40), '#1a1b1e'], [K.band(-1, -.985, .985, .2, .555, .018, 40), DK], [K.band(-1, -.6, .6, .22, .3, .06, 24), '#1d1e21'], [box(4, .06, 1.6, 0, .19, 0), DK]);
+    for (const z of [-.33, -.11, .11, .33]) d.push([new T.CylinderGeometry(.088, .07, .15, 18, 1, false).rotateZ(Math.PI / 2).translate(-2.36, .405, z), '#a4a8ad'], [new T.CylinderGeometry(.068, .068, .152, 18).rotateZ(Math.PI / 2).translate(-2.363, .405, z), '#151618']);
+    const front = [], rear = [[K.band(-1, -.955, .955, .578, .602, .012, 44), '#fff']], bl = [];
+    for (const z of [-1, 1]) { front.push([K.band(1, ...(z > 0 ? [.42, .9] : [-.9, -.42]), .398, .42, .012, 14), '#fff']); bl.push([[K.band(1, ...(z > 0 ? [.62, .92] : [-.92, -.62]), .3, .32, .04, 8), '#fff'], [K.band(-1, ...(z > 0 ? [.62, .95] : [-.95, -.62]), .606, .628, .014, 8), '#fff']]); }
+    geo.jet = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: HW - .01, b, tail: [-2.2, .82], aero: true, coal: true, plate: [[2.325, .27, .46, .1], [-2.375, .27, .46, .1]] };
+  }
+  // 연두색 탱크로리: 장난감 사진에서 잰 비율을 실제 트럭 크기로 키웠다. 앞머리와 탱크가 따로 꺾인다
+  {
+    const b = CARS.tank.base / 2, wr = .5, d = [], p = [], BK = '#17191c', GY = '#85898d', ST = '#5b6063', WT = '#eceeea';
+    const slab = (pts, z, th = .02) => new T.ExtrudeGeometry(new T.Shape(pts.map(q => new T.Vector2(...q))), { depth: th, bevelEnabled: false }).translate(0, 0, z - th / 2);
+    const rod = (r, L, x, y, z) => new T.CylinderGeometry(r, r, L, 12).rotateZ(Math.PI / 2).translate(x, y, z);
+    const hood = (x, y, R, z, w, a0 = 0, a1 = Math.PI) => sheet((u, v) => { const a = a0 + (a1 - a0) * u; return [x + Math.cos(a) * R, y + Math.sin(a) * R, z + (v - .5) * w]; }, 18, 1, 0, x, y - 3);
+    p.push([side([[.69, 1.0], [.69, 3.18], [.74, 3.41], [.85, 3.4], [1.05, 3.31], [2.02, 3.29], [2.35, 3.17], [2.57, 2.91], [2.7, 2.53], [2.81, 1.7], [2.84, 1.3], [2.84, 1.0]], 2.3, .09), '#fff']);
+    d.push([side([[2.29, .31], [2.29, .89], [2.88, .89], [2.93, .7], [2.88, .31]], 2.36, .05), BK], [box(1.7, .4, 2.2, 1.55, .78, 0), BK], [box(5.3, .28, .95, -.1, .82, 0), BK], [box(.05, 2.1, 1.9, .57, 2.1, 0), '#22252a']);
+    d.push([side([[2.86, 1.7], [2.945, 1.7], [2.86, 2.5], [2.77, 2.5]], 2.08, .01), '#11171c'], [side([[2.72, 2.5], [3.08, 2.4], [3.1, 2.49], [2.74, 2.68]], 2.36, .03), BK], [box(.75, .05, .95, 1.72, 3.41, 0), BK]);
+    for (const z of [-.66, -.22, .22, .66]) d.push([new T.SphereGeometry(.05, 10, 8).translate(2.63, 3.0, z), '#1c2023']);
+    d.push([box(.06, .62, 1.72, 2.95, 1.1, 0), '#0e0f11']); for (let i = 0; i < 5; i++) for (const s of [1, -1]) d.push([box(.05, .05, .84, 0, 0, 0).rotateX(s * -.07).translate(2.99, .86 + i * .125, s * .41), '#aeb3b7']);
+    for (let i = 0; i < 5; i++) for (const s of [1, -1]) d.push([box(.012, .25, .07, 0, 0, 0).rotateX(s * .5).translate(2.953, 1.555, s * (.12 + i * .185)), ST]);
+    d.push([box(.09, .2, 1.1, 2.98, .45, 0), '#23262a']); for (const z of [1, -1]) d.push([box(.05, .16, .34, 2.99, .43, z * .86), '#2b2f33']);
+    for (const z of [1, -1]) {
+      const Z = z * 1.152;
+      d.push([slab([[1.93, 1.62], [2.76, 1.62], [2.62, 2.44], [1.93, 2.44]], Z), '#11171c'], [slab([[1.88, .98], [1.9, .98], [1.9, 2.5], [1.88, 2.5]], Z), '#33402a'], [slab([[1.0, .98], [1.015, .98], [1.015, 3.1], [1.0, 3.1]], Z), '#33402a'], [box(.26, .07, .03, 1.98, 1.4, Z), '#20260f'], [box(.28, .5, .02, 1.3, 3.02, z * 1.14), '#5d7f22']);
+      for (let i = 0; i < 4; i++) { const x = 1.1 + i * .16; d.push([slab([[x, 1.12], [x + .08, 1.12], [x + .22, 1.52], [x + .14, 1.52]], Z), ST]); d.push([box(.17, .075, .015, 2.8, 1.02 + i * .14, Z), ST]); }
+      d.push([box(.13, .82, .24, 2.78, 2.02, z * 1.36), BK], [box(.05, .07, .3, 2.8, 2.45, z * 1.25), BK], [box(.02, .6, .19, 2.71, 2.08, z * 1.36), '#7f95a3']);
+      d.push([disc(.64, .05, b, .52, z * 1.12, 28), '#0b0c0d'], [hood(b, .5, .64, z * 1.09, .18), BK]);
+      d.push([box(1.62, .5, .3, .05, .6, z * .98), BK], [box(1.62, .05, .34, .05, .87, z * .98), GY], [box(.3, .12, .02, .45, .62, z * 1.135), '#2e3237'], [box(.3, .12, .02, -.2, .62, z * 1.135), '#2e3237']);
+      for (const x of [-1.12, -2.13]) d.push([hood(x, .5, .6, z * .93, .56, .25, Math.PI - .25), BK]);
+      d.push([box(.04, .5, .5, -2.74, .62, z * .93), '#101113']);
+    }
+    d.push([cyl(.5, .1, -b, 1.02, 0, 20), '#2c2f33']);
+    const front = [], bl = [], rear = [[box(.03, .1, .3, -2.77, .7, .8), '#fff'], [box(.03, .1, .3, -2.77, .7, -.8), '#fff']];
+    for (const z of [-1, 1]) { front.push([box(.05, .27, .36, 2.985, .77, z * .92), '#fff']); bl.push([[box(.05, .07, .36, 2.99, .6, z * .92), '#fff'], [box(.12, .08, .03, 2.6, 1.02, z * 1.17), '#fff']]); }
+    // 탱크: 앞뒤 끝이 둥근 타원통
+    const CY = 2.25, RY = .87, RZ = 1.2, X1 = 1.3, X0 = -8.4, N = 2.25, tp = [], td = [], zAt = y => RZ * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(y - CY) / RY, N)), 1 / N), sp = (v, k) => Math.sign(v) * Math.pow(Math.abs(v), k);
+    td.push([sheet((u, v) => { const n = 14, i = u * 40; let x, k; if (i <= n || i >= 40 - n) { const q = i <= n ? i / n : (40 - i) / n, f = q * Math.PI / 2; k = Math.pow(Math.sin(f), .55); const e = .42 * (1 - Math.pow(Math.max(0, Math.cos(f)), .8)); x = i <= n ? X1 - e : X0 + e; } else { k = 1; x = X1 - .42 + (X0 - X1 + .84) * (i - n) / (40 - 2 * n); } const a = v * Math.PI * 2; return [x, CY + sp(Math.sin(a), 2 / N) * RY * k, sp(Math.cos(a), 2 / N) * RZ * k]; }, 40, 40, 0, -3.5, CY), WT]);
+    const strip = (x0, x1, y0, y1, z, off) => sheet((u, v) => { const y = y0 + (y1 - y0) * v; return [x0 + (x1 - x0) * u, y, z * (zAt(y) + off)]; }, 1, 5, 0, -3.5, CY);
+    td.push([box(9, .16, .78, -3.6, 3.13, 0), ST]); for (const z of [1, -1]) td.push([box(9, .14, .05, -3.6, 3.24, z * .39), GY]);
+    for (const x of [-.15, -2.45, -4.7, -7]) td.push([cyl(.25, .1, x, 3.26, 0, 20), GY], [cyl(.12, .14, x - .05, 3.29, 0, 14), ST], [box(.34, .08, .12, x + .33, 3.3, 0), GY], [box(.1, .14, .34, x + .5, 3.27, 0), ST]);
+    tp.push([box(9.3, .3, .9, -3.55, 1.2, 0), '#fff']); td.push([box(.75, .14, 2.2, .95, 1.3, 0), WT], [box(8, .2, 1.1, -3.7, 1.42, 0), WT]);
+    for (const z of [1, -1]) {
+      tp.push([strip(1, -8.2, 2.06, 2.3, z, .006), '#fff']);
+      for (const x of [-2.75, -3.45, -7.1, -7.75]) td.push([box(.25, .34, .16, x, 1.62, z * .93), WT]); for (const x of [.1, -.75]) td.push([box(.09, .4, .2, x, 1.62, z * .9), WT]);
+      td.push([box(1.35, .05, .34, -.35, 1.38, z * 1.02), WT], [rod(.085, 5.7, -5.25, 1.33, z * 1.1), GY]); for (const x of [-2.4, -3.1, -7.3, -8.05]) td.push([rod(.11, .1, x, 1.33, z * 1.1), '#9a9ea2']);
+      td.push([box(.76, .42, .05, -5.3, 1.6, z * 1.2), '#55595d']);
+      for (const y of [.86, .44]) { td.push([box(2.5, .09, .05, -2.95, y, z * 1.1), '#a5a9ad']); for (let i = 0; i < 8; i++) td.push([box(.3, .055, .012, -1.86 - i * .31, y, z * 1.13), i % 2 ? '#c9302c' : '#f1f1ee']); }
+      for (const x of [-1.72, -2.95, -4.18]) td.push([box(.06, .85, .06, x, .84, z * 1.08), GY]);
+      tp.push([box(2.35, .05, .52, -5.92, 1.09, z * .95), '#fff'], [hood(-4.94, .5, .61, z * .95, .52, .3, Math.PI / 2), '#fff'], [hood(-6.89, .5, .61, z * .95, .52, Math.PI / 2, Math.PI - .15), '#fff']); td.push([box(2.9, .5, .1, -5.92, .7, z * .62), '#141517']);
+      td.push([box(.1, .17, .5, -8.46, .93, z * .72), '#c9432f'], [box(.1, .32, .06, -8.44, .7, z * .5), GY]);
+    }
+    for (const z of [-.24, .24]) td.push([cyl(.04, 2, -8.55, 2.2, z, 8), ST], [box(.6, .06, .06, -8.28, 3.2, z), ST]); for (let i = 0; i < 6; i++) td.push([box(.04, .05, .46, -8.55, 1.4 + i * .28, 0), GY]);
+    td.push([cyl(.05, 1.7, -8.55, 2.3, .72, 8), ST], [box(.5, .07, .07, -8.33, 3.15, .72), ST], [box(.04, .5, .62, -8.52, 1.52, -.63), '#5c6064'], [box(.22, .16, 2.3, -8.42, 1.11, 0), WT], [box(.1, .17, 2.3, -8.43, .93, 0), GY], [box(.1, .17, 2.24, -8.5, .5, 0), GY]);
+    for (let i = 0; i < 6; i++) { const z = -.5 + i * .2; td.push([box(.012, .12, .1, 0, 0, 0).rotateX(z > 0 ? .6 : -.6).translate(-8.556, .5, z), i % 2 ? '#f1f1ee' : '#c9302c']); }
+    const tl = [], tb = []; for (const z of [-1, 1]) { tl.push([box(.05, .1, .3, -8.5, .77, z * .8), '#fff']); tb.push([[box(.05, .1, .14, -8.5, .77, z * 1.04), '#fff']]); }
+    // 스티커: 앞에서 뒤로 가는 순서가 좌우 반대다
+    const deco = z => { const c = document.createElement('canvas'); c.width = 2048; c.height = 96; const x = c.getContext('2d'), W = 2048 / 9.2, at = X => z > 0 ? (X + 8.2) * W : (1 - X) * W; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const m = at(-3.57); x.fillStyle = '#1c2f5c'; x.beginPath(); x.moveTo(m - 270, 0); x.lineTo(m + 270, 0); x.quadraticCurveTo(m + 330, 48, m + 270, 96); x.lineTo(m - 270, 96); x.quadraticCurveTo(m - 330, 48, m - 270, 0); x.fill(); x.fillStyle = '#fff'; x.font = 'italic 900 80px Arial,Roboto,sans-serif'; x.fillText('OIL TANK', m, 52, 520);
+      x.fillStyle = '#1c2a10'; x.font = '800 38px Arial,Roboto,sans-serif'; x.fillText('FLAMMABLE', at(-7.45), 43, 250); const q = at(.72); x.fillStyle = '#fff'; x.strokeStyle = '#d2322b'; x.lineWidth = 6; x.lineJoin = 'round'; x.beginPath(); x.moveTo(q, 18); x.lineTo(q + 26, 64); x.lineTo(q - 26, 64); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#222'; x.fillRect(q - 2, 34, 4, 15); x.fillRect(q - 2, 53, 4, 4);
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const g = strip(z > 0 ? -8.2 : 1, z > 0 ? 1 : -8.2, 1.92, 2.4, z, .013); const uv = []; for (let j = 0; j <= 5; j++) for (let i = 0; i <= 1; i++) uv.push(i, j / 5); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); return [g, new T.MeshStandardMaterial({ map: t, transparent: true, roughness: .4, polygonOffset: true, polygonOffsetFactor: -1 })]; };
+    const card = (w, h, draw) => { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); draw(c.getContext('2d'), c.width, c.height); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return new T.MeshStandardMaterial({ map: t, roughness: .5 }); };
+    const txt = (x, s, W, H, f, col) => { x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${f}px Arial,Roboto,sans-serif`; x.fillText(s, W, H); };
+    let art; const make = () => art || (art = { side: [deco(1), deco(-1)], warn: card(.68, .35, (x, W, H) => { x.fillStyle = '#f2f2ee'; x.fillRect(0, 0, W, H); x.fillStyle = '#c9302c'; x.fillRect(0, H * .72, W, H * .28); txt(x, '⚠ WARNING', W / 2, H * .87, 28, '#fff'); x.strokeStyle = '#c9302c'; x.lineWidth = 7; x.beginPath(); x.arc(W / 2, H * .36, 34, 0, 7); x.moveTo(W / 2 - 24, H * .36 - 24); x.lineTo(W / 2 + 24, H * .36 + 24); x.stroke(); }), name: card(.5, .15, (x, W, H) => { x.fillStyle = '#4c5154'; x.fillRect(0, 0, W, H); txt(x, 'TRUCK', W / 2, H * .55, 56, '#12140f'); }) });
+    geo.tank = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: 1.08, b, tail: [0, 0], big: true, axles: [b, -1.12, -2.13], plate: [[3.03, .45, .52, .11]],
+      trailer: { paint: merge(tp), detail: merge(td), tail: merge(tl), blink: tb.map(merge), axles: [-4.94, -5.92, -6.89], plate: [-8.49, .72, .52, .11], make } };
+  }
   function cargo() {                                     // 짐칸에 실은 상자
     const a = []; let k = 0;
     for (const [x, z, y] of [[-2.05, -.45, 0], [-2.05, .35, 0], [-1.3, -.4, 0], [-1.3, .42, 0], [-.55, -.42, 0], [-.55, .4, 0], [.1, 0, 0], [-1.7, -.05, 1], [-.9, .1, 1]]) { a.push([box(.66, .46, .7, x, 1.07 + y * .47, z), ['#c99a62', '#b98850', '#d6ab76'][k++ % 3]], [box(.67, .47, .08, x, 1.07 + y * .47, z), '#e8d9b8']); }
@@ -308,6 +392,13 @@
     sp.push([new T.TorusGeometry(r * .77, r * .02, 6, 40).translate(0, 0, f + .012 * z), '#fff'], [disc(r * .15, .04, 0, 0, f, 20), '#fff']);
     g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), new T.Mesh(merge(sp), rim)); return g;
   }
+  function bigWheel(r, rim, z, dual) {                    // 대형 트럭 바퀴: 두꺼운 타이어, 구멍 10개 휠. 뒤는 두 짝
+    const g = new T.Group(), w = dual ? .52 : .3, f = w / 2 * z, sp = [], dark = [[disc(r, w, 0, 0, (dual ? -.1 : 0) * z, 32), '#15171a'], [disc(r * .6, .02, 0, 0, f - (dual ? .1 : 0) * z, 24), '#2a2d31']], q = f - (dual ? .1 : 0) * z;
+    sp.push([new T.TorusGeometry(r * .58, r * .045, 6, 32).translate(0, 0, q + .012 * z), '#fff'], [disc(r * .5, .03, 0, 0, q, 28), '#dfe2e4'], [disc(r * .2, .1, 0, 0, q + .03 * z, 18), '#fff']);
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; dark.push([disc(r * .05, .04, Math.cos(a) * r * .39, Math.sin(a) * r * .39, q + .003 * z, 10), '#1a1c1f']); }
+    g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 })), new T.Mesh(merge(sp), rim)); rim.vertexColors = true; return g;
+  }
+  const coalMat = new T.MeshStandardMaterial({ color: '#1b1c1e', roughness: .6, metalness: .2 });
   function aeroWheel(r, rim, z) {                         // 차체색 원판 덮개. 가운데 작은 단추와 옅은 동심원
     const g = new T.Group(), f = .1 * z, dark = [[disc(r, .2, 0, 0, 0, 40), '#121315'], [new T.TorusGeometry(r * .68, .004, 5, 48).translate(0, 0, f + .014 * z), '#4a3f28'], [disc(r * .035, .03, 0, 0, f + .01 * z, 12), '#4a3f28'], [box(r * .16, .006, .004, r * .72, 0, f + .013 * z), '#4a3f28']];
     g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), new T.Mesh(merge([[disc(r * .84, .024, 0, 0, f, 44), '#fff']]), rim)); return g;
@@ -320,13 +411,21 @@
     for (const [a, m] of [[g.paint, paint], [g.detail, partMat], [g.front, head], [g.rear, tail]]) { const x = new T.Mesh(a, m); x.castShadow = true; hull.add(x); }
     const blink = g.blink.map(b => { const m = new T.MeshStandardMaterial({ color: '#b5600f', emissive: '#ff8a00', emissiveIntensity: 0 }); hull.add(new T.Mesh(b, m)); return m; });
     const wheels = [];
-    for (const x of [g.b, -g.b]) for (const z of [1, -1]) { const h = new T.Group(), r = x < 0 && g.wr2 || g.wr, w = g.steel ? steelWheel(r, rim, z, x < 0) : g.aero ? aeroWheel(r, !o.rim || o.rim === '#cfd5dc' ? paint : rim, z) : g.spokes ? spokeWheel(r, rim, z) : g.tin ? tinWheel(r, rim, z) : wheelMesh(r, rim); h.userData.r = r; h.position.set(x, r, z * (g.hw - .08)); h.add(w); root.add(h); wheels.push(h); }
+    for (const x of g.axles || [g.b, -g.b]) for (const z of [1, -1]) { const h = new T.Group(), r = x < 0 && g.wr2 || g.wr, w = g.big ? bigWheel(r, rim, z, x < 0) : g.steel ? steelWheel(r, rim, z, x < 0) : g.aero ? aeroWheel(r, g.coal && (!o.rim || o.rim === '#cfd5dc') ? coalMat : !o.rim || o.rim === '#cfd5dc' ? paint : rim, z) : g.spokes ? spokeWheel(r, rim, z) : g.tin ? tinWheel(r, rim, z) : wheelMesh(r, rim); h.userData.r = r; h.position.set(x, r, z * (g.hw - .08)); h.add(w); root.add(h); wheels.push(h); }
+    let trailer; if (g.trailer) {
+      const t = g.trailer, a = t.make(); trailer = new T.Group(); trailer.position.x = -g.b; root.add(trailer);
+      for (const [q, m] of [[t.paint, paint], [t.detail, partMat], [t.tail, tail]]) { const x = new T.Mesh(q, m); x.castShadow = true; trailer.add(x); } t.blink.forEach((q, i) => trailer.add(new T.Mesh(q, blink[i])));
+      for (const [q, m] of a.side) trailer.add(new T.Mesh(q, m));
+      for (const z of [1, -1]) { const w = new T.Mesh(new T.PlaneGeometry(.68, .35), a.warn), n = new T.Mesh(new T.PlaneGeometry(.5, .15), a.name); w.position.set(-5.3, 1.6, z * 1.23); n.position.set(2.4, 1.2, z * 1.168); if (z < 0) w.rotation.y = n.rotation.y = Math.PI; trailer.add(w); hull.add(n); }
+      for (const x of t.axles) for (const z of [1, -1]) { const h = new T.Group(); h.userData.r = .48; h.position.set(x, .48, z * .93); h.add(bigWheel(.48, rim, z, true)); trailer.add(h); wheels.push(h); }
+      if (o.plate) { const [x, y, w, h] = t.plate; trailer.add(new T.Mesh(new T.PlaneGeometry(w, h).rotateY(-Math.PI / 2).translate(x, y, 0), plateMat(o.plate, false))); }
+    }
     if (o.plate) for (const [x, y, w, h, z = 0] of g.plate) { const m = new T.Mesh(new T.PlaneGeometry(w, h).rotateY(x > 0 ? Math.PI / 2 : -Math.PI / 2).translate(x, y, z), plateMat(o.plate, g.old ? 2 : !!CARS[t].ev && !CARS[t].hy)); hull.add(m); }
     if (o.wing && t === 'truck') { const m = new T.Mesh(cargo(), partMat); m.castShadow = true; hull.add(m); }
-    else if (o.wing) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
+    else if (o.wing && !g.trailer) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
     hull.position.y = (o.lift || 0) / 100;
-    return { root, hull, wheels, blink, head, tail, wr: g.wr };
+    return { root, hull, wheels, trailer, blink, head, tail, wr: g.wr };
   }
   const plates = {}; function plateMat(text, ev) {       // 번호판. 전기차는 하늘색, 나머지는 흰색
     const k = text + ev; if (plates[k]) return plates[k];
@@ -343,7 +442,7 @@
     if (gt) return gt; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 8, 32, 32, 32);
     g.addColorStop(0, '#fff'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return gt = new T.CanvasTexture(c);
   }
-  const PAINTS = ['#e23b2e', '#f4f5f6', '#1f5fd6', '#22262c', '#ffc928', '#9aa4ae', '#0d8f86', '#e87a1c', '#7a2fc4', '#e85a9b', '#1b4f9f', '#8a7446', '#6e4434'];
+  const PAINTS = ['#e23b2e', '#f4f5f6', '#1f5fd6', '#22262c', '#ffc928', '#9aa4ae', '#0d8f86', '#e87a1c', '#7a2fc4', '#e85a9b', '#1b4f9f', '#8a7446', '#6e4434', '#8fd129'];
 
   const treeGeo = merge([[cyl(.16, 1.8, 0, .9, 0, 7), '#7b5a3c'], [new T.IcosahedronGeometry(1.45, 1).scale(1, 1.05, 1).translate(0, 2.9, 0), '#4d8f3a'], [new T.IcosahedronGeometry(1, 1).translate(.7, 3.7, .3), '#6bab48'], [new T.IcosahedronGeometry(.9, 1).translate(-.8, 3.3, -.4), '#417d33']]);
   function parked(scene) {
