@@ -346,79 +346,15 @@
   const PAINTS = ['#e23b2e', '#f4f5f6', '#1f5fd6', '#22262c', '#ffc928', '#9aa4ae', '#0d8f86', '#e87a1c', '#7a2fc4', '#e85a9b', '#1b4f9f', '#8a7446', '#6e4434'];
 
   const treeGeo = merge([[cyl(.16, 1.8, 0, .9, 0, 7), '#7b5a3c'], [new T.IcosahedronGeometry(1.45, 1).scale(1, 1.05, 1).translate(0, 2.9, 0), '#4d8f3a'], [new T.IcosahedronGeometry(1, 1).translate(.7, 3.7, .3), '#6bab48'], [new T.IcosahedronGeometry(.9, 1).translate(-.8, 3.3, -.4), '#417d33']]);
-  function makeCity(scene) {
-    const flat = [], up = [], q = (x, z, w, d, c, y = .02, a = 0) => flat.push([new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2).rotateY(-a).translate(x, y, z), c]);
-    q(0, 0, 700, 700, '#7fae58', -.02);
-    // 블록 바닥
-    q(45, -45, 76, 76, '#c9c5bb', .01); q(45, -45, 67, 67, '#5d636c', .02); q(8.8 + 2, -48, 5, 11.6, '#5d636c', .025); q(71, -9, 9, 6, '#5d636c', .025);
-    q(45, 45, 76, 76, '#c9c5bb', .01); q(39, 40, 60, 19, '#5d636c', .02); q(26, 22, 30, 24, '#737a83', .02); q(39, 63.3, 60, 6.2, '#686d74', .02); q(9, 63.3, 6, 6.2, '#686d74', .02); q(9, 38, 6, 9, '#5d636c', .02); q(40.7, 70.2, 3.2, 7.4, '#8b8478', .025);
-    q(-45, -45, 76, 76, '#cfcac0', .01); q(-45, 45, 76, 76, '#6fa84b', .01); q(-45, 45, 3, 76, '#d9c79c', .02); q(-45, 57, 76, 3, '#d9c79c', .02); q(-45, 25, 76, 3, '#d9c79c', .021);
-    for (const c of RULES.ROADS) { q(c, 0, 14, 194, '#484d55', .03); q(0, c, 194, 14, '#484d55', .031); }
-    // 차선, 정지선, 횡단보도
-    for (const c of RULES.ROADS) for (const m of [-45, 45]) {
-      for (const o of [-.12, .12]) { q(c + o, m, .1, 68, '#f2b632', .04); q(m, c + o, 68, .1, '#f2b632', .04); }
-      for (const s of [-1, 1]) {
-        q(c + s * 4.35, m, .12, 68, '#e9ebee', .04); q(m, c + s * 4.35, 68, .12, '#e9ebee', .04);
-        for (let i = -5; i <= 5; i++) { q(c + i * 1.15, m + s * 35.6, .6, 2.6, '#eceef0', .042); q(m + s * 35.6, c + i * 1.15, 2.6, .6, '#eceef0', .042); }
-      }
-    }
-    // 주차 칸 선
-    for (const b of RULES.bays) {
-      const c = Math.cos(b.a), s = Math.sin(b.a), L = (u, v, w, d) => q(b.x + u * c - v * s, b.y + u * s + v * c, w, d, '#f4f6f8', .045, b.a);
-      L(0, b.w / 2, b.l, .11); L(0, -b.w / 2, b.l, .11); L(-b.l / 2, 0, .11, b.w); if (b.l > 5.6) L(b.l / 2, 0, .11, b.w);
-      else up.push([box(.14, .1, 1.7, b.x - c * (b.l / 2 - .3), .05, b.y - s * (b.l / 2 - .3), -b.a), '#ffc928']);
-    }
-    // 구조물
-    const day = [], tex = facade(), towers = [];
-    const tower = (x, z, w, d, h, c) => {
-      const g = new T.BoxGeometry(w, h, d).toNonIndexed().translate(x, h / 2, z), n = g.attributes.normal, p = g.attributes.position, uv = [], col = [], k = C(c);
-      for (let i = 0; i < p.count; i++) { const ny = Math.abs(n.getY(i)); uv.push(ny > .5 ? 0.01 : (Math.abs(n.getX(i)) > .5 ? p.getZ(i) : p.getX(i)) / 12, ny > .5 ? 0.01 : p.getY(i) / 12); col.push(k.r, k.g, k.b); }
-      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); towers.push(g);
-      up.push([box(w + .5, .7, d + .5, x, h + .2, z), '#d9d6ce'], [box(w * .3, 2.2, d * .3, x + w * .15, h + 1.4, z), '#a9adb2']);
-    };
-    const TC = ['#e8d9c2', '#9fc1d6', '#d98b6a', '#f0ece2', '#7f9db5', '#e3b56b', '#c9d2d6'];
-    let ti = 0;
-    for (const o of RULES.solids) {
-      const { x, y, w, h, tall, kind } = o;
-      if (kind === 'tower') tower(x, y, w, h, tall, TC[ti++ % 7]);
-      if (kind === 'wall') up.push([box(w, tall, h, x, tall / 2, y), '#e4e1d8'], [box(w + .1, .1, h + .1, x, tall, y), '#0b4fc4']);
-      if (kind === 'brick') up.push([box(w, tall, h, x, tall / 2, y), '#b5573f'], [box(w + .4, .35, h + .4, x, tall, y), '#e9e3d6']);
-      if (kind === 'shop') {
-        up.push([box(w, tall, h, x, tall / 2, y), '#f1e6d2'], [box(w + .5, .4, h + .5, x, tall, y), '#8a5a3c']);
-        const aw = ['#d43c36', '#1c7f6e', '#f0a727', '#2d5fb8', '#c74f8a'];
-        for (let i = 0; i < 5; i++) { const sx = x - w / 2 + 5 + i * 10; up.push([box(8, 2.6, .1, sx, 1.5, y - h / 2 - .04), '#28475a'], [new T.BoxGeometry(8.6, .16, 1.5).rotateX(-.4).translate(sx, 3.15, y - h / 2 - .7), aw[i]], [box(8, 1, .16, sx, 4.4, y - h / 2 - .06), aw[i]], [box(1.6, 1.4, .1, sx - 2.4, 6 - .2, y - h / 2 - .04), '#28475a'], [box(1.6, 1.4, .1, sx + 2.4, 5.8, y - h / 2 - .04), '#28475a']); }
-      }
-      if (kind === 'pump') up.push([box(1.1, 1.6, .8, x, .9, y - 1), '#f4f4f2'], [box(1.1, 1.6, .8, x, .9, y + 1), '#f4f4f2'], [box(1.2, .2, 4, x, .1, y), '#d5d2c8'], [box(1.12, .4, .5, x, 1.4, y - 1), '#d43c36'], [box(1.12, .4, .5, x, 1.4, y + 1), '#d43c36']);
-      if (kind === 'post') up.push([box(.4, 4.6, .4, x, 2.3, y), '#e8e8e6']);
-      if (kind === 'pond') { flat.push([new T.CircleGeometry(1, 36).rotateX(-Math.PI / 2).scale(12, 1, 9).translate(x, .03, y), '#d9c79c'], [new T.CircleGeometry(1, 36).rotateX(-Math.PI / 2).scale(10.8, 1, 7.9).translate(x, .04, y), '#4fa9cf']); }
-    }
-    up.push([box(17, .8, 13, 26, 4.9, 22), '#f6f6f4'], [box(17.1, .35, 13.1, 26, 4.95, 22), '#d43c36']);
-    // P 표지판
-    for (const [x, z] of [[8.6, -54.8], [70, -8.4]]) up.push([cyl(.08, 3.4, x, 1.7, z), '#8b929b'], [box(1.5, 1.5, .1, x, 3.6, z), '#0b4fc4'], [box(.2, 1, .14, x - .25, 3.6, z), '#fff'], [box(.6, .18, .14, x, 4.01, z), '#fff'], [box(.6, .18, .14, x, 3.6, z), '#fff'], [box(.18, .5, .14, x + .3, 3.8, z), '#fff']);
-    // 바깥 풍경
-    for (let i = -5; i <= 5; i++) for (const s of [0, 1, 2, 3]) { const h = 9 + ((i * 7 + s * 13 + 60) % 17), v = i * 19 + (s % 2) * 6, c = TC[(i + s * 2 + 20) % 7]; if ((i + s) % 4) tower(...(s < 2 ? [v, s ? 114 : -114, 13, 12, h, c] : [s > 2 ? 114 : -114, v, 12, 13, h, c])); }
-    const lamps = [];
-    for (const c of [-8.2, 8.2]) for (let v = -72; v <= 72; v += 24) { up.push([cyl(.09, 6, c, 3, v + 3, 8), '#5a626c'], [box(1.8, .1, .16, c - Math.sign(c) * .8, 6, v + 3), '#5a626c']); lamps.push([box(.7, .1, .3, c - Math.sign(c) * 1.5, 5.93, v + 3), '#fff']); }
-    const flatM = new T.Mesh(merge(flat), new T.MeshLambertMaterial({ vertexColors: true })); flatM.receiveShadow = true;
-    const upM = new T.Mesh(merge(up), new T.MeshLambertMaterial({ vertexColors: true })); upM.castShadow = upM.receiveShadow = true;
-    const lampMat = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffe2a0', emissiveIntensity: 0 }); scene.add(flatM, upM, new T.Mesh(merge(lamps), lampMat));
-    const tm = new T.MeshLambertMaterial({ vertexColors: true, map: tex.day, emissive: '#fff', emissiveMap: tex.night, emissiveIntensity: 0 });
-    for (const g of towers) { const m = new T.Mesh(g, tm); m.castShadow = true; scene.add(m); }
-    // 나무
-    const tg = treeGeo;
-    const im = new T.InstancedMesh(tg, new T.MeshLambertMaterial({ vertexColors: true }), RULES.trees.length), M = new T.Matrix4();
-    RULES.trees.forEach((t, i) => im.setMatrixAt(i, M.makeRotationY(i).scale(new T.Vector3(t.s, t.s, t.s)).setPosition(t.x, 0, t.y))); im.castShadow = true; scene.add(im);
-    // 먼 산
-    const hill = []; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = 270 + (i * 37 % 40); hill.push([new T.ConeGeometry(60 + i * 13 % 30, 34 + i * 17 % 34, 7).translate(Math.cos(a) * r, 8, Math.sin(a) * r), i % 2 ? '#6f9f86' : '#7dab8c']); }
-    scene.add(new T.Mesh(merge(hill), new T.MeshLambertMaterial({ vertexColors: true })));
+  function parked(scene) {
+    const M = new T.Matrix4();
     // 세워 둔 차
     for (const t of TYPES) {
       if (!RULES.cars.some(c => c.type === t)) continue;
       const L = RULES.cars.filter(c => c.type === t), A = new T.InstancedMesh(geo[t].paint, paintMat(), L.length), B = new T.InstancedMesh(geo[t].still, partMat, L.length);
       L.forEach((c, i) => { M.makeRotationY(-c.a).setPosition(c.x, 0, c.y); A.setMatrixAt(i, M); B.setMatrixAt(i, M); A.setColorAt(i, C(PAINTS[[1, 3, 5, 1, 2, 0, 6, 5][c.c]])); });
-      A.castShadow = B.castShadow = true; A.frustumCulled = B.frustumCulled = im.frustumCulled = false; scene.add(A, B);
+      A.castShadow = B.castShadow = true; A.frustumCulled = B.frustumCulled = false; scene.add(A, B);
     }
-    return { night(n) { tm.emissiveIntensity = n * .9; lampMat.emissiveIntensity = n * 2; } };
   }
   function facade() {
     const mk = night => {
@@ -431,5 +367,5 @@
       const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.encoding = T.sRGBEncoding; return t;
     }; return { day: mk(0), night: mk(1) };
   }
-  window.MODELS = { makeCar, makeCity, PAINTS, kit: { merge, facade, box, cyl, tree: treeGeo } };
+  window.MODELS = { makeCar, PAINTS, kit: { merge, facade, box, cyl, tree: treeGeo, parked } };
 })();

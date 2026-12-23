@@ -54,7 +54,7 @@
     }
     nodes.forEach(n => { if (!n.e.length) return; const b = n.e.map(e => roads[e[0]]).sort((a, b) => b.w - a.w)[0], dirt = b.c === 0; slot(n.x, n.y, 'edge').push([disc(n, b.w), dirt ? '#a59771' : b.c > 4 ? '#e4e6e8' : '#8d9198']); slot(n.x, n.y, 'road').push([disc(n, b.w - (dirt ? .5 : .36)), dirt ? '#b7a983' : b.c === 4 ? '#7a7b7c' : b.c < 4 ? '#666b72' : '#4a4f57']); });
     for (const r of roads) {                                              // 중앙선. 교차로 앞에서 끊는다
-      if (r.w < 6 || r.c === 0) continue; const s0 = nodes[r.a].e.length > 2 ? 8 : 0, s1 = r.L - (nodes[r.b].e.length > 2 ? 8 : 0), dash = r.ow || r.w < 8;
+      if (r.w < 6 || r.c === 0 || r.ow && r.w < 7.5) continue; const s0 = nodes[r.a].e.length > 2 ? 10 : 0, s1 = r.L - (nodes[r.b].e.length > 2 ? 10 : 0), dash = r.ow || r.w < 9;
       for (let s = s0; s < s1 - 1; s += dash ? 8 : 60) { const q = cut(r, s, Math.min(s1, s + (dash ? 3 : 60))), m = q[0]; slot(m[0], m[1], 'mark').push([ribbon(q, dash ? .13 : .16), r.ow ? '#eef0f2' : '#f2b632']); }
     }
 

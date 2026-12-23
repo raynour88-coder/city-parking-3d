@@ -1,21 +1,23 @@
 // 도시 지도, 차량 제원, 주행 물리, 충돌, 미션. 단위는 미터. x는 동쪽, z는 남쪽, 각도 0은 동쪽을 봄.
 (function (root) {
   const N = -Math.PI / 2, S = Math.PI / 2, EAST = 0, WEST = Math.PI;
+  // 성능: pw 바퀴에 닿는 출력(W/kg), cd 공기저항/무게, brk 최대 감속, grip 옆으로 버티는 힘(m/s²), sway 차체 기울기
+  // g 단마다 회전 한계(red rpm)에 닿는 속도(m/s), sh 변속에 걸리는 초, cyl 기통 수. 앞 네 차종은 같은 급의 흔한 제원을 본떴다
   const CARS = {
-    hatch: { name: '모아 해치', L: 3.9, W: 1.78, base: 2.5, acc: 4.2, max: 36 },
-    sedan: { name: '한결 세단', L: 4.6, W: 1.86, base: 2.75, acc: 5.2, max: 45 },
-    suv: { name: '산들 SUV', L: 4.7, W: 1.95, base: 2.8, acc: 4.8, max: 42 },
-    sport: { name: '번개 쿠페', L: 4.5, W: 1.94, base: 2.65, acc: 8.5, max: 62 },
-    // 1톤 전기트럭: 135kW, 공차 1,915kg + 운전자면 kg당 약 58W(손실 뺀 값). 120km/h 제한, 1단 감속기
+    hatch: { name: '모아 해치', L: 3.9, W: 1.78, base: 2.5, acc: 4, max: 50.8, pw: 49, cd: .00034, brk: 9.4, grip: 8.2, sway: 1, g: [12, 21, 31, 42, 54, 66], red: 6200, sh: .3, cyl: 3 },
+    sedan: { name: '한결 세단', L: 4.6, W: 1.86, base: 2.75, acc: 4.4, max: 55.6, pw: 53.3, cd: .00024, brk: 9.8, grip: 8.5, sway: .9, g: [15, 26, 38, 51, 66, 80], red: 6500, sh: .25, cyl: 4 },
+    suv: { name: '산들 SUV', L: 4.7, W: 1.95, base: 2.8, acc: 4.4, max: 55.8, pw: 57.9, cd: .00028, brk: 9.3, grip: 7.8, sway: 1.3, g: [9, 15, 22, 30, 38, 47, 58, 70], red: 4400, sh: .2, cyl: 4 },
+    sport: { name: '번개 쿠페', L: 4.5, W: 1.94, base: 2.65, acc: 8.2, max: 69.4, pw: 105.1, cd: .00022, brk: 11, grip: 9.8, sway: .55, g: [15, 24, 35, 47, 59, 72, 88, 105], red: 6500, sh: .12, cyl: 6 },
+    // 1톤 전기트럭: 135kW, 공차 1,915kg + 운전자면 kg당 약 58W(손실 뺀 값). 최고 115km/h(제조사 가격표), 1단 감속기
     // lock: 핸들을 한쪽 끝까지 돌리는 각(라디안). 1.7바퀴, 양끝 3.4바퀴, 조향비 약 17:1 (공개 제원이 없어 회전반경으로 추정)
-    truck: { name: '한짐 1톤 전기트럭', L: 5.1, W: 1.74, base: 2.81, acc: 3.8, max: 33.4, lock: 10.7, ev: { pw: 58, regen: 1.5, rpm: 334 } },
-    // 2인승 전기 로보캡: 163kW, 1,412kg. 전장, 축간거리, 최고 속도는 공개 수치를 찾지 못해 추정
-    cab: { name: '금빛 로보캡', L: 4.25, W: 1.75, base: 2.74, acc: 5.4, max: 44, ev: { pw: 95, regen: 1.9, rpm: 300 } },
-    // 1.6 터보 하이브리드: 엔진 180마력 + 모터 47.7kW, 합산 235마력, 공차 1,895kg (공개 카탈로그). 최고 속도와 변속 시점은 추정
+    truck: { name: '한짐 1톤 전기트럭', L: 5.1, W: 1.74, base: 2.81, acc: 3.6, max: 32, cd: .00045, brk: 8, grip: 6.4, sway: 1.3, lock: 10.7, ev: { pw: 58, regen: 1.5, rpm: 334 } },
+    // 2인승 전기 로보캡: 163kW, 1,412kg. 가속(7초 이내)과 최고 시속 161km는 언론 보도, 전장과 축간거리는 추정
+    cab: { name: '금빛 로보캡', L: 4.25, W: 1.75, base: 2.74, acc: 5, max: 44.7, cd: .0002, brk: 9.8, grip: 8.6, sway: .8, ev: { pw: 78, regen: 1.9, rpm: 300 } },
+    // 1.6 터보 하이브리드: 엔진 180마력 + 모터 47.7kW, 합산 235마력, 공차 1,895kg (공개 카탈로그). 수출형(215마력)이 0-100km/h 9.6초, 최고 172km/h라 가속만 조금 빠르게 잡았다. 변속 시점은 추정
     // hy: 단마다 엔진이 4,800rpm에 닿는 속도(m/s)
-    boxy: { name: '네모 패밀리 SUV', L: 4.83, W: 1.9, base: 2.815, acc: 4.6, max: 52, ev: { pw: 74, regen: 1.3, rpm: 230 }, hy: [11, 19, 28, 38, 50, 66] },
-    // 796cc 3기통 수동 경차. 최고 시속 143km
-    mini: { name: '꼬마 경차 800', L: 3.34, W: 1.4, base: 2.335, acc: 3.3, max: 39.7 },
+    boxy: { name: '네모 패밀리 SUV', L: 4.83, W: 1.9, base: 2.815, acc: 4.2, max: 47.8, cd: .00025, brk: 9.3, grip: 7.8, sway: 1.25, ev: { pw: 55.9, regen: 1.3, rpm: 230 }, hy: [11, 19, 28, 38, 50, 66] },
+    // 796cc 3기통 수동 경차. 0-100km/h 17초대, 최고 시속 143km (공개 제원)
+    mini: { name: '꼬마 경차 800', L: 3.34, W: 1.4, base: 2.335, acc: 2.9, max: 39.7, pw: 35.9, cd: .0005, brk: 8.2, grip: 7.2, sway: 1.35, g: [8.5, 16, 25, 34, 45], red: 6000, sh: .5, cyl: 3 },
   };
   const TYPES = Object.keys(CARS);
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -129,7 +131,7 @@
   const place = ([x, y, a], k) => ({ x: x - Math.cos(a) * k.base / 2, y: y - Math.sin(a) * k.base / 2, a, v: 0, u: 0, steer: 0 });
   // 한 스텝 주행. p는 뒷바퀴 축 기준, in = {gas, brake, hand, wheel(-1..1), gear(1|-1|0)}
   function step(p, k, i, dt) {
-    const lim = Math.min(.62, Math.atan(k.base * 8.5 / Math.max(1, p.v * p.v)));
+    const lim = Math.min(.62, Math.atan(k.base * k.grip / Math.max(1, p.v * p.v)));
     p.steer += Math.max(-2.4 * dt, Math.min(2.4 * dt, (k.lock ? Math.max(-lim, Math.min(lim, i.wheel * .62)) : i.wheel * lim) - p.steer));
     const top = i.gear < 0 ? 9 : k.max, along = p.v * i.gear;
     p.load = i.gas && i.gear ? 1 : 0;                     // 모터 부하: 1 구동, 음수 회생
@@ -141,16 +143,25 @@
         p.v += i.gear * f * dt; p.load = f / k.acc;
       } else {
         p.pedal = 0;
-        if (i.gear && s > .3) { const r = k.ev.regen * Math.min(1, s / 3); p.v -= Math.sign(p.v) * Math.min(s, r * dt); p.load = -(i.brake ? 1 : .55) * Math.min(1, s / 3); }
+        if (i.gear && s > .3) { const r = k.ev.regen * Math.min(1, s / 3); if (!i.brake) p.v -= Math.sign(p.v) * Math.min(s, r * dt); p.load = -(i.brake ? 1 : .55) * Math.min(1, s / 3); }
       }
-      p.v -= p.v * Math.abs(p.v) * .0006 * dt;            // 공기저항
-    } else if (i.gas && i.gear && along < top) p.v += i.gear * i.gas * k.acc * (1 - Math.max(0, along) / top) * dt;
-    const stop = (i.brake * 11 + i.hand * 5 + (i.gas ? .1 : k.ev && i.gear ? .25 : .7)) * dt;
+    } else {
+      gears(p, k, i.gas, i.gear, dt);
+      if (i.gas && i.gear) { p.pedal = Math.min(1, (p.pedal || 0) + dt * 5); p.v += i.gear * Math.min(k.acc, k.pw / Math.max(1, Math.abs(p.v))) * p.pedal * (p.sh > 0 ? .15 : 1) * Math.min(1, Math.max(0, (top - along) / 1.2)) * dt; } else p.pedal = 0;
+    }
+    p.v -= p.v * Math.abs(p.v) * k.cd * dt;              // 공기저항
+    const stop = (i.brake * k.brk + i.hand * 5 + (i.gas ? .1 : k.ev && i.gear ? .25 : .7)) * dt;
     p.v = Math.abs(p.v) <= stop ? 0 : p.v - Math.sign(p.v) * stop;
     const w = p.v / k.base * Math.tan(p.steer) * (i.hand && Math.abs(p.v) > 6 ? 1.6 : 1);
     p.a += w * dt; p.u -= p.v * w * dt; p.u *= Math.exp(-(i.hand ? 1.6 : 14) * dt);
     const c = Math.cos(p.a), s = Math.sin(p.a);
     p.x += (c * p.v - s * p.u) * dt; p.y += (s * p.v + c * p.u) * dt;
+  }
+  // 엔진차 변속: 밟으면 회전 한계 가까이에서 올리고, 여유가 있으면 낮은 단으로 내려 힘을 쓴다. 변속하는 동안 힘이 끊긴다
+  function gears(p, k, gas, gear, dt) {
+    const s = Math.abs(p.v), at = n => s / k.g[n] * k.red, n = k.g.length - 1; let g = gear < 0 ? 0 : Math.min(p.gear || 0, n); p.sh = Math.max(0, (p.sh || 0) - dt);
+    if (gear > 0 && !p.sh) { if (g < n && at(g) > k.red * (gas ? .94 : .42)) { g++; if (gas) p.sh = k.sh; } else while (g > 0 && at(g - 1) < k.red * (gas ? .8 : .3)) g--; }
+    p.gear = g; const idle = k.red * .13, to = gear ? Math.max(gas ? idle * 1.7 : idle, at(g)) : gas ? k.red * .6 : idle; p.er = (p.er || idle) + (to - (p.er || idle)) * (1 - Math.exp(-12 * dt));
   }
   // kick: 켜지는 순간 회전수가 잠깐 솟았다 가라앉는다 (오너 후기의 '웅~')
   // 하이브리드 엔진: 출발과 저속은 모터만, 힘을 더 쓰거나 고속이면 엔진이 켜지고 발을 떼면 잠시 뒤 꺼진다

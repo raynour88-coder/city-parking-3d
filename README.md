@@ -6,7 +6,7 @@
 
 ## 지도 출처
 
-강동동 지도(`gangdong.js`): Overture Maps Foundation, © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). 건물 높이와 겉모습, 비닐하우스, 나무는 꾸민 것입니다.
+강동동 지도(`gangdong.js`): Overture Maps Foundation, © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). 도로 폭은 양방향 통행이 편하도록 실제보다 넓혔고, 건물 높이와 겉모습, 비닐하우스, 나무는 꾸민 것입니다.
 
 ## 소리 출처
 

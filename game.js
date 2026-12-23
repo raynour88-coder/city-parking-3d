@@ -1,8 +1,8 @@
 {
   const { CARS, TYPES, OBS, MISSIONS, push, body, place, step, hybrid, parked } = RULES, { makeCar, makeCity, PAINTS } = MODELS, T = THREE;
   const $ = i => document.getElementById(i), css = matchMedia('(prefers-reduced-motion:reduce)');
-  // 모터는 1단이라 속도에 정비례, 엔진차는 단이 바뀔 때마다 떨어진다
-  const rpmOf = (v, gas) => K.hy ? P.er || 0 : K.ev ? Math.abs(v) * K.ev.rpm : 800 + Math.abs(v) % 11 / 11 * 3800 + (gas ? 900 : 0);
+  // 모터는 1단이라 속도에 정비례, 엔진은 rules.js의 변속 계산을 따른다
+  const rpmOf = v => K.ev && !K.hy ? Math.abs(v) * K.ev.rpm : P.er || 0;
   // 저장 (이 기기에만)
   const KEY = 'cityparking1', save = { coins: 0, own: ['truck', 'hatch'], type: 'truck', paint: '#f4f5f6', rim: '#cfd5dc', glow: '', wing: false, lift: 0, stars: [], time: 0, snd: true };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { }
@@ -28,19 +28,23 @@
     { n: '낮', top: '#2f86d6', low: '#cfe8f5', sun: '#fff3dc', i: 2.6, h: 1.05, g: '#8a8f7c', p: [40, 60, 26], night: 0 },
     { n: '노을', top: '#4a63a8', low: '#ffb37a', sun: '#ffb070', i: 2.4, h: .8, g: '#80685c', p: [-64, 24, 22], night: .55 },
     { n: '밤', top: '#0a1230', low: '#33457c', sun: '#a9bfff', i: .5, h: .75, g: '#1c2233', p: [30, 60, -30], night: 1 }];
+  // 주차 도시만의 빛. 강동동은 위의 TIMES를 그대로 쓴다
+  const CITY = [{ sun: '#fff1da', i: 2.5, h: .62, sk: '#b9d2ea', g: '#6d6a60', e: .82 }, { sun: '#ffb274', i: 2.5, h: .55, sk: '#c9b3c4', g: '#6b5a50', e: .84 }, { sun: '#9db4ea', i: .6, h: .85, sk: '#6b7cab', g: '#4a4850', e: 1.05 }];
   let lampOn = false, region = null, wide = false;       // region: 강동동(처음 갈 때 만든다), wide: 지금 강동동에 있는지
   function setTime(k) {
     save.time = k; const t = TIMES[k], a = new T.Color(t.top), b = new T.Color(t.low), P = skyG.attributes.position, K = skyG.attributes.color, c = new T.Color();
     for (let i = 0; i < P.count; i++) { c.copy(b).lerp(a, Math.pow(Math.max(0, P.getY(i) / 500), .6)); K.setXYZ(i, c.r, c.g, c.b); } K.needsUpdate = true;
     scene.fog.color.copy(b); sun.color.set(t.sun); sun.intensity = t.i; hemi.color.set(t.low); hemi.groundColor.set(t.g); hemi.intensity = t.h; city.night(t.night); if (region) region.night(t.night);
-    const s2 = new T.Scene(); s2.add(sky.clone()); const old = scene.environment; scene.environment = pm.fromScene(s2, .02, .1, 600).texture; if (old) old.dispose();
+    const real = !wide, sk = real ? city.sky : sky, q = CITY[k]; sky.visible = wide; ren.toneMapping = real ? T.ACESFilmicToneMapping : T.NoToneMapping; ren.toneMappingExposure = real ? q.e : 1;
+    if (real) { scene.fog.color.setRGB(...city.look(k)); scene.fog.near = 90; scene.fog.far = 460; sun.color.set(q.sun); sun.intensity = q.i; hemi.color.set(q.sk); hemi.groundColor.set(q.g); hemi.intensity = q.h; } else { scene.fog.near = 120; scene.fog.far = 420; }
+    const s2 = new T.Scene(); { const c = sk.clone(); c.position.set(0, 0, 0); c.visible = true; s2.add(c); } const old = scene.environment; scene.environment = pm.fromScene(s2, .02, .1, 600).texture; if (old) old.dispose();   // 하늘은 차를 따라다니므로 가운데로 되돌려 비춘다
     lampOn = t.night > .5; $('lamp').setAttribute('aria-pressed', lampOn);
   }
 
   // 내구도: 40 아래로 내려가면 힘이 떨어지고, 0이면 자유주행에서 시속 15km로만 움직인다
   let KD = CARS[save.type]; const hp = () => { const v = save.hp[save.type]; return v === undefined ? 100 : v; };
   function health() {
-    const h = hp(), f = h >= 40 ? 1 : h > 0 ? .5 + h / 80 : .3; KD = f === 1 ? K : { ...K, acc: K.acc * f, max: h > 0 ? K.max * f : 4.2, ev: K.ev && { ...K.ev, pw: K.ev.pw * f } };
+    const h = hp(), f = h >= 40 ? 1 : h > 0 ? .5 + h / 80 : .3; KD = f === 1 ? K : { ...K, acc: K.acc * f, pw: K.pw * f, max: h > 0 ? K.max * f : 4.2, ev: K.ev && { ...K.ev, pw: K.ev.pw * f } };
     $('hpN').textContent = h + '%'; const b = $('hpB').firstChild; b.style.width = h + '%'; b.style.background = h >= 60 ? '#2fe07c' : h >= 30 ? '#ffd12e' : '#ff5a4a';
   }
   // 부딪힌 속도(m/s)로 깎이는 양: 시속 5km 3, 30km 23, 60km 58
@@ -186,7 +190,7 @@
       region = REGION.makeRegion(GANGDONG, MODELS.kit); scene.add(region.root); region.night(TIMES[save.time].night);
       for (const p of region.coins) coins.push(coin(p, 1));
     }
-    wide = n >= 0; cityG.visible = !wide; if (region) region.root.visible = wide; save.at = n; for (const k in was) delete was[k];
+    wide = n >= 0; cityG.visible = !wide; if (region) region.root.visible = wide; { const l = lampOn; setTime(save.time); lampOn = l; $('lamp').setAttribute('aria-pressed', l); } save.at = n; for (const k in was) delete was[k];
     const s = wide ? region.marks[n].slice(4) : [15, -48, 0]; Object.assign(P, place(s, K), { load: 0 }); turn = orb = tilt = 0; if (sig) signal(sig); setGear(1); snapCam = true; camA = P.a;
     traffic.forEach((t, i) => { t.px = undefined; if (wide) region.spawn(t, P.x, P.y, 45); else { delete t.off; Object.assign(t, { d: 40 * i, v: 7 }, lane(40 * i, t.cx, t.cz)); t.m.root.visible = true; } }); if (wide) region.focus(P.x, P.y);
   }
@@ -196,7 +200,7 @@
     const b = body(P, K), at = (u, v) => region.ground(b.x + Math.cos(b.a) * u - Math.sin(b.a) * v, b.y + Math.sin(b.a) * u + Math.cos(b.a) * v), l = K.L / 2, w = K.W / 2 - .2, q = [at(l, w), at(l, -w), at(-l, w), at(-l, -w)]; edgeT -= dt;
     const stop = q.find(k => k === 0 || k === 2);
     if (stop !== undefined) { P.x = x; P.y = y; P.a = a; const v = Math.abs(P.v); P.v *= -.15; P.u = 0; if (edgeT <= 0) { edgeT = 1.5; toast(stop ? '물가입니다. 더 갈 수 없어요' : '여기부터는 강동동 바깥이에요'); if (v > 1.5) crash(.3); } }
-    else if (q.every(k => k === 1) && Math.abs(P.v) > 5) P.v *= Math.exp(-.9 * dt);
+    else if (q.every(k => k === 1) && Math.abs(P.v) > 11) P.v -= Math.sign(P.v) * (Math.abs(P.v) - 11) * .16 * dt;   // 들판과 숲: 시속 40km까지는 그대로, 그 위로 조금씩 무겁게
   }
   $('mReg').onclick = () => { if (mission !== null) free(); $('regs').innerHTML = `<button data-n="-1" aria-pressed="${!wide}"><b>주차 도시</b><span>미션을 하는 작은 도시</span></button>` + GANGDONG.marks.map((m, i) => m[3] ? `<button data-n="${i}" aria-pressed="${wide && save.at === i}"><b>${m[0]}</b><span>${m[0] === '에코델타시티' ? '남쪽 새 도시' : '강동동'}</span></button>` : '').join(''); open('reg'); };
   $('regs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; b.lastChild.textContent = '이동 중…'; setTimeout(() => { go(n); open(null); store(); toast(n < 0 ? '주차 도시' : '강동동: ' + region.marks[n][0]); }, 30); };
@@ -299,7 +303,7 @@
     const al = Math.min(1, acc * 90), c = body(mix(was.x, was.y, was.a, P, al), K), garageOn = !$('gar').hidden;
     smoke(dt, c); car.root.position.set(c.x, 0, c.y); car.root.rotation.y = -c.a; rollW -= P.v * dt;
     car.wheels.forEach((w, i) => { w.rotation.y = i < 2 ? -P.steer : 0; w.children[0].rotation.z = rollW / w.userData.r; });
-    const br = brakeOn() || inp.hand; car.hull.rotation.z += ((br && Math.abs(P.v) > 1 ? -.02 : gasOn() ? .012 : 0) - car.hull.rotation.z) * .1; car.hull.rotation.x += (-P.steer * P.v * .006 - car.hull.rotation.x) * .1;
+    const br = brakeOn() || inp.hand; car.hull.rotation.z += ((br && Math.abs(P.v) > 1 ? -.02 : gasOn() ? .012 : 0) * K.sway - car.hull.rotation.z) * .1; car.hull.rotation.x += (-P.steer * P.v * .006 * K.sway - car.hull.rotation.x) * .1;
     car.head.emissiveIntensity = lampOn ? 1.6 : 0; car.tail.emissiveIntensity = br ? 2 : lampOn ? .7 : .1; beam.intensity = lampOn ? 7 : 0;
     const lit = (sig !== 0 || haz) && sigT % .8 < .4; if (lit !== sigLit) { sigLit = lit; if (sig || haz) tone(lit ? 1300 : 950, .04, .1); for (const [id, d] of [['bL', -1], ['bR', 1]]) $(id).classList.toggle('lit', lit && (haz || sig === d)); $('bH').classList.toggle('lit', lit && haz); }
     car.blink.forEach((m, i) => m.emissiveIntensity = lit && (haz || sig === i * 2 - 1) ? 2.5 : 0);
@@ -320,7 +324,7 @@
     if (garageOn !== shifted) { shifted = garageOn; if (shifted) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (p ? .29 : .33), innerWidth, innerHeight); else { cam.clearViewOffset(); snapCam = true; } }
     // 속도감: 빨라질수록 시야가 넓어진다
     const sp0 = Math.abs(P.v), fovT = (p ? 66 : 55) + (garageOn || camN === 1 || css.matches ? 0 : Math.min(17, sp0 * .55)); if (Math.abs(fovT - cam.fov) > .02) { cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
-    const t = TIMES[save.time].p; sun.position.set(c.x + t[0], t[1], c.y + t[2]); sun.target.position.set(c.x, 0, c.y); sky.position.set(c.x, 0, c.y);
+    const t = TIMES[save.time].p; sun.position.set(c.x + t[0], t[1], c.y + t[2]); sun.target.position.set(c.x, 0, c.y); sky.position.set(c.x, 0, c.y); city.sky.position.set(c.x, 0, c.y);
     $('rim').setAttribute('transform', `rotate(${turn * 57.3})`); const rev = Math.abs(turn) / 6.283, tell = K.lock && rev > .1; $('rev').style.display = tell ? '' : 'none'; if (tell) $('revT').textContent = (turn < 0 ? '◀' : '') + rev.toFixed(1) + (turn > 0 ? '▶' : '');
     if (frame++ % 4 === 0) {
       map(); sensor(now); $('gas').classList.toggle('on', !!gasOn()); $('brake').classList.toggle('on', !!brakeOn()); $('sp').textContent = Math.round(Math.abs(P.v) * 3.6); $('rp').textContent = (Math.round(rpmOf(P.v, gasOn()) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng; $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
@@ -328,19 +332,17 @@
       $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (parked(P, K, m) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${m.tip}. ${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : wide ? where() : '동전을 모으거나 미션을 고르세요';
     }
     if (on()) {
-      const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn(), hz = 62 + sp % 11 * 9 + sp * 1.5 + gas * 22;   // 11m/s마다 변속
-      eng.frequency.setTargetAtTime(hz, t, .07); eng2.frequency.setTargetAtTime(hz * 2.01, t, .07); engF.frequency.setTargetAtTime(900 + sp * 25 + gas * 900, t, .1);
-      engG.gain.setTargetAtTime(paused || K.ev ? 0 : .07 + gas * .07, t, .1);
-      if (K.hy) {                                          // 4기통 엔진: 1회전에 두 번 폭발. 방음이 잘된 차라 부드럽게
-        const er = Math.max(600, P.er || 0), fire = er / 30; eng.frequency.setTargetAtTime(fire, t, .04); eng2.frequency.setTargetAtTime(fire * 2.005, t, .04); engF.frequency.setTargetAtTime(420 + er * .12 + gas * 350, t, .12);
-        const real = rec.pull && rec.cruise, go = !paused && P.eng;
+      const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn();
+      if (K.hy || !K.ev) {                                 // 폭발 주파수: 4기통은 1회전에 두 번. 하이브리드는 방음이 잘된 차라 부드럽게
+        const er = Math.max(600, P.er || 0), fire = er / 30 * (K.cyl || 4) / 4, loud = K.hy ? 1 : K.cyl === 6 ? 1.35 : 1.1; eng.frequency.setTargetAtTime(fire, t, .04); eng2.frequency.setTargetAtTime(fire * 2.005, t, .04); engF.frequency.setTargetAtTime(420 + er * .12 + gas * 350, t, .12);
+        const real = rec.pull && rec.cruise, go = !paused && (P.eng || !K.hy);
         engG.gain.setTargetAtTime(go ? (.05 + gas * .055) * (real ? .28 : 1) : 0, t, go ? .16 : .1);
         if (real) {
           for (const r of [rec.pull, rec.cruise]) r.o.playbackRate.setTargetAtTime(fire / r.hz, t, .05);
-          const push = gas * Math.min(1, .45 + er / 9000); rec.pull.g.gain.setTargetAtTime(go ? .03 + push * .36 : 0, t, .12); rec.cruise.g.gain.setTargetAtTime(go ? .25 - push * .12 : 0, t, go ? .1 : .14);
-          hyF.frequency.setTargetAtTime(700 + er * .16 + gas * 900, t, .15);
+          const push = gas * Math.min(1, .45 + er / 9000); rec.pull.g.gain.setTargetAtTime(go ? (.03 + push * .36) * loud : 0, t, .12); rec.cruise.g.gain.setTargetAtTime(go ? (.25 - push * .12) * loud : 0, t, go ? .1 : .14);
+          hyF.frequency.setTargetAtTime((700 + er * .16 + gas * 900) * loud, t, .15);
         }
-      } else for (const n of ['pull', 'cruise']) if (rec[n]) rec[n].g.gain.setTargetAtTime(0, t, .05);
+      } else { engG.gain.setTargetAtTime(0, t, .05); for (const n of ['pull', 'cruise']) if (rec[n]) rec[n].g.gain.setTargetAtTime(0, t, .05); }
       if (rec.cabin) { rec.cabin.o.playbackRate.setTargetAtTime(.8 + sp * .012, t, .3); rec.cabin.g.gain.setTargetAtTime(K.hy && !paused ? Math.min(.4, sp * .016) : 0, t, .2); } roadG.gain.setTargetAtTime(paused ? 0 : Math.min(K.ev ? .2 : .12, sp * (K.ev ? .008 : .006)), t, .15);
       const live = K.ev && !paused ? 1 : 0, turnHz = (K.hy ? sp * K.ev.rpm : rpmOf(P.v)) / 60, soft = K.hy ? .42 : 1, ld = Math.abs(P.load || 0), rise = Math.min(1, sp / 6), kmh = sp * 3.6;
       // 모터 8차, 감속기 17차, 인버터 24차 성분. 힘을 쓰거나 회생할 때 커진다
