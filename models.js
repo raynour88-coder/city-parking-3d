@@ -335,6 +335,26 @@
     geo.tank = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: 1.08, b, tail: [0, 0], big: true, axles: [b, -1.12, -2.13], plate: [[3.03, .45, .52, .11]],
       trailer: { paint: merge(tp), detail: merge(td), tail: merge(tl), blink: tb.map(merge), axles: [-4.94, -5.92, -6.89], plate: [-8.49, .72, .52, .11], make } };
   }
+  // 거리의 차: 시내버스와 배달 오토바이
+  {
+    const p = [], d = [], b = 2.8, GL = '#141b21', wr = .48;
+    p.push([side([[-5.45, .42], [-5.5, 2.75], [-5.4, 3.0], [-5.1, 3.1], [5.05, 3.1], [5.3, 3.0], [5.43, 2.6], [5.5, 1.25], [5.5, .42]], 2.5, .1), '#fff']);
+    d.push([side([[5.4, 1.12], [5.625, 1.12], [5.555, 2.56], [5.3, 2.56]], 2.3, .01), GL], [side([[5.2, 2.56], [5.56, 2.56], [5.44, 2.96], [5.1, 2.96]], 2.1, .01), '#0c0d0f'], [box(.02, .2, 1.3, 5.53, 2.75, 0), '#e58a1c'], [box(.05, 1.0, 2.0, -5.61, 2.15, 0), GL], [box(9.6, .18, 1.5, -.1, 3.16, 0), '#d6dadd'], [box(1.9, .24, 1.6, -2.6, 3.2, 0), '#b4babf'], [box(10.9, .22, 2.36, 0, .36, 0), '#23272b']);
+    for (const z of [1, -1]) { const Z = z * 1.253; d.push([box(10.2, .98, .02, -.12, 2.05, Z), GL]); for (let i = 0; i < 7; i++) d.push([box(.05, .98, .03, -4.2 + i * 1.42, 2.05, Z), '#2c3339']); d.push([box(10.4, .1, .02, -.1, 1.36, Z), '#f1f3f4'], [box(.08, .34, .2, 5.62, 2.2, z * 1.36), '#17191b'], [box(.3, .05, .1, 5.5, 2.42, z * 1.3), '#17191b']); for (const x of [b, -b]) d.push([disc(wr + .1, .06, x, .52, z * 1.24, 28), '#0b0c0d']); }
+    for (const x of [4.25, -.35]) { d.push([box(1.15, 2.05, .03, x, 1.55, 1.255), '#10161b'], [box(.05, 2.05, .035, x, 1.55, 1.258), '#5d666d'], [box(1.25, .06, .035, x, 2.6, 1.258), '#5d666d']); }
+    const front = [], rear = [], bl = []; for (const z of [-1, 1]) { front.push([box(.05, .2, .42, 5.61, .86, z * .88), '#fff']); rear.push([box(.05, .34, .16, -5.61, 1.1, z * 1.05), '#fff']); bl.push([[box(.05, .1, .2, 5.61, 1.03, z * 1.05), '#fff'], [box(.05, .16, .16, -5.61, 1.4, z * 1.05), '#fff'], [box(.2, .08, .02, 3.4, 1.0, z * 1.265), '#fff']]); }
+    geo.bus = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: 1.14, b, tail: [0, 0], big: true, plate: [[5.63, .62, .52, .11], [-5.63, .62, .52, .11]] };
+  }
+  {
+    const p = [], d = [], BK = '#16181a', wheel = x => { d.push([new T.TorusGeometry(.21, .06, 8, 20).translate(x, .27, 0), BK], [disc(.15, .05, x, .27, 0, 14), '#9aa0a5']); };
+    wheel(.65); wheel(-.62); d.push([side([[-.62, .3], [-.2, .28], [.25, .3], [.3, .42], [-.15, .5], [-.62, .52]], .26, .04), '#2c3033'], [cyl(.03, .8, .55, .62, 0, 8), '#8f959a'], [box(.03, .03, .62, .44, 1.0, 0), BK], [side([[-.72, .66], [.1, .66], [.12, .76], [-.72, .8]], .26, .04), BK]);
+    p.push([side([[.38, .36], [.5, .36], [.58, .98], [.44, 1.02]], .36, .05), '#fff'], [side([[-.8, .5], [-.12, .5], [-.05, .66], [-.78, .7]], .3, .05), '#fff'], [side([[.45, .44], [.9, .48], [.82, .56], [.5, .54]], .13, .03), '#fff'], [box(.5, .46, .5, -.72, 1.06, 0), '#fff']); d.push([box(.52, .05, .52, -.72, 1.3, 0), BK]);
+    // 타고 있는 사람: 헬멧과 조끼
+    const cap = (r, l, x, y, z, rz, rx, c) => d.push([new T.CapsuleGeometry(r, l, 4, 10).rotateZ(rz).rotateX(rx).translate(x, y, z), c]);
+    cap(.16, .34, -.14, 1.12, 0, -.12, 0, '#30363d'); for (const z of [1, -1]) { cap(.072, .34, .1, .82, z * .14, 1.4, 0, '#22262e'); cap(.06, .34, .3, .6, z * .15, -.1, 0, '#22262e'); cap(.05, .2, .38, .4, z * .15, 1.57, 0, '#e2e0dc'); cap(.052, .2, .02, 1.24, z * .22, .95, 0, '#30363d'); cap(.043, .24, .27, 1.09, z * .25, 1.2, 0, '#30363d'); }
+    d.push([new T.SphereGeometry(.155, 14, 10).scale(1.08, 1, .95).translate(-.06, 1.6, 0), '#e9ebec'], [new T.SphereGeometry(.13, 12, 8).scale(.9, .7, .95).translate(.0, 1.59, 0), '#11161b']);
+    geo.moto = { paint: merge(p), detail: merge(d), blink: [-1, 1].map(z => merge([[box(.05, .05, .08, .62, .86, z * .2), '#fff'], [box(.05, .05, .08, -.98, .74, z * .16), '#fff']])), front: merge([[disc(.07, .1, 0, 0, 0).rotateY(Math.PI / 2).translate(.62, .86, 0), '#fff']]), rear: merge([[box(.05, .08, .2, -.98, .84, 0), '#fff']]), still: merge([...p, ...d]), wr: .27, hw: .1, b: .65, axles: [], tail: [0, 0], plate: [] };
+  }
   function cargo() {                                     // 짐칸에 실은 상자
     const a = []; let k = 0;
     for (const [x, z, y] of [[-2.05, -.45, 0], [-2.05, .35, 0], [-1.3, -.4, 0], [-1.3, .42, 0], [-.55, -.42, 0], [-.55, .4, 0], [.1, 0, 0], [-1.7, -.05, 1], [-.9, .1, 1]]) { a.push([box(.66, .46, .7, x, 1.07 + y * .47, z), ['#c99a62', '#b98850', '#d6ab76'][k++ % 3]], [box(.67, .47, .08, x, 1.07 + y * .47, z), '#e8d9b8']); }
@@ -424,6 +444,7 @@
     if (o.wing && t === 'truck') { const m = new T.Mesh(cargo(), partMat); m.castShadow = true; hull.add(m); }
     else if (o.wing && !g.trailer) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
+    if (o.taxi) { const y = geo[t].roofY || (geo[t].paint.computeBoundingBox(), geo[t].roofY = geo[t].paint.boundingBox.max.y), m = new T.Mesh(merge([[box(.22, .13, .62, -.1, y + .06, 0), '#f6f1df'], [box(.225, .05, .4, -.1, y + .065, 0), '#d8701a']]), new T.MeshStandardMaterial({ vertexColors: true, emissive: '#c79a4a', emissiveIntensity: .35 })); hull.add(m); }
     hull.position.y = (o.lift || 0) / 100;
     return { root, hull, wheels, trailer, blink, head, tail, wr: g.wr };
   }
@@ -446,14 +467,23 @@
 
   const treeGeo = merge([[cyl(.16, 1.8, 0, .9, 0, 7), '#7b5a3c'], [new T.IcosahedronGeometry(1.45, 1).scale(1, 1.05, 1).translate(0, 2.9, 0), '#4d8f3a'], [new T.IcosahedronGeometry(1, 1).translate(.7, 3.7, .3), '#6bab48'], [new T.IcosahedronGeometry(.9, 1).translate(-.8, 3.3, -.4), '#417d33']]);
   function parked(scene) {
-    const M = new T.Matrix4();
+    const M = new T.Matrix4(), near = [];
     // 세워 둔 차
     for (const t of TYPES) {
       if (!RULES.cars.some(c => c.type === t)) continue;
       const L = RULES.cars.filter(c => c.type === t), A = new T.InstancedMesh(geo[t].paint, paintMat(), L.length), B = new T.InstancedMesh(geo[t].still, partMat, L.length);
       L.forEach((c, i) => { M.makeRotationY(-c.a).setPosition(c.x, 0, c.y); A.setMatrixAt(i, M); B.setMatrixAt(i, M); A.setColorAt(i, C(PAINTS[[1, 3, 5, 1, 2, 0, 6, 5][c.c]])); });
       A.castShadow = B.castShadow = true; A.frustumCulled = B.frustumCulled = false; scene.add(A, B);
+      if (geo[t].paint.attributes.position.count > 12000) {   // 정교한 차는 멀리 있을 때 상자 몇 개로 바꿔 그린다
+        const bb = new T.Box3().setFromBufferAttribute(geo[t].paint.attributes.position), x1 = bb.max.x, x0 = bb.min.x, h = bb.max.y, w = (bb.max.z - bb.min.z) * .94, W = 1.62, dark = '#15191d', wh = [];
+        for (const x of [x1 - .75, x0 + 1.15]) for (const z of [-1, 1]) wh.push([cyl(.32, .22, 0, 0, 0, 10).rotateX(Math.PI / 2).translate(x, .32, z * .68), dark]);
+        const a = merge([[side([[x1 - 1.75, .45], [x1 - 1.75, h], [x1 - .75, h], [x1 - .12, 1.15], [x1, .45]], W, .05), '#fff'], [box(x1 - x0 - 1.95, .36, W, (x0 + x1 - 1.95) / 2, .92, 0), '#fff']]), b = merge([...wh, [side([[x1 - .72, h - .1], [x1 - .14, 1.2], [x1 - .06, 1.2], [x1 - .64, h - .1]], W * .88, .01), dark], [box(.62, .42, W + .02, x1 - 1.05, h - .42, 0), dark], [box(x1 - x0 - .3, .24, W * .7, (x0 + x1) / 2, .55, 0), dark]]); void w;
+        const A2 = new T.InstancedMesh(a, A.material, L.length), B2 = new T.InstancedMesh(b, partMat, L.length); A2.castShadow = true; A2.frustumCulled = B2.frustumCulled = false; scene.add(A2, B2); const tint = L.map(c => C(PAINTS[[1, 3, 5, 1, 2, 0, 6, 5][c.c]])); let ox = 1e9, oy = 1e9;
+        for (const m of [A2]) m.setColorAt(0, tint[0]);
+        near.push((x, y) => { if (Math.abs(x - ox) + Math.abs(y - oy) < 3) return; ox = x; oy = y; let n = 0, f = 0; L.forEach((c, i) => { M.makeRotationY(-c.a).setPosition(c.x, 0, c.y); if (Math.hypot(c.x - x, c.y - y) < 34) { A.setMatrixAt(n, M); B.setMatrixAt(n, M); A.setColorAt(n++, tint[i]); } else { A2.setMatrixAt(f, M); B2.setMatrixAt(f, M); A2.setColorAt(f++, tint[i]); } }); A.count = B.count = n; A2.count = B2.count = f; for (const m of [A, B, A2, B2]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } });
+      }
     }
+    return (x, y) => { for (const f of near) f(x, y); };
   }
   function facade() {
     const mk = night => {

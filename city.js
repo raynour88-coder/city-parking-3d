@@ -19,9 +19,9 @@
   const bumps = (h, n, k) => tex(pixels(n, (i, x, y) => { const dx = (h[y * n + (x + n - 1) % n] - h[y * n + (x + 1) % n]) * k, dy = (h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]) * k, l = 127 / Math.hypot(dx, dy, 1); return [128 + dx * l, 128 + dy * l, 128 + l]; }), false);
 
   // ── 바닥 무늬 ──
-  const N = 512, macro = noise(256, 4, 5), macroT = tex(pixels(256, i => { const v = sat((macro[i] - .28) * 2.2) * 255; return [v, v, v]; }), false);
+  let grassT; const N = 512, macro = noise(256, 4, 5), macroT = tex(pixels(256, i => { const v = sat((macro[i] - .28) * 2.2) * 255; return [v, v, v]; }), false);
   // 가까이의 무늬가 멀리서 바둑판처럼 보이지 않게 큰 얼룩을 곱한다
-  const ground = (map, normal, k, amt) => { const m = new T.MeshLambertMaterial({ map, vertexColors: true, normalMap: normal || null }); if (normal) m.normalScale.set(k, k); m.onBeforeCompile = s => { s.uniforms.mac = { value: macroT }; s.uniforms.amt = { value: amt }; s.fragmentShader = 'uniform sampler2D mac; uniform float amt;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float mk = texture2D(mac, vUv * .083).r * .6 + texture2D(mac, vUv * .021 + .37).r * .4; diffuseColor.rgb *= 1. + amt * (mk * 2. - 1.);'); }; return m; };
+  const ground = (map, normal, k, amt, field, fs) => { const m = new T.MeshLambertMaterial({ map, vertexColors: true, normalMap: normal || null }); if (normal) m.normalScale.set(k, k); m.onBeforeCompile = s => { s.uniforms.mac = { value: macroT }; s.uniforms.amt = { value: amt }; if (field) { s.uniforms.fld = { value: field }; s.uniforms.fs = { value: fs }; s.fragmentShader = 'uniform sampler2D fld; uniform vec2 fs;\n' + s.fragmentShader; } s.fragmentShader = 'uniform sampler2D mac; uniform float amt;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float mk = texture2D(mac, vUv * .083).r * .6 + texture2D(mac, vUv * .021 + .37).r * .4; diffuseColor.rgb *= 1. + amt * (mk * 2. - 1.);' + (field ? ' vec2 fu = vec2(vUv.x * .878 - vUv.y * .479, vUv.x * .479 + vUv.y * .878); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.333))), diffuseColor.rgb, .4) * pow(texture2D(fld, fu * fs).rgb, vec3(1.1)) * 1.75;' : '')); }; m.customProgramCacheKey = () => 'ground' + (field ? 1 : 0); return m; };
   function asphalt() {
     const soft = noise(N, 6, 5), grit = noise(N, 128, 2, .8), h = grit.map((g, i) => g + (rnd() - .5) * .5);
     return ground(tex(pixels(N, i => { const s = h[i], v = 92 + (s - .5) * 46 + (soft[i] - .5) * 24, w = s > .98 ? 24 : 0; return [v + w, v + w, v + 3 + w]; })), bumps(h, N, .9), .32, .2);
@@ -31,10 +31,10 @@
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = y / H | 0, xx = (x + (r % 2) * W / 2) % N, c = xx / W | 0, e = Math.min(xx % W, W - 1 - xx % W, y % H, H - 1 - y % H); h[y * N + x] = Math.min(1, e / 3) + g[y * N + x] * .25; id[y * N + x] = (r * 8 + c) & 255; }
     return ground(tex(pixels(N, i => { const t = tone[id[i]], j = h[i] < .55 ? .55 : 1, v = (138 + t * 30 + (g[i] - .5) * 50 + (big[i] - .5) * 24) * j, red = t > .86 ? 1 : 0; return [v + 8 + red * 14, v + 2 - red * 18, v - 6 - red * 26]; })), bumps(h, N, 1.6), .7, .16);
   }
-  function grass() {
-    const [c, x] = canvas(N, N), b = noise(N, 5, 5); x.drawImage(pixels(N, i => { const v = b[i]; return [68 + v * 40, 80 + v * 38, 40 + v * 22]; }), 0, 0);
-    for (let i = 0; i < 15000; i++) { const X = rnd() * N, Y = rnd() * N, l = 4 + rnd() * 9, a = -1.57 + (rnd() - .5) * 1.8, q = rnd(); x.strokeStyle = q < .1 ? '#a39a58' : q < .5 ? '#4c6a2a' : q < .85 ? '#6d8b3c' : '#8ba64e'; x.globalAlpha = .55; x.lineWidth = 1 + rnd(); for (const ox of [0, X > N - 12 ? -N : X < 12 ? N : 0]) for (const oy of [0, Y > N - 12 ? -N : Y < 12 ? N : 0]) { x.beginPath(); x.moveTo(X + ox, Y + oy); x.lineTo(X + ox + Math.cos(a) * l, Y + oy + Math.sin(a) * l); x.stroke(); } }
-    return ground(tex(c), null, 1, .3);
+  function grass(field, fs) {
+    const [c, x] = canvas(N, N), b = noise(N, 5, 5); x.drawImage(pixels(N, i => { const v = b[i]; return [80 + v * 38, 84 + v * 34, 54 + v * 22]; }), 0, 0);
+    for (let i = 0; i < 15000; i++) { const X = rnd() * N, Y = rnd() * N, l = 4 + rnd() * 9, a = -1.57 + (rnd() - .5) * 1.8, q = rnd(); x.strokeStyle = q < .16 ? '#aaa06c' : q < .5 ? '#5a6a3c' : q < .85 ? '#76844c' : '#929c62'; x.globalAlpha = .55; x.lineWidth = 1 + rnd(); for (const ox of [0, X > N - 12 ? -N : X < 12 ? N : 0]) for (const oy of [0, Y > N - 12 ? -N : Y < 12 ? N : 0]) { x.beginPath(); x.moveTo(X + ox, Y + oy); x.lineTo(X + ox + Math.cos(a) * l, Y + oy + Math.sin(a) * l); x.stroke(); } }
+    grassT = grassT || tex(c); return ground(grassT, null, 1, .3, field, fs);
   }
   function dirt() { const g = noise(N, 64, 3, .8), b = noise(N, 5, 4), h = g.map((v, i) => v + b[i]); return ground(tex(pixels(N, i => { const v = (g[i] - .5) * 60 + (b[i] - .5) * 50 + (rnd() - .5) * 16; return [166 + v, 143 + v, 110 + v]; })), bumps(h, N, 1.2), .7, .14); }
   function paintMat() {                                  // 닳은 도색: 군데군데 벗겨져 아스팔트가 비친다
@@ -100,16 +100,19 @@
   }
   // 나뭇잎 뭉치
   function leaves() {
-    const [c, x] = canvas(256, 256); for (let i = 0; i < 520; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 108 * (.8 + .2 * Math.sin(a * 5)), l = 7 + rnd() * 9, k = i / 520; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(rnd() * 6.283); x.fillStyle = `rgb(${50 + k * 62 + rnd() * 24},${78 + k * 66 + rnd() * 20},${30 + k * 26})`; x.beginPath(); x.ellipse(0, 0, l, l * .5, 0, 0, 7); x.fill(); x.restore(); }
+    const [c, x] = canvas(256, 256); for (let i = 0; i < 520; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 108 * (.8 + .2 * Math.sin(a * 5)), l = 7 + rnd() * 9, k = i / 520; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(rnd() * 6.283); x.fillStyle = `rgb(${56 + k * 50 + rnd() * 26},${78 + k * 50 + rnd() * 20},${38 + k * 26})`; x.beginPath(); x.ellipse(0, 0, l, l * .5, 0, 0, 7); x.fill(); x.restore(); }
     const t = tex(c, true, false); return new T.MeshLambertMaterial({ map: t, alphaTest: .45, vertexColors: true });
   }
-  function treeGeo() {                                   // 줄기와 가지, 바깥을 향한 잎 뭉치 판 60장
-    const trunk = [[cyl(.17, 2.1, 0, 1.05, 0, 8, .1), '#5b4a3a']]; for (let i = 0; i < 5; i++) { const a = i * 1.257; trunk.push([new T.CylinderGeometry(.03, .07, 1.5, 5).translate(0, .75, 0).rotateZ(-.6).rotateY(-a).translate(0, 1.7, 0), '#564636']); }
-    const P = [], N3 = [], U = [], K = [], v = new T.Vector3(), up = new T.Vector3(0, 0, 1), q = new T.Quaternion(), w = new T.Vector3();
-    for (let i = 0; i < 60; i++) {
-      const y = 1 - 2 * (i + .5) / 60, r = Math.sqrt(1 - y * y), a = i * 2.399, d = i % 3 ? 1 : .55, n = new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); v.set(n.x * 1.35 * d, 3.2 + n.y * 1.3 * d, n.z * 1.35 * d); w.copy(n).add(new T.Vector3(rnd() - .5, rnd() - .5, rnd() - .5)).normalize(); q.setFromUnitVectors(up, w).multiply(new T.Quaternion().setFromAxisAngle(up, rnd() * 6.28));
-      const s = .62 + rnd() * .3, c4 = [[-s, -s, 0, 0], [s, -s, 1, 0], [s, s, 1, 1], [-s, s, 0, 1]].map(([X, Y, u, t]) => [new T.Vector3(X, Y, 0).applyQuaternion(q).add(v), u, t]), sh = (.5 + .5 * sat((y + 1) / 1.6)) * (d < 1 ? .65 : 1);
-      for (const k of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) { const [p, u, t] = c4[k]; P.push(p.x, p.y, p.z); N3.push(n.x, n.y * .8 + .35, n.z); U.push(u, t); K.push(sh, sh, sh); }
+  // 나무 한 그루: 줄기와 가지, 그리고 가지 끝마다 모인 잎 뭉치. kind 0 넓은잎나무, 1 소나무
+  function treeGeo(kind = 0) {
+    const bark = kind ? '#6b4a38' : '#5e5245', trunk = [], lobes = [], bend = kind ? .22 : .06, arm = (x, y, z, X, Y, Z, r0, r1) => { const a = new T.Vector3(x, y, z), b = new T.Vector3(X, Y, Z), d = b.clone().sub(a), l = d.length(); trunk.push([new T.CylinderGeometry(r1, r0, l, 7).translate(0, l / 2, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.divideScalar(l))).translate(x, y, z), bark]); };
+    if (kind) { arm(0, 0, 0, .12, 1.6, .05, .17, .13); arm(.12, 1.6, .05, -.12, 3.1, -.06, .13, .09); arm(-.12, 3.1, -.06, .1, 4.5, .04, .09, .03); for (const [y, r, n] of [[2.35, 1.35, 4], [3.05, 1.15, 4], [3.7, .85, 3], [4.4, .3, 1]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y * 2.1, R = r * (.8 + rnd() * .35), x = Math.cos(a) * R, z = Math.sin(a) * R; arm(0, y - .35, 0, x * .8, y, z * .8, .05, .02); lobes.push([x, y + rnd() * .16, z, .72, .26, 9]); } }
+    else { arm(0, 0, 0, bend, 1.5, -.03, .17, .12); arm(bend, 1.5, -.03, -.04, 2.7, .05, .12, .07); arm(0, 0, 0, .12, .12, .1, .16, .05); lobes.push([0, 4.25, 0, .72, .62, 13], [.1, 3.3, 0, .9, .8, 10]); for (let i = 0; i < 8; i++) { const a = i * 2.4 + .3, y = 2.55 + (i % 4) * .42 + rnd() * .15, R = (i % 4 === 3 ? .75 : 1.05) * (.85 + rnd() * .3), x = Math.cos(a) * R, z = Math.sin(a) * R; arm(0, 1.45 + (i % 4) * .3, 0, x * .85, y - .1, z * .85, .055, .018); lobes.push([x, y, z, .62 + rnd() * .16, .5 + rnd() * .12, 11]); } }
+    const P = [], N3 = [], U = [], K = [], v = new T.Vector3(), up = new T.Vector3(0, 0, 1), q = new T.Quaternion(), w = new T.Vector3(), top = 4.9, low = kind ? 2.1 : 2;
+    for (const [lx, ly, lz, R, h, n] of lobes) for (let i = 0; i < n; i++) {
+      const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.399 + lx * 9, o = new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); v.set(lx + o.x * R * .72, ly + o.y * h * .72, lz + o.z * R * .72); w.copy(o).add(new T.Vector3(rnd() - .5, kind ? 1.3 : rnd() - .3, rnd() - .5)).normalize(); q.setFromUnitVectors(up, w).multiply(new T.Quaternion().setFromAxisAngle(up, rnd() * 6.28));
+      const s = (kind ? .4 : .44) + rnd() * .2, c4 = [[-s, -s, 0, 0], [s, -s, 1, 0], [s, s, 1, 1], [-s, s, 0, 1]].map(([X, Y, u, t]) => [new T.Vector3(X, Y, 0).applyQuaternion(q).add(v), u, t]), out = Math.min(1, Math.hypot(v.x, (v.y - 3.3) * 1.1, v.z) / 1.35), sh = (.42 + .58 * sat((v.y - low) / (top - low) * .75 + out * .4 - .05)) * (y < -.2 ? .8 : 1), m = new T.Vector3(o.x + v.x * .6, o.y * .7 + .5, o.z + v.z * .6).normalize(), t3 = kind ? [sh * .62, sh * .78, sh * .78] : [sh, sh, sh];
+      for (const k of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) { const [p, u, t] = c4[k]; P.push(p.x, p.y, p.z); N3.push(m.x, m.y, m.z); U.push(u, t); K.push(...t3); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N3, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); return [merge(trunk), g];
   }
@@ -226,18 +229,41 @@
     { const st = []; for (let i = 0; i < 52; i++) { const a = i / 52 * 6.283, s = .3 + rnd() * .3; st.push([new T.DodecahedronGeometry(s, 0).scale(1.2, .55, 1).rotateY(rnd() * 3).translate(-45 + Math.cos(a) * 11, .05, 42 + Math.sin(a) * 8.1), pick(['#8c8a83', '#77766f', '#9d9a91'])]); } add(merge(st), new T.MeshLambertMaterial({ vertexColors: true }), true); }
 
     // 나무
-    const [tg, lg] = treeGeo(), nT = RULES.trees.length, tr = new T.InstancedMesh(tg, new T.MeshLambertMaterial({ vertexColors: true }), nT), lf = new T.InstancedMesh(lg, leaves(), nT), M = new T.Matrix4();
-    RULES.trees.forEach((t, i) => { M.makeRotationY(i * 1.7).scale(new T.Vector3(t.s, t.s * (.95 + i % 5 * .06), t.s)).setPosition(t.x, 0, t.y); tr.setMatrixAt(i, M); lf.setMatrixAt(i, M); const v = .82 + rnd() * .36; lf.setColorAt(i, new T.Color(v * (.92 + rnd() * .25), v, v * .9)); }); for (const m of [tr, lf]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+const wood = new T.MeshLambertMaterial({ vertexColors: true }), leaf = leaves(), woods = [treeGeo(0), treeGeo(1)], M = new T.Matrix4();
+    for (const kind of [0, 1]) {                          // 공원에는 소나무가 섞여 있다
+      const L = RULES.trees.map((t, i) => [t, i]).filter(([t, i]) => (Math.abs(t.x) < 80 && Math.abs(t.y) < 80 && Math.abs(t.x) > 11 && Math.abs(t.y) > 11 && i % 5 < 2 ? 1 : 0) === kind), tr = new T.InstancedMesh(woods[kind][0], wood, L.length), lf = new T.InstancedMesh(woods[kind][1], leaf, L.length);
+      L.forEach(([t, i], n) => { M.makeRotationY(i * 1.7).scale(new T.Vector3(t.s, t.s * (.95 + i % 5 * .06), t.s)).setPosition(t.x, 0, t.y); tr.setMatrixAt(n, M); lf.setMatrixAt(n, M); const v = .85 + rnd() * .3; lf.setColorAt(n, new T.Color(v * (.92 + rnd() * .2), v, v * .92)); }); for (const m of [tr, lf]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+    }
 
     // 먼 산: 겹겹의 능선. 멀수록 하늘빛에 묻힌다
-    const hills = [[330, 66, .3], [300, 44, .5], [276, 27, .72]].map(([r, h, k], l) => { const n = noise(128, 3, 5), P = [], m = 256; for (let i = 0; i < m; i++) { const at = j => { const a = j / m * 6.28319, v = n[(l * 40) * 128 + Math.round(j / 2) % 128] * .5 + n[(l * 40) * 128 + Math.floor(j / 2 + .5) % 128] * .5; return [Math.cos(a) * r, h * (.25 + v * 1.2), Math.sin(a) * r]; }, a = at(i), b = at((i + 1) % m); P.push(a[0], -6, a[2], a[0], a[1], a[2], b[0], b[1], b[2], a[0], -6, a[2], b[0], b[1], b[2], b[0], -6, b[2]); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const mt = new T.MeshBasicMaterial({ fog: false, side: T.DoubleSide, toneMapped: false }), o = new T.Mesh(g, mt); o.renderOrder = -30 + l; mt.depthWrite = false; scene.add(o); return { mt, k }; });
+    const wn2 = noise(256, 24, 4, .7), wood2 = tex(pixels(256, i => { const v = 150 + (wn2[i] - .5) * 210; return [v, v, v]; }));
+    const hills = [[330, 66, .3], [300, 46, .5], [276, 28, .72]].map(([r, h, k], l) => {
+      const n = noise(512, 4, 7, .52), m = 512, R = 7, P = [], K = [], U = [], ix = [], H = i => h * (.12 + 1.25 * Math.pow(sat((n[l * 97 * 512 + i % m] - .2) * 1.5), 1.3));
+      for (let i = 0; i <= m; i++) { const a = i / m * 6.28319, t = H(i), sl = (H(i + 3) - H(i + m - 3)) / h; for (let q = 0; q <= R; q++) { const v = q / R, e = n[((l * 97 + 40 + q * 9) % 512) * 512 + i % m]; P.push(Math.cos(a) * (r - (1 - v) * 14), -6 + (t + 6) * v, Math.sin(a) * (r - (1 - v) * 14)); const c = .74 + (e - .5) * 1.1 + sl * .9 + v * .1; K.push(c, c, c); U.push(i / m * 48, v * t / 26); } }
+      for (let i = 0; i < m; i++) for (let q = 0; q < R; q++) { const a = i * (R + 1) + q, b = a + R + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(ix);
+      // 숲 무늬는 가까운 산일수록 또렷하고, 먼 산은 공기에 묻힌다
+      const mt = new T.MeshBasicMaterial({ fog: false, side: T.DoubleSide, toneMapped: false, vertexColors: true, map: wood2 }), o = new T.Mesh(g, mt); mt.onBeforeCompile = s => { mt.air = s.uniforms.air = { value: mt.airV || new T.Color() }; s.uniforms.kk = { value: k }; s.fragmentShader = 'uniform vec3 air; uniform float kk;\n' + s.fragmentShader.replace('#include <color_fragment>', 'float sh = vColor.r * (.45 + diffuseColor.r / max(diffuse.r, .001) * 1.6); diffuseColor.rgb = mix(air, diffuse * sh, kk);'); };
+      o.renderOrder = -30 + l; mt.depthWrite = false; return { mt, k, o };
+    });
 
-    parked(scene);
-    const sky = new T.Mesh(new T.SphereGeometry(500, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })), hor = new T.Mesh(new T.CylinderGeometry(500, 500, 400, 48, 1, true).translate(0, -200, 0), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })); sky.renderOrder = hor.renderOrder = -40; sky.add(hor); scene.add(sky);
+    // 풀포기: 차 둘레 풀밭에만 심는다. 칸마다 자리가 정해져 있어 움직여도 튀지 않는다
+    const tuft = (() => {
+      const [c, x] = canvas(128, 128); for (let i = 0; i < 46; i++) { const X = 20 + rnd() * 88, l = 40 + rnd() * 82, w = (rnd() - .5) * 60; x.strokeStyle = pick(['#6a7a42', '#7f8c52', '#97a066', '#5a6a3a', '#ada578']); x.lineWidth = 2 + rnd() * 2.4; x.beginPath(); x.moveTo(X, 128); x.quadraticCurveTo(X, 128 - l * .6, X + w, 128 - l); x.stroke(); }
+      const g = [0, 2.1, 4.2].map(a => new T.PlaneGeometry(.62, .34).translate(0, .16, 0).rotateY(a)), P = [], N = [], U = []; for (const q of g) for (const i of [...q.index.array, ...[...q.index.array].reverse()]) { P.push(...q.attributes.position.array.slice(i * 3, i * 3 + 3)); N.push(0, 1, 0); U.push(...q.attributes.uv.array.slice(i * 2, i * 2 + 2)); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+      const MAX = 900, me = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ map: tex(c, true, false), alphaTest: .4 }), MAX), Q = new T.Matrix4(), V = new T.Vector3(), K = new T.Color(); me.count = 0; me.frustumCulled = false; me.receiveShadow = true; scene.parent.add(me); let ox = 1e9, oy = 1e9;
+      return (x, y, ok, now) => { if (!now && Math.abs(x - ox) + Math.abs(y - oy) < 4) return; ox = x; oy = y; let n = 0; const S = 1.5, R = 26, h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); };
+        for (let i = Math.floor((x - R) / S); i <= (x + R) / S; i++) for (let j = Math.floor((y - R) / S); j <= (y + R) / S; j++) { const r = h(i, j), X = (i + r) * S, Y = (j + h(j, i)) * S, d = Math.hypot(X - x, Y - y); if (d > R || r < .25 || n >= MAX || !ok(X, Y)) continue; const k = (.55 + r * .8) * Math.min(1, (R - d) / 6); Q.makeRotationY(r * 40).scale(V.set(k, k * (.7 + h(i, j + 9) * .8), k)).setPosition(X, 0, Y); me.setMatrixAt(n, Q); const v = .8 + r * .4; me.setColorAt(n++, K.setRGB(v, v, v * .95)); }
+        me.count = n; me.instanceMatrix.needsUpdate = true; if (me.instanceColor) me.instanceColor.needsUpdate = true; };
+    })(), lawn = (x, y) => { const a = Math.max(Math.abs(x), Math.abs(y)); if (a > 113.6) return true; return x > -79.6 && x < -10.4 && y > 10.4 && y < 79.6 && Math.abs(x + 45) > 1.8 && Math.abs(y - 57) > 1.8 && Math.abs(y - 25) > 1.8 && ((x + 45) / 12.6) ** 2 + ((y - 42) / 9.6) ** 2 > 1; };
+
+    const cars = parked(scene);
+    const sky = new T.Mesh(new T.SphereGeometry(500, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })), hor = new T.Mesh(new T.CylinderGeometry(500, 500, 400, 48, 1, true).translate(0, -200, 0), new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })); sky.renderOrder = hor.renderOrder = -40; sky.add(hor); for (const h of hills) sky.add(h.o); scene.parent.add(sky);   // 하늘과 산은 두 지역이 함께 쓴다
     return {
-      sky,
+      sky, cars, tuft, lawn, kit: { ...MODELS.kit, look: { asphalt, grass, dirt, paving, mats, wood, leaf, woods, tex, noise, pixels, ground, bumps } },
       // k번째 시간대의 하늘과 지평선 색. 안개는 화면 색으로 바로 섞이므로 sRGB 값 그대로 돌려준다
-      look(k) { const s = SKY[k], rgb = s.hor.map(v => v / 255); sky.material.map = skyTex(k); sky.material.needsUpdate = true; hor.material.color.setRGB(...rgb).convertSRGBToLinear(); for (const h of hills) h.mt.color.set(s.hill).lerp(hor.material.color, 1 - h.k); return rgb; },
+      look(k) { const s = SKY[k], rgb = s.hor.map(v => v / 255); sky.material.map = skyTex(k); sky.material.needsUpdate = true; hor.material.color.setRGB(...rgb).convertSRGBToLinear(); for (const h of hills) { h.mt.color.set(s.hill); h.mt.airV = h.mt.airV || new T.Color(); h.mt.airV.copy(hor.material.color); if (h.mt.air) h.mt.air.value = h.mt.airV; } return rgb; },
       night(n) { for (const s in mats) mats[s].emissiveIntensity = n * 1.1; shopM.emissiveIntensity = n * 1.25; lampMat.emissiveIntensity = n * 4; pool.visible = n > .3; poolM.opacity = n; }
     };
   }

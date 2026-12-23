@@ -102,8 +102,14 @@
   const front = curb(-59.6, -5.6, WEST, 6.4), east = curb(95.6, 20, N, 6.1), south = curb(-40, 84.4, WEST, 6);
   row(front, [[5.8, 'sedan'], [-5.8, 'suv']]); row(east, [[5.7, 'hatch'], [-5.7, 'sedan']]); row(south, [[5.75, 'truck'], [-5.75, 'truck']]);
   const zone = (x, y, a) => ({ x, y, a, l: 9, w: 3.2 });      // 잠깐 서는 자리는 넉넉하게
+  // 거리 시설: 부딪히는 것만 여기서 자리를 정한다. 모양은 street.js
+  const benches = [[-30, 27.4, S], [-62, 27.4, S], [-30, 54.6, N], [-62, 54.6, N], [-22, 59.4, S], [-70, 59.4, S]].map(([x, y, a]) => ({ x, y, a })), props = [], lines = [];
+  for (const x of ROADS) for (const y of ROADS) for (const u of [-7.55, 7.55]) for (const v of [-7.55, 7.55]) props.push({ x: x + u, y: y + v, w: .24, h: .24, a: 0, kind: 'sign', tall: 6.4 });
+  for (const s of [-1, 1]) { const A = [], B = []; for (let v = -72; v <= 72; v += 24) if (Math.abs(v) > 12) { const a = { x: s * 100.4, y: v, w: .32, h: .32, a: 0, kind: 'pole', tall: 9, z: 0 }, b = { x: v, y: s * 100.4, w: .32, h: .32, a: 0, kind: 'pole', tall: 9, z: 1 }; props.push(a, b); A.push(a); B.push(b); } lines.push(A, B); }
+  for (const b of benches) props.push({ x: b.x, y: b.y, w: 1.7, h: .5, a: 0, kind: 'bench', tall: .85 });
+  for (const [x, y] of [[-26.5, 27.4], [-58, 54.6], [10.9, 12], [12, -10.7], [-12, 10.8]]) props.push({ x, y, w: .5, h: .5, a: 0, kind: 'bin', tall: .8 });
   const slabs = [{ x: 26, y: 22, w: 17, h: 13, a: 0, bot: 4.6, top: 5.3 }];   // 떠 있는 판(주유소 지붕): 위에 내릴 수 있다
-  const OBS = [...solids, ...cars.map(c => Object.assign(c, { tall: c.type === 'truck' ? 1.95 : c.type === 'suv' ? 1.7 : 1.42 })), ...trees.map(t => ({ x: t.x, y: t.y, w: .6, h: .6, a: 0, kind: 'tree', tall: 5 * t.s }))];
+  const OBS = [...solids, ...cars.map(c => Object.assign(c, { tall: c.type === 'truck' ? 1.95 : c.type === 'suv' ? 1.7 : 1.42 })), ...trees.map(t => ({ x: t.x, y: t.y, w: .6, h: .6, a: 0, kind: 'tree', tall: 5 * t.s })), ...props];
 
   // start: [x, z, 방향], face: 차 앞이 봐야 하는 방향(없으면 양쪽 허용), par: 별 기준 시간, time: 시간대(1 노을, 2 밤)
   const MISSIONS = [
@@ -234,6 +240,6 @@
     if (m.face !== undefined && gap(p.a, m.face) > .4) return false;
     return corners(body(p, k)).every(([x, y]) => (x -= g.x, y -= g.y, Math.abs(x * c + y * s) <= g.l / 2 + .15 && Math.abs(-x * s + y * c) <= g.w / 2 + .1));
   }
-  root.RULES = { CARS, TYPES, ROADS, ROAD_W, bays, cars, solids, trees, OBS, MISSIONS, push, body, place, step, hybrid, trail, trailBody, fly, slabs, parked, gap };
+  root.RULES = { CARS, TYPES, ROADS, ROAD_W, bays, cars, solids, trees, benches, props, lines, OBS, MISSIONS, push, body, place, step, hybrid, trail, trailBody, fly, slabs, parked, gap };
   if (typeof module !== 'undefined') module.exports = root.RULES;
 })(typeof window !== 'undefined' ? window : globalThis);

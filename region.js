@@ -2,7 +2,7 @@
 (function () {
   const T = THREE, { TYPES } = RULES, CELL = 40, CHUNK = 420;
   function makeRegion(D, kit) {
-    const { merge, facade, box, cyl } = kit, root = new T.Group(), C = c => new T.Color(c);
+    const { merge, box, cyl, look } = kit, root = new T.Group(), C = c => new T.Color(c);
     const undo = d => { const o = []; let x = 0, y = 0; for (let i = 0; i < d.length; i += 2) { x += d[i]; y += d[i + 1]; o.push([x / 10, y / 10]); } return o; };
     const zone = D.zone.map(p => p.map(undo)), water = D.water.map(p => p.map(undo)), dong = D.dong.map(p => p.map(undo));
     const roads = D.roads.map(([n, c, w, ow, a, b, d]) => { const p = undo(d), s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { n: D.names[n], c, w: w / 10, ow, a, b, p, s, L: s[s.length - 1] }; });
@@ -31,13 +31,17 @@
     // 바닥은 모두 높이 0에 두고 그리는 순서로 겹친다. 멀리서도 깜빡이지 않는다
     const flat = (geo, mat, order) => { mat.depthWrite = mat.depthTest = false; const m = new T.Mesh(geo, mat); m.renderOrder = order; m.receiveShadow = true; root.add(m); return m; };
     const lam = o => new T.MeshLambertMaterial(o);
-    const area = ps => { const q = []; for (const p of ps) q.push([new T.ShapeGeometry(p.reduce((s, r, i) => { const v = r.map(([x, y]) => new T.Vector2(x, -y)); if (!i) return new T.Shape(v); s.holes.push(new T.Path(v)); return s; }, null)).rotateX(-Math.PI / 2), '#fff']); return merge(q); };
+    const area = (ps, k = 6) => { const q = []; for (const p of ps) q.push([new T.ShapeGeometry(p.reduce((s, r, i) => { const v = r.map(([x, y]) => new T.Vector2(x, -y)); if (!i) return new T.Shape(v); s.holes.push(new T.Path(v)); return s; }, null)).rotateX(-Math.PI / 2), '#fff']); return uvw(merge(q), k); };
     const tile = (w, h, f, rx, ry, rot) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / rx, 1 / ry); t.rotation = rot; t.anisotropy = 4; t.encoding = T.sRGBEncoding; return t; };
-    const paddy = tile(512, 512, x => { const cs = ['#8fae55', '#a8b765', '#7ea04c', '#b9b36c', '#93a95a', '#86a850', '#a39d62', '#7c9c4a']; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { x.fillStyle = cs[(i * 3 + j * 5) % 8]; x.fillRect(i * 128, j * 256, 128, 256); x.fillStyle = '#00000012'; for (let k = 0; k < 128; k += 8) x.fillRect(i * 128 + k, j * 256, 3, 256); x.strokeStyle = '#6f7d45'; x.lineWidth = 5; x.strokeRect(i * 128, j * 256, 128, 256); } }, 120, 160, -.5);
-    const soil = tile(256, 256, x => { x.fillStyle = '#a9b07c'; x.fillRect(0, 0, 256, 256); let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 500; i++) { x.fillStyle = ['#b8b48a', '#98a56c', '#a29f78', '#8fa062'][i % 4]; x.fillRect(r() * 256, r() * 256, 4 + r() * 16, 3 + r() * 9); } }, 60, 60, 0);
-    const plane = (y0, y1, map, o) => { const a = 9000, geo = new T.PlaneGeometry(a * 2, y1 - y0).rotateX(-Math.PI / 2).translate(0, 0, (y0 + y1) / 2), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i), p.getZ(i)); flat(geo, lam({ map, color: '#8f8f8f' }), o); };
-    plane(-12000, D.south, paddy, -30); plane(D.south, 12000, soil, -30);
-    flat(area(water.map(p => p)), lam({ color: '#1f5670' }), -28);
+    const paddy = tile(512, 512, x => { const cs = ['#8f9c62', '#c0b478', '#6f8250', '#cdb27a', '#a3a56c', '#7d8f55', '#b89a6c', '#93a35c']; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { x.fillStyle = cs[(i * 3 + j * 5) % 8]; x.fillRect(i * 128, j * 256, 128, 256); x.fillStyle = '#0000001f'; for (let k = 0; k < 128; k += 4) x.fillRect(i * 128 + k, j * 256, 2, 256); x.strokeStyle = '#8c8762'; x.lineWidth = 3; x.strokeRect(i * 128, j * 256, 128, 256); } }, 120, 160, -.5);
+const soil = tile(512, 512, x => { const cs = ['#8b9a5c', '#a5906c', '#75895a', '#b7a37c', '#94a468', '#66804e', '#ab9a70', '#839556', '#9b8562', '#8a9e60', '#b4ac7a', '#6f8552']; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const X = i * 128, Y = j * 171, c = (i * 5 + j * 7) % 12; x.fillStyle = cs[c]; x.fillRect(X, Y, 128, 171); x.fillStyle = '#0000001c'; if (c % 3) { for (let k = 0; k < 128; k += 8) x.fillRect(X + k, Y, 4, 171); } else for (let k = 0; k < 171; k += 9) x.fillRect(X, Y + k, 128, 4); x.strokeStyle = '#a3966e'; x.lineWidth = 4; x.strokeRect(X, Y, 128, 171); } }, 110, 110, 0);
+const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { u[i * 2] = p.getX(i) / k; u[i * 2 + 1] = -p.getZ(i) / k; } g.setAttribute('uv', new T.BufferAttribute(u, 2)); return g; };
+    const white = g => { g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
+    paddy.repeat.set(1, 1); paddy.rotation = 0; soil.repeat.set(1, 1);
+    // 논과 밭: 풀 무늬 위에 논배미 색을 곱한다
+    const plane = (y0, y1, map, fs, o) => { const geo = new T.PlaneGeometry(18000, y1 - y0, 60, 40).rotateX(-Math.PI / 2).translate(0, 0, (y0 + y1) / 2); flat(white(uvw(geo, 3)), look.grass(map, fs), o); };
+    plane(-12000, D.south, paddy, new T.Vector2(3 / 120, 3 / 160), -30); plane(D.south, 12000, soil, new T.Vector2(3 / 110, 3 / 110), -30);
+    flat(area(water.map(p => p)), new T.MeshStandardMaterial({ color: '#3b5a5c', roughness: .09, metalness: .3, envMapIntensity: 1.3, normalMap: look.bumps(look.noise(256, 8, 4), 256, 6), normalScale: new T.Vector2(.18, .18) }), -28);
 
     // 도로 리본. 구역별로 묶어 보이는 곳만 그린다
     const chunks = {}, slot = (x, y, k) => { const id = Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK), c = chunks[id] || (chunks[id] = {}); return c[k] || (c[k] = []); };
@@ -49,29 +53,33 @@
     const cut = (r, a, b) => { const o = []; const at = s => pose(r, s); o.push(at(a)); for (let i = 0; i < r.p.length; i++) if (r.s[i] > a && r.s[i] < b) o.push(r.p[i]); o.push(at(b)); return o.map(q => Array.isArray(q) ? q : [q.x, q.y]); };
     const pose = (r, s) => { s = Math.max(0, Math.min(r.L, s)); let i = 1; while (i < r.p.length - 1 && r.s[i] < s) i++; const a = r.p[i - 1], b = r.p[i], k = (s - r.s[i - 1]) / (r.s[i] - r.s[i - 1] || 1); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, a: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
     const disc = (n, d) => new T.CircleGeometry(d / 2, 14).rotateX(-Math.PI / 2).translate(n.x, 0, n.y);
+    const bare = (x, y) => ground(x, y) === 1 && ground(x + 2.6, y) !== 3 && ground(x - 2.6, y) !== 3 && ground(x, y + 2.6) !== 3 && ground(x, y - 2.6) !== 3;
+    const near = {}; for (const [, , d] of D.blds) { const p = undo(d)[0], i = Math.floor(p[0] / 50), j = Math.floor(p[1] / 50); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (i + a) + ',' + (j + b); near[k] = (near[k] || 0) + 1; } }
     for (const r of roads) for (let s = 0; s < r.L - .01; s += 200) {     // 긴 길은 200m씩
-      const q = cut(r, s, Math.min(r.L, s + 200)), m = q[q.length >> 1], dirt = r.c === 0, col = dirt ? '#b7a983' : r.c === 4 ? '#7a7b7c' : r.c < 4 ? '#666b72' : '#4a4f57';
-      slot(m[0], m[1], 'edge').push([ribbon(q, r.w), dirt ? '#a59771' : r.c > 4 ? '#e4e6e8' : '#8d9198']); slot(m[0], m[1], 'road').push([ribbon(q, r.w - (dirt ? .5 : .36)), col]);
+      const q = cut(r, s, Math.min(r.L, s + 200)), m = q[q.length >> 1], dirt = r.c === 0, col = dirt ? '#fff' : r.c === 4 ? '#e9e7e2' : r.c < 4 ? '#fff' : '#d2d5da', town = !dirt && r.w >= 5.5 && (near[Math.floor(m[0] / 50) + ',' + Math.floor(m[1] / 50)] || 0) > 1;
+      if (!dirt) slot(m[0], m[1], town ? 'walk' : 'verge').push([ribbon(q, r.w + (town ? 5 : 1.1)), town ? '#f0eee8' : '#c9c4b8']);
+      slot(m[0], m[1], dirt ? 'soil' : 'edge').push([ribbon(q, r.w), dirt ? '#cfc6a8' : r.c > 4 ? '#e4e6e8' : '#a5a7a8']); slot(m[0], m[1], dirt ? 'soil' : 'road').push([ribbon(q, r.w - (dirt ? .5 : .36)), col]);
     }
-    nodes.forEach(n => { if (!n.e.length) return; const b = n.e.map(e => roads[e[0]]).sort((a, b) => b.w - a.w)[0], dirt = b.c === 0; slot(n.x, n.y, 'edge').push([disc(n, b.w), dirt ? '#a59771' : b.c > 4 ? '#e4e6e8' : '#8d9198']); slot(n.x, n.y, 'road').push([disc(n, b.w - (dirt ? .5 : .36)), dirt ? '#b7a983' : b.c === 4 ? '#7a7b7c' : b.c < 4 ? '#666b72' : '#4a4f57']); });
+    nodes.forEach(n => { if (!n.e.length) return; const b = n.e.map(e => roads[e[0]]).sort((a, b) => b.w - a.w)[0], dirt = b.c === 0; slot(n.x, n.y, dirt ? 'soil' : 'edge').push([disc(n, b.w), dirt ? '#cfc6a8' : b.c > 4 ? '#e4e6e8' : '#a5a7a8']); slot(n.x, n.y, dirt ? 'soil' : 'road').push([disc(n, b.w - (dirt ? .5 : .36)), dirt ? '#fff' : b.c === 4 ? '#e9e7e2' : b.c < 4 ? '#fff' : '#d2d5da']); });
     for (const r of roads) {                                              // 중앙선. 교차로 앞에서 끊는다
       if (r.w < 6 || r.c === 0 || r.ow && r.w < 7.5) continue; const s0 = nodes[r.a].e.length > 2 ? 10 : 0, s1 = r.L - (nodes[r.b].e.length > 2 ? 10 : 0), dash = r.ow || r.w < 9;
       for (let s = s0; s < s1 - 1; s += dash ? 8 : 60) { const q = cut(r, s, Math.min(s1, s + (dash ? 3 : 60))), m = q[0]; slot(m[0], m[1], 'mark').push([ribbon(q, dash ? .13 : .16), r.ow ? '#eef0f2' : '#f2b632']); }
     }
 
     // 건물
-    const tex = facade(), HOUSE = ['#e8ded0', '#d8d3c6', '#c9b79c', '#e3d3bd', '#d6dcd8'], ROOF = ['#b2543c', '#3f6f8e', '#4e7d57', '#8a5a3c', '#7a7f86'], SHED = ['#cfd6db', '#b9c6cf', '#dcd8cc', '#a9bccb', '#c4cdbf'], APT = ['#efeae0', '#e4e7ea', '#e9dfcd'];
-    const wallMat = new T.MeshLambertMaterial({ vertexColors: true, map: tex.day, emissive: '#fff', emissiveMap: tex.night, emissiveIntensity: 0 }), plainMat = lam({ vertexColors: true });
+    const HOUSE = ['#f4ece0', '#fff', '#e6d8c2', '#f2e3d0', '#eef2f0'], ROOF = ['#96513f', '#4b6a80', '#55735b', '#7d5a45', '#74787d'], SHED = ['#e6ebee', '#c3d0d8', '#ece7da', '#9fb6c6', '#cbd3c4'], APT = ['#fff', '#f0f3f6', '#fbf0e0'];
+    const plainMat = lam({ vertexColors: true }), fine = look.noise(256, 40, 3), rust = look.noise(256, 5, 4), tin = look.tex(look.pixels(256, (i, x, y) => { const v = 214 + Math.sin(x / 256 * 6.28318 * 16) * 26 + (fine[i] - .5) * 24, k = Math.max(0, rust[i] - .62) * 2.2 * (y / 256); return [v - k * 60, v - k * 105, v - k * 130]; }));
+    const wallMats = { ...look.mats, tin: new T.MeshStandardMaterial({ map: tin, vertexColors: true, roughness: .55, metalness: .25 }) };
     D.blds.forEach(([h10, k, d], n) => {
       const p = undo(d), h = h10 / 10, cx = p.reduce((s, q) => s + q[0], 0) / p.length, cy = p.reduce((s, q) => s + q[1], 0) / p.length; let ar = 0; p.forEach((q, i) => { const e = p[(i + 1) % p.length]; ar += q[0] * e[1] - e[0] * q[1]; }); if (ar < 0) p.reverse();
-      const P = [], UV = [], K = [], Nn = [], col = C((k === 1 ? APT : k === 3 ? SHED : HOUSE)[n % (k === 1 ? 3 : 5)]), win = k < 3;
+      const P = [], UV = [], K = [], Nn = [], col = C((k === 1 ? APT : k === 3 ? SHED : HOUSE)[n % (k === 1 ? 3 : 5)]), win = k !== 3, skin = k === 1 ? 'apt' : k === 2 ? ['office', 'brick', 'villa', 'glass'][n % 4] : k === 3 ? 'tin' : n % 3 ? 'villa' : 'brick', nf = win ? Math.max(1, Math.round(h / 3)) : 0;
       p.forEach((a, i) => {
-        const b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l, u = win ? l / 12 : 0, v = win ? h / 11.6 : 0;
-        for (const [q, y, U, V] of [[a, 0, 0, 0], [b, h, u, v], [b, 0, u, 0], [a, 0, 0, 0], [a, h, 0, v], [b, h, u, v]]) { P.push(q[0], y, q[1]); Nn.push(nx, 0, ny); UV.push(U + .01, V + .01); K.push(col.r, col.g, col.b); }
+        const b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l, u = win ? Math.max(1, Math.round(l / 3.2)) / 4 : l / 4, v = win ? nf / 4 : h / 4;
+        for (const [q, y, U, V] of [[a, 0, 0, 0], [b, h, u, v], [b, 0, u, 0], [a, 0, 0, 0], [a, h, 0, v], [b, h, u, v]]) { P.push(q[0], y, q[1]); Nn.push(nx, 0, ny); UV.push(U, V); const g0 = y ? 1 : .8; K.push(col.r * g0, col.g * g0, col.b * g0); }
         if (l > .5) solid({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, w: l, h: .4, a: Math.atan2(b[1] - a[1], b[0] - a[0]), kind: 'bld', tall: h });
       });
       { const xs = p.map(q => q[0]), ys = p.map(q => q[1]); put(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), 'roof', { p, top: h + (k === 1 ? 1.2 : .3) }); }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); slot(cx, cy, 'wall').push(g);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); slot(cx, cy, 'wall_' + skin).push(g);
       const rc = k === 1 ? '#9aa0a5' : k === 2 ? '#b9bcb8' : ROOF[(n * 7) % 5], grow = k > 2 ? 1 + .5 / Math.sqrt(Math.abs(ar) / 2) : 1, v = p.map(([x, y]) => new T.Vector2(cx + (x - cx) * grow, -(cy + (y - cy) * grow)));
       slot(cx, cy, 'solid').push([new T.ExtrudeGeometry(new T.Shape(v), { depth: k === 1 ? 1.2 : .3, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, h, 0), rc]);
       if (k > 2) { const e = p.map((a, i) => [Math.hypot(p[(i + 1) % p.length][0] - a[0], p[(i + 1) % p.length][1] - a[1]), i]).sort((a, b) => b[0] - a[0])[0], a = p[e[1]], b = p[(e[1] + 1) % p.length], an = Math.atan2(b[1] - a[1], b[0] - a[0]), dw = k === 3 ? 4 : 1.1, dh = k === 3 ? Math.min(h - 1, 4) : 2.1; if (e[0] > dw + 1) slot(cx, cy, 'solid').push([new T.BoxGeometry(dw, dh, .12).rotateY(-an).translate((a[0] + b[0]) / 2, dh / 2, (a[1] + b[1]) / 2), k === 3 ? '#5b6b78' : '#6a4a34']); }
@@ -92,16 +100,16 @@
     // 묶어서 장면에 넣기
     const flatM = () => lam({ vertexColors: true });
     const joinUV = L => { const n = L.reduce((s, g) => s + g.attributes.position.count, 0), out = new T.BufferGeometry(); for (const [k, z] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(n * z); let o = 0; for (const g of L) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new T.BufferAttribute(a, z)); } return out; };
-    const mats = { edge: flatM(), road: flatM(), mark: flatM() };
-    for (const id in chunks) { const c = chunks[id]; for (const [k, o] of [['edge', -26], ['road', -24], ['mark', -22]]) if (c[k]) flat(merge(c[k]), mats[k], o); if (c.solid) { const m = new T.Mesh(merge(c.solid), plainMat); m.castShadow = m.receiveShadow = true; root.add(m); } if (c.wall) { const m = new T.Mesh(joinUV(c.wall), wallMat); m.castShadow = m.receiveShadow = true; root.add(m); } }
+    const mats = { verge: look.asphalt(), walk: look.paving(), soil: look.dirt(), edge: flatM(), road: look.asphalt(), mark: flatM() }, SZ = { walk: 1.6, soil: 2.4 };
+    for (const id in chunks) { const c = chunks[id]; for (const [k, o] of [['verge', -27], ['walk', -26.5], ['soil', -26.2], ['edge', -26], ['road', -24], ['mark', -22]]) if (c[k]) flat(uvw(merge(c[k]), SZ[k] || 2.2), mats[k], o); if (c.solid) { const m = new T.Mesh(merge(c.solid), plainMat); m.castShadow = m.receiveShadow = true; root.add(m); } for (const k in wallMats) if (c['wall_' + k]) { const m = new T.Mesh(joinUV(c['wall_' + k]), wallMats[k]); m.castShadow = m.receiveShadow = true; root.add(m); } }
 
     // 나무, 비닐하우스, 세워 둔 차: 수천 개라 가까운 것만 그린다
-    const crowd = (geo, mat, items, max, far, shade) => { const m = new T.InstancedMesh(geo, mat, max), M = new T.Matrix4(), S = new T.Vector3(); m.frustumCulled = false; m.castShadow = shade; m.count = 0; root.add(m); return (x, y) => { const L = []; for (const o of items) { const d = (o.x - x) ** 2 + (o.y - y) ** 2; if (d < far * far) L.push([d, o]); } if (L.length > max) { L.sort((a, b) => a[0] - b[0]); L.length = max; } L.forEach(([, o], i) => { M.makeRotationY(-o.a).scale(S.set(o.s * (o.l || 1), o.s, o.s)).setPosition(o.x, 0, o.y); m.setMatrixAt(i, M); }); m.count = L.length; m.instanceMatrix.needsUpdate = true; }; };
+    const crowd = (geo, mat, items, max, far, shade, tint) => { const m = new T.InstancedMesh(geo, mat, max), M = new T.Matrix4(), S = new T.Vector3(), col = new T.Color(); m.receiveShadow = !!shade; m.frustumCulled = false; m.castShadow = shade; m.count = 0; root.add(m); return (x, y) => { const L = []; for (const o of items) { const d = (o.x - x) ** 2 + (o.y - y) ** 2; if (d < far * far) L.push([d, o]); } if (L.length > max) { L.sort((a, b) => a[0] - b[0]); L.length = max; } L.forEach(([, o], i) => { M.makeRotationY(-o.a).scale(S.set(o.s * (o.l || 1), o.s, o.s)).setPosition(o.x, 0, o.y); m.setMatrixAt(i, M); if (tint) { const v = .82 + (o.a * 7 % 10) * .035; m.setColorAt(i, col.setRGB(v * (.9 + (o.a * 3 % 7) * .035), v, v * .92)); } }); if (tint && L.length) m.instanceColor.needsUpdate = true; m.count = L.length; m.instanceMatrix.needsUpdate = true; }; };
     const trees = []; for (let i = 0; i < D.trees.length; i += 3) { const t = { x: D.trees[i] / 10, y: D.trees[i + 1] / 10, s: D.trees[i + 2] / 10, a: i }; trees.push(t); solid({ x: t.x, y: t.y, w: .5, h: .5, a: 0, kind: 'tree', tall: t.s * 4.4 }); }
     const greens = D.green.map(([x, y, a, L]) => { const o = { x: x / 10, y: y / 10, a: a / 1000, s: 1, l: L / 40 }; solid({ x: o.x, y: o.y, w: L, h: 6.6, a: o.a, kind: 'green', tall: 3 }); return o; });
     const arch = new T.CylinderGeometry(3.3, 3.3, 40, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(0), ap = arch.attributes.position; let low = 0; for (let i = 0; i < ap.count; i++) low = Math.min(low, ap.getY(i)); if (low < -1) arch.rotateX(Math.PI / 2); low = 0; for (let i = 0; i < ap.count; i++) low = Math.min(low, ap.getY(i)); if (low < -1) arch.rotateX(Math.PI); arch.scale(1, .95, 1); arch.computeVertexNormals();
     const hoop = [[arch, '#e3ebea']]; for (let i = -18; i <= 18; i += 6) hoop.push([new T.TorusGeometry(3.33, .05, 4, 10, Math.PI).rotateY(Math.PI / 2).scale(1, .95, 1).translate(i, 0, 0), '#9fb0b2']); for (const z of [1, -1]) hoop.push([box(.1, 2.1, 1.8, z * 20.05, 1.05, 0), '#7f9196']);
-    const refresh = [crowd(kit.tree, lam({ vertexColors: true }), trees, 170, 210, true), crowd(merge(hoop), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), greens, 90, 420, true)];
+    const kinds = [trees.filter(t => t.a % 12 < 8), trees.filter(t => t.a % 12 >= 8)], refresh = [...[0, 1].flatMap(k => [crowd(look.woods[k][0], look.wood, kinds[k], 170, 260, true), crowd(look.woods[k][1], look.leaf, kinds[k], 170, 260, true, true)]), crowd(merge(hoop), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), greens, 90, 420, true)];
     let rx = 1e9, ry = 1e9; const focus = (x, y) => { if (Math.hypot(x - rx, y - ry) < 25) return; rx = x; ry = y; for (const f of refresh) f(x, y); };
 
     // 지금 달리는 길
@@ -120,13 +128,24 @@
       const mx = t.x - ox, my = t.y - oy, h = Math.hypot(mx, my) > .02 ? Math.atan2(my, mx) : t.a; t.a += Math.atan2(Math.sin(h - t.a), Math.cos(h - t.a)) * (1 - Math.exp(-7 * dt));
     };
 
+    // 걷는 사람: 길 가장자리를 따라간다. stroll은 새 자리, pace는 v미터 나아가고 향한 방향을 돌려준다(끝이거나 멀면 null)
+    const edge = (p, s) => { const r = roads[p.re], q = pose(r, s), o = p.rz * (r.w / 2 + .9 + p.ro); return { x: q.x - Math.sin(q.a) * o, y: q.y + Math.cos(q.a) * o, a: q.a + (p.rd < 0 ? Math.PI : 0) }; };
+    const stroll = (p, x, y, min) => {
+      p.on = false; for (let n = 0; n < 24; n++) {
+        const a = Math.random() * 6.283, d = min + Math.random() * 95, c = cell(x + Math.cos(a) * d, y + Math.sin(a) * d); if (!c || !c.seg.length) continue; const e = roads.indexOf(c.seg[Math.floor(Math.random() * c.seg.length)].r), r = roads[e]; if (r.L < 20) continue;
+        p.re = e; p.rz = Math.random() < .5 ? 1 : -1; p.rd = Math.random() < .5 ? 1 : -1; p.ro = Math.random() * .7; let best = 1e9; for (let s = 5; s < r.L; s += 12) { const q = pose(r, s), m = Math.hypot(q.x - x, q.y - y); if (m > min && m < 130 && Math.random() < .5 && Math.abs(m - d) < best) { best = Math.abs(m - d); p.rs = s; } } if (best > 60) continue;
+        const q = edge(p, p.rs); if (ground(q.x, q.y) !== 1 || c.obs.some(o => Math.hypot(o.x - q.x, o.y - q.y) < Math.max(o.w, o.h) / 2 + .5)) continue; p.bx = q.x; p.by = q.y; p.a = q.a; p.on = true; return;
+      }
+    };
+    const pace = (p, v, x, y) => { p.rs += v * p.rd; const r = roads[p.re]; if (p.rs < 1 || p.rs > r.L - 1) { p.rd *= -1; p.rs = Math.max(1, Math.min(r.L - 1, p.rs)); } const q = edge(p, p.rs); if (Math.hypot(q.x - x, q.y - y) > 170) return null; if (ground(q.x, q.y) !== 1) p.rd *= -1; p.bx = q.x; p.by = q.y; return q.a || 1e-6; };
+
     // 동전: 큰길 위에 드문드문
     const coins = []; for (const i of wide) { const r = roads[i], q = spot({ e: i, d: 1, s: r.L / 2 }, 0); if (!coins.some(c => Math.hypot(c[0] - q.x, c[1] - q.y) < 260)) coins.push([q.x, q.y]); }
     const none = [];
     return {
       root, obs: (x, y) => { const c = cell(x, y); return c ? c.obs : none; }, slabs: (x, y) => { const c = cell(x, y); return c ? c.slab : none; },
-      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, ground, road, focus, drive, spawn, coins, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
-      night(n) { wallMat.emissiveIntensity = n * .9; }
+      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, ground, bare, road, focus, drive, spawn, stroll, pace, coins, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
+      night() {}
     };
   }
   window.REGION = { makeRegion };
