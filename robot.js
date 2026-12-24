@@ -189,7 +189,7 @@
   // o: 눈빛과 쇠의 색을 바꿀 때 { eye, metal }
   function make(car, type, o = {}) {
     const K = CARS[type], hw = K.W / 2, box = new T.Box3(); for (const m of car.hull.children) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
-    const H = Math.min(box.max.y, 2.6), S = Math.max(.82, Math.min(1.3, Math.cbrt(K.L * K.W * H / 13))), tree = plan(type, hw, H), off = car.hull.position.y; kit = kits[type] = kits[type] || mech(type), st = STYLE[type], TARGET = targets(st), steelM = steel.clone(), glowM = glow.clone(), WX = [st.wide, st.arm, st.leg], thick = kit.map(e => e.j >= TH ? st.leg : e.j >= UA ? st.arm : 1); steelM.color.set(o.metal || st.metal); glowM.color.set(o.eye || st.eye);
+    const H = Math.min(box.max.y, 2.6), S = Math.max(.82, Math.min(1.3, Math.cbrt(K.L * K.W * H / 13))), tree = plan(type, hw, H), off = car.hull.position.y, kit = kits[type] = kits[type] || mech(type), st = STYLE[type], TARGET = targets(st), steelM = steel.clone(), glowM = glow.clone(), WX = [st.wide, st.arm, st.leg], thick = kit.map(e => e.j >= TH ? st.leg : e.j >= UA ? st.arm : 1); steelM.color.set(o.metal || st.metal); glowM.color.set(o.eye || st.eye);
     const grp = new T.Group(), nP = NAMES.length, bones = [], N = nP + kit.length; for (let i = 0; i < N; i++) { const b = new T.Bone(); b.matrixAutoUpdate = false; bones.push(b); }
     const skel = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), bb = NAMES.map(() => new T.Box3()), own = [];
     const mesh = (g, m, cast) => { const s = new T.SkinnedMesh(g, m); s.bindMode = 'detached'; s.bind(skel, new T.Matrix4()); s.frustumCulled = false; s.castShadow = cast; grp.add(s); own.push(g); return s; };
