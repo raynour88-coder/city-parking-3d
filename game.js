@@ -82,7 +82,8 @@
   }
   // 로봇 걷기: 엑셀 앞으로, 브레이크 멈춤과 뒷걸음, 핸들로 돌아서기. 몸 가운데를 축으로 돈다
   function stomp(dt, gas, brake, wheel) {
-    if (bot.dir) { bot.t = Math.max(0, Math.min(1, bot.t + bot.dir * dt / MORPH)); if (bot.t === 1 || bot.t === 0) { const up = bot.t === 1; bot.dir = 0; if (!up) { P.v = 0; P.ta = P.a; P.tx = undefined; } } if (bot.dir) bot.show = bot.dir > 0 ? 1.1 : 0; else if (bot.show > 0) bot.show = gas || brake || wheel > .05 || wheel < -.05 ? 0 : bot.show - dt; if (bot.dir > 0 && bot.t > .845 && bot.t - dt / MORPH <= .845) land(); }
+    if (!bot.dir && bot.show > 0) bot.show = gas || brake || wheel > .05 || wheel < -.05 ? 0 : bot.show - dt;   // 다 변신한 뒤 앞모습을 잠깐 보여주고, 조작하면 바로 뒤로
+    if (bot.dir) { bot.t = Math.max(0, Math.min(1, bot.t + bot.dir * dt / MORPH)); if (bot.t === 1 || bot.t === 0) { const up = bot.t === 1; bot.dir = 0; if (!up) { P.v = 0; P.ta = P.a; P.tx = undefined; } } if (bot.dir) bot.show = bot.dir > 0 ? 2.4 : 0; if (bot.dir > 0 && bot.t > .845 && bot.t - dt / MORPH <= .845) land(); }
     const c = body(P, K), ready = bot.t === 1 && !bot.dir, top = 7.5 * Math.sqrt(rig.S), want = !ready ? 0 : brake ? (P.v > .4 ? 0 : -2.4) : gas ? top : 0, acc = !ready ? 7 : want > P.v && P.v >= 0 ? 5 : 11;
     P.v += Math.max(-acc * dt, Math.min(acc * dt, want - P.v)); P.u = P.steer = P.load = 0; const yw = ready ? wheel * 1.9 : 0; bot.yaw += (yw - bot.yaw) * Math.min(1, 9 * dt); P.a += bot.yaw * dt;
     const x = c.x + Math.cos(P.a) * P.v * dt, y = c.y + Math.sin(P.a) * P.v * dt; P.x = x - Math.cos(P.a) * K.base / 2; P.y = y - Math.sin(P.a) * K.base / 2;
