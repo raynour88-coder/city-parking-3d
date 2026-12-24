@@ -137,8 +137,61 @@
     // 꺾은선 아래를 바닥까지 채우는 옆면 조각 (바퀴 덮개)
     const under = (L, y0, z, off) => { const n = 24, x0 = L[0][0], x1 = L[L.length - 1][0]; return sheet((u, v) => { const x = x0 + (x1 - x0) * u; let i = 0; while (i < L.length - 2 && x > L[i + 1][0]) i++; const [a, b] = [L[i], L[i + 1]], yt = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]), y = y0 + (yt - y0) * v; return Q(x, S(x, y), z); }, n, 8, off, 0, .6); };
     // 앞(e=1)과 뒤(e=-1)를 가로로 감는 띠. z0, z1은 가운데에서 옆으로 잰 거리
-    const band = (e, z0, z1, y0, y1, off, nu = 30) => { const n = e > 0 ? NF : NR, tt = z => Math.sign(z) * Math.asin(Math.pow(Math.min(1, Math.abs(z) / HW), n / 2)), t0 = tt(z0), t1 = tt(z1); return sheet((u, v) => { const t = t0 + (t1 - t0) * u, a = Math.abs(t), y = y0 + (y1 - y0) * v, x = (e > 0 ? X1 - DF : X0 + DR) + e * (e > 0 ? DF : DR) * Math.pow(Math.max(0, Math.cos(a)), 2 / n), s = y <= lin(belt, x) ? 1 - .07 * (1 - S(x, y)) ** 2 - .02 * S(x, y) ** 3 : .98; return [x + lean(x, y), y, Math.sign(t) * HW * Math.pow(Math.sin(a), 2 / n) * s]; }, nu, 3, off, 0, .6); };
+    const band = (e, z0, z1, y0, y1, off, nu = 30) => { const n = e > 0 ? NF : NR, tt = z => Math.sign(z) * Math.asin(Math.pow(Math.min(1, Math.abs(z) / HW), n / 2)), t0 = tt(z0), t1 = tt(z1); return sheet((u, v) => { const t = t0 + (t1 - t0) * u, a = Math.abs(t), g = q => typeof q === 'function' ? q(u) : q, y = g(y0) + (g(y1) - g(y0)) * v, x = (e > 0 ? X1 - DF : X0 + DR) + e * (e > 0 ? DF : DR) * Math.pow(Math.max(0, Math.cos(a)), 2 / n), s = y <= lin(belt, x) ? 1 - .07 * (1 - S(x, y)) ** 2 - .02 * S(x, y) ** 3 : .98; return [x + lean(x, y), y, Math.sign(t) * HW * Math.pow(Math.sin(a), 2 / n) * s]; }, nu, 3, off, 0, .6); };
     return { Q, S, body, on, quad, under, band };
+  }
+  // 쿠페형 SUV: 지붕이 뒤 끝까지 비스듬히 흐른다. 전장 4,570, 전폭 1,820, 전고 1,570, 축간거리 2,720mm. 상표와 엠블럼은 넣지 않았다
+  {
+    const b = CARS.coupe.base / 2, wr = .345, HW = .905, d = [], p = [], DK = '#17191c', GL = '#1a222b', BK = '#121417', CR = '#b9bfc5', X0 = -2.33, X1 = 2.235;
+    const top = [[X0, 1.13], [-2.26, 1.165], [-1.9, 1.275], [-1.4, 1.42], [-.8, 1.53], [-.2, 1.57], [.16, 1.55], [.42, 1.46], [1.06, 1.15], [1.35, 1.12], [1.8, 1.06], [2.08, .995], [X1, .915]];
+    const belt = [[X0, 1.05], [-1.9, 1.1], [-1, 1.1], [0, 1.055], [.9, 1.015], [1.2, 1.01], [1.8, .965], [X1, .87]];
+    const K = shell({ HW, X0, X1, low: .25, DF: .8, DR: .52, NF: 2.3, NR: 2.5, soft: .5, eave: .88, bulge: 1.12, top, belt, roof: [[X0, .6], [-1.9, .63], [-1, .61], [.1, .6], [.9, .72], [1.3, .76], [X1, .74]],
+      lean: (x, y) => x < -1.95 ? Math.max(0, .92 - y) * .16 * Math.min(1, (-1.95 - x) / .3) : x > 1.9 ? -Math.max(0, y - .66) * .26 * Math.min(1, (x - 1.9) / .3) : 0 });
+    // 둥근 바퀴 덮개
+    const arch = (c, R, z, off) => { const L = [[c - R - .015, .32]]; for (let i = 0; i <= 12; i++) { const a = Math.PI * (1 - i / 12); L.push([c + Math.cos(a) * R, wr + Math.sin(a) * R]); } L.push([c + R + .015, .32]); return K.under(L, .262, z, off); };
+    // 옆유리: 어깨선에서 지붕 모서리까지를 따라가므로 뒤로 갈수록 저절로 좁아진다
+    const pane = (x0, x1, y0, y1, z, off, nu = 24, sk = 0) => sheet((u, v) => { const s = y0 + (y1 - y0) * v; return K.Q(x0 + (x1 - x0) * u + sk * (v - .5), s, z); }, nu, 6, off, 0, .6);
+    p.push([K.body(), '#fff']);
+    for (const z of [1, -1]) {
+      for (const c of [b, -b]) { p.push([arch(c, .49, z, .026), '#fff']); d.push([arch(c, .445, z, .037), DK], [disc(wr + .035, .1, c, wr + .01, z * (HW - .035), 36), '#08090a']); }
+      d.push([K.quad([-.92, .27], [.92, .27], [.92, .47], [-.92, .44], z, .02, 16, 3), DK], [K.quad([-.84, .445], [.7, .47], [.7, .492], [-.84, .467], z, .026, 14, 1), CR]);
+      d.push([K.quad([-2.1, .25], [-1.76, .25], [-1.8, .46], [-2.1, .46], z, .02, 5, 3), DK], [K.quad([1.74, .24], [2.0, .24], [2.0, .34], [1.78, .34], z, .016, 4, 2), DK]);
+      // 창 테두리, 창 세 칸
+      d.push([pane(-1.86, 1.02, 1.05, 1.95, z, .007, 40), BK], [pane(-1.84, .98, 1.02, 1.07, z, .013, 40), CR]);
+      for (const [x0, x1, sk] of [[-.07, .86, 0], [-1.0, -.15, .03], [-1.62, -1.09, .06]]) d.push([pane(x0, x1, 1.14, 1.88, z, .014, 14, sk), '#34424f']);
+      for (const [x, y] of [[.93, 1.03], [-.1, 1.06], [-1.06, 1.08]]) d.push([K.quad([x - .006, .47], [x + .006, .47], [x + .006, y], [x - .006, y], z, .006, 1, 8), '#15171a']);
+      for (const x of [.06, -.9]) { p.push([box(.23, .034, .035, x, .935, z * (HW + .006)), '#fff']); }
+      d.push([K.quad([.98, .86], [1.2, .875], [1.22, .91], [.98, .91], z, .008, 5, 2), BK], [K.quad([1.0, .88], [1.17, .888], [1.17, .898], [1.0, .892], z, .014, 4, 1), CR]);   // 앞 휀더 장식
+      p.push([K.quad([-.88, .6], [.84, .56], [.84, .6], [-.88, .645], z, .012, 14, 2), '#fff']);   // 문 아래 주름
+      d.push([box(.08, .08, .12, .8, 1.06, z * .92), DK], [new T.SphereGeometry(.12, 14, 10).scale(.66, .42, 1).translate(.79, 1.09, z * 1.0), DK]); p.push([new T.SphereGeometry(.128, 16, 12).scale(.66, .7, 1.02).translate(.795, 1.135, z * 1.0), '#fff']);
+      for (let i = 0; i < 3; i++) d.push([K.band(-1, z * .69, z * .8, .6 + i * .035, .62 + i * .035, .014, 4), '#5a6067']);   // 뒤 범퍼 양끝 숨구멍
+    }
+    // 앞유리, 뒤로 길게 누운 뒷유리
+    const glass = (x0, x1, off, c, e = 1) => sheet((u, v) => { const w = u * 2 - 1; return K.Q(x0 + (x1 - x0) * v, 2 + (1 - Math.abs(w) * e) * .999, w < 0 ? -1 : 1); }, 28, 14, off, 0, .6);
+    d.push([glass(1.09, .3, .008, GL), GL], [glass(-1.02, -2.08, .008, BK, .96), BK], [glass(-1.1, -2.0, .013, GL, .84), '#26313b'], [box(.05, .03, 1.2, 1.12, 1.147, 0), DK]);
+    p.push([new T.BoxGeometry(.2, .035, 1.14).rotateZ(.12).translate(-2.215, 1.168, 0), '#fff']); d.push([box(.02, .018, .36, -2.318, 1.158, 0), '#7d1420'], [new T.ConeGeometry(.055, .1, 4).scale(1.6, 1, .5).translate(-.86, 1.56, 0), DK]);
+    for (const z of [1, -1]) p.push([sheet((u, v) => { const x = 1.2 + .92 * u, q = K.Q(x, 2.42 + .1 * u, z); q[1] += .012 * Math.sin(v * Math.PI); q[2] += (v - .5) * .05 * z; return q; }, 14, 4, .004, 0, .6), '#fff']);   // 보닛 주름
+    // 앞: 아래로 좁아지는 넓은 그릴과 C자 등. 엠블럼 자리는 민무늬
+    const up = (a, c) => u => a + (c - a) * u;             // 띠의 높이를 비스듬히
+    for (let i = 0; i < 14; i++) { const y = .67 + i * .0146, k = i / 13; d.push([K.band(1, -.47 - .13 * Math.sin(k * 1.57), .47 + .13 * Math.sin(k * 1.57), y, y + .016, .008, 30), BK]); }
+    d.push([K.band(1, -.6, .6, .872, .888, .018, 40), CR]);
+    for (const [y, w] of [[.7, .44], [.735, .49], [.77, .53], [.805, .55], [.84, .57]]) for (let i = -7; i <= 7; i++) if (Math.abs(i * .075) + .03 < w && Math.abs(i) > 1) d.push([K.band(1, i * .075 - .024, i * .075 + .024, y - .005, y + .005, .016, 1), '#7d848b']);
+    d.push([K.band(1, -.09, .09, .72, .85, .02, 4), '#22262b']);
+    d.push([K.band(1, -.6, .6, .395, .5, .01, 40), BK], [K.band(1, -.9, .9, .255, .385, .014, 44), DK], [K.band(1, -.62, .62, .3, .345, .024, 30), CR]); for (const y of [.42, .448, .476]) d.push([K.band(1, -.56, .56, y - .004, y + .004, .017, 30), '#454b52']);
+    const front = [], rear = [], bl = [-1, 1].map(() => []);
+    [-1, 1].forEach((z, i) => {
+      const F = (a, c, y0, y1, o = .02, n = 8) => front.push([K.band(1, z * a, z * c, y0, y1, o, n), '#fff']), R = (a, c, y0, y1, o = .02, n = 8) => rear.push([K.band(-1, z * a, z * c, y0, y1, o, n), '#fff']), DD = (e, a, c, y0, y1, o, col, n = 10) => d.push([K.band(e, z * a, z * c, y0, y1, o, n), col]);
+      DD(1, .59, .885, up(.815, .79), up(.885, .925), .011, '#1d2329', 14); F(.6, .87, up(.868, .905), up(.882, .92)); F(.855, .882, up(.72, .74), .91, .021, 3); F(.73, .872, up(.7, .725), up(.716, .745));
+      for (const a of [.62, .69, .76]) F(a, a + .045, .815, .855, .018, 2);
+      DD(1, .63, .86, up(.44, .455), up(.545, .575), .012, BK, 10); F(.65, .83, up(.455, .47), up(.467, .482), .02); DD(1, .81, .835, .485, .55, .02, CR, 2);
+      // 뒤: 가운데로 갈수록 가늘어지며 이어지는 붉은 등
+      DD(-1, .36, .898, up(.925, .885), up(.985, 1.035), .009, '#4a0c14', 16); DD(-1, .1, .37, up(.945, .925), up(.972, .985), .009, '#4a0c14', 8); R(.4, .885, up(.975, 1.012), up(.987, 1.03), .02, 14); R(.5, .87, up(.918, .894), up(.93, .908), .02, 12); R(.868, .892, .894, 1.02); R(.11, .41, up(.957, .972), up(.966, .985), .018, 10); R(.49, .515, .92, .98); DD(-1, .55, .7, up(.94, .93), up(.968, .975), .016, '#c9ccd0', 4);
+      R(.58, .74, .43, .468, .022, 5);
+      bl[i].push([K.band(1, z * .62, z * .84, up(.858, .885), up(.868, .897), .024, 8), '#fff'], [K.band(-1, z * .71, z * .85, up(.93, .92), up(.975, .985), .018, 5), '#fff'], [box(.03, .02, .1, .72, 1.135, z * 1.06), '#fff']);
+    });
+    d.push([K.band(-1, -.9, .9, .255, .56, .012, 44), DK], [K.band(-1, -.3, .3, .55, .76, .008, 14), DK], [K.band(-1, -.55, .55, .31, .39, .024, 24), CR], [K.band(-1, -.8, .8, .8, .807, .005, 30), '#15171a'], [box(3.5, .08, 1.45, -.05, .26, 0), DK], [box(.1, .045, .11, -2.17, .27, .5), '#8f959b']);
+    const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .22, x, wr, z * (HW - .1), 24), '#17191c'], [disc(wr * .7, .23, x, wr, z * (HW - .1), 24), '#8f959b']);
+    geo.coupe = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .02, b, tail: [-2.25, 1.15], twin: true, plate: [[X1 + .025, .585, .52, .11], [-2.33, .66, .52, .11]] };
   }
   // 각진 가족용 SUV: 공개 카탈로그의 도면에서 잰 비율. 전장 4,830, 전폭 1,900, 전고 1,720, 축간거리 2,815mm
   {
@@ -412,6 +465,12 @@
     sp.push([new T.TorusGeometry(r * .77, r * .02, 6, 40).translate(0, 0, f + .012 * z), '#fff'], [disc(r * .15, .04, 0, 0, f, 20), '#fff']);
     g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), new T.Mesh(merge(sp), rim)); return g;
   }
+  function twinWheel(r, rim, z) {                        // 18인치 휠: 가운데에서 둘로 갈라지는 살 다섯 쌍
+    const g = new T.Group(), f = .11 * z, R = r * .72, dark = [[disc(r, .22, 0, 0, 0, 36), '#141518'], [disc(R, .02, 0, 0, f, 36), '#1d2024']], sp = [];
+    for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const s = new T.Shape([[.12, .03], [.5, .06], [.97, .33], [.93, .44], [.44, .19], [.12, .15]].map(q => new T.Vector2(q[0] * R, q[1] * R * k))); sp.push([new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }).translate(0, 0, f - .01 + .012 * z).rotateZ(i * Math.PI * .4), '#fff']); }
+    sp.push([new T.TorusGeometry(R * .97, R * .035, 6, 40).translate(0, 0, f + .012 * z), '#fff'], [disc(R * .21, .04, 0, 0, f, 20), '#fff'], [disc(R * .13, .05, 0, 0, f, 16), '#5a6066']);
+    rim.vertexColors = true; g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), new T.Mesh(merge(sp), rim)); return g;
+  }
   function bigWheel(r, rim, z, dual) {                    // 대형 트럭 바퀴: 두꺼운 타이어, 구멍 10개 휠. 뒤는 두 짝
     const g = new T.Group(), w = dual ? .52 : .3, f = w / 2 * z, sp = [], dark = [[disc(r, w, 0, 0, (dual ? -.1 : 0) * z, 32), '#15171a'], [disc(r * .6, .02, 0, 0, f - (dual ? .1 : 0) * z, 24), '#2a2d31']], q = f - (dual ? .1 : 0) * z;
     sp.push([new T.TorusGeometry(r * .58, r * .045, 6, 32).translate(0, 0, q + .012 * z), '#fff'], [disc(r * .5, .03, 0, 0, q, 28), '#dfe2e4'], [disc(r * .2, .1, 0, 0, q + .03 * z, 18), '#fff']);
@@ -431,7 +490,7 @@
     for (const [a, m] of [[g.paint, paint], [g.detail, partMat], [g.front, head], [g.rear, tail]]) { const x = new T.Mesh(a, m); x.castShadow = true; hull.add(x); }
     const blink = g.blink.map(b => { const m = new T.MeshStandardMaterial({ color: '#b5600f', emissive: '#ff8a00', emissiveIntensity: 0 }); hull.add(new T.Mesh(b, m)); return m; });
     const wheels = [];
-    for (const x of g.axles || [g.b, -g.b]) for (const z of [1, -1]) { const h = new T.Group(), r = x < 0 && g.wr2 || g.wr, w = g.big ? bigWheel(r, rim, z, x < 0) : g.steel ? steelWheel(r, rim, z, x < 0) : g.aero ? aeroWheel(r, g.coal && (!o.rim || o.rim === '#cfd5dc') ? coalMat : !o.rim || o.rim === '#cfd5dc' ? paint : rim, z) : g.spokes ? spokeWheel(r, rim, z) : g.tin ? tinWheel(r, rim, z) : wheelMesh(r, rim); h.userData.r = r; h.position.set(x, r, z * (g.hw - .08)); h.add(w); root.add(h); wheels.push(h); }
+    for (const x of g.axles || [g.b, -g.b]) for (const z of [1, -1]) { const h = new T.Group(), r = x < 0 && g.wr2 || g.wr, w = g.big ? bigWheel(r, rim, z, x < 0) : g.steel ? steelWheel(r, rim, z, x < 0) : g.aero ? aeroWheel(r, g.coal && (!o.rim || o.rim === '#cfd5dc') ? coalMat : !o.rim || o.rim === '#cfd5dc' ? paint : rim, z) : g.twin ? twinWheel(r, rim, z) : g.spokes ? spokeWheel(r, rim, z) : g.tin ? tinWheel(r, rim, z) : wheelMesh(r, rim); h.userData.r = r; h.position.set(x, r, z * (g.hw - .08)); h.add(w); root.add(h); wheels.push(h); }
     let trailer; if (g.trailer) {
       const t = g.trailer, a = t.make(); trailer = new T.Group(); trailer.position.x = -g.b; root.add(trailer);
       for (const [q, m] of [[t.paint, paint], [t.detail, partMat], [t.tail, tail]]) { const x = new T.Mesh(q, m); x.castShadow = true; trailer.add(x); } t.blink.forEach((q, i) => trailer.add(new T.Mesh(q, blink[i])));
