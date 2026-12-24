@@ -31,6 +31,7 @@
     jet: { chest: 'up', door: 'high', arm: .92, leg: .9, tall: 1.1, wide: 1, head: 1, ac: '#19b8ff', eye: '#43e6ff', metal: '#d8e2ee', gear: ['jetpack', 'fins'] },
     coupe: { chest: 'down', door: 'cape', arm: 1, leg: 1, tall: 1.06, wide: 1.02, head: 1.08, ac: '#c9ced4', eye: '#7fe0ff', metal: '#ffffff', gear: ['sword'] },
     boxy: { chest: 'core', door: 'wing', arm: 1.3, leg: 1.25, tall: .98, wide: 1.2, head: 1.12, ac: '#d9722a', eye: '#ffe9b0', metal: '#cfc8bd', gear: ['gatling'] },
+    van: { chest: 'nose', door: 'shoulder', arm: 1.15, leg: 1.12, tall: 1.05, wide: 1.14, head: 1.12, ac: '#d9b45a', eye: '#ffd98a', metal: '#f2ead8', gear: ['skirt', 'mace'] },
     cab: { chest: 'hood', door: 'high', arm: .85, leg: .86, tall: 1.1, wide: .94, head: 1.05, ac: '#f3d98a', eye: '#fff2c8', metal: '#e9d9b4', gear: ['ring'] },
     mini: { chest: 'gaunt', door: 'back', arm: 1.05, leg: 1.1, tall: .84, wide: 1, head: 1.5, ac: '#ffd23a', eye: '#8dff7a', metal: '#ffffff', gear: ['pack'] },
     hatch: { chest: 'gaunt', door: 'cape', arm: 1, leg: .95, tall: 1.03, wide: .98, head: 1.15, ac: '#2fd0a8', eye: '#5affc8', metal: '#ffffff', gear: ['fins'] },
@@ -62,6 +63,8 @@
     coupe() { const f = face({ m: 'mask' }); f.P.push([ex([[-.23, .08], [-.1, .28], [.13, .3], [.19, .36], [.1, .48], [-.12, .51], [-.24, .4]], .34), W], ...mir(z => [[ex([[.17, .24], [.06, .3], [-.1, .28], [-.08, .06], [.05, -.07], [.13, .02]], .05, 0, 0, z * .18, { ry: -z * .08 }), W]])); f.S.push(...mir(z => [[fr(half(z, [[.0, .33], [.05, .35], [.3, .66], [.24, .6], [.02, .42]]), .035, .19, 0, 0, { rz: .12 }), G], [cy(.05, .06, -.02, .2, z * .21, 'z'), G]]), [ex([[.06, .46], [.1, .52], [-.2, .62], [-.28, .36], [-.2, .42]], .045), L]); f.E.push([fr([[0, .325], [.03, .36], [0, .41], [-.03, .36]], .03, .215, 0, 0, { b: .005 }), W]); return f; },
     // 순찰대: 네모 투구에 H자 불빛, 지붕 선반
     boxy() { const f = face({ m: 'grill', nobrow: 1, e: [[.02, .222], [.12, .222], [.12, .238], [.02, .238]] }); f.E.push(...mir(z => [[ch(.02, .085, .022, .155, .23, z * .125, { c: .05 }), W], [ch(.02, .085, .022, .155, .23, z * .05, { c: .05 }), W]])); f.P.push([ch(.44, .2, .44, -.03, .4, 0, { c: .15 }), W], ...mir(z => [[ch(.34, .36, .07, -.04, .16, z * .2, { c: .15 }), W]])); f.S.push(...mir(z => [[ch(.42, .035, .035, -.03, .54, z * .15), D], [cy(.05, .06, .02, .16, z * .25, 'z', 8), M], [cy(.012, .34, -.18, .62, z * .2), D]]), ...[-.16, 0, .12].map(x => [ch(.03, .03, .32, x, .525, 0), D]), [ch(.06, .05, .46, .17, .315, 0), M]); return f; },
+    // 임금: 다섯 갈래 관, 수염처럼 내려온 턱받이
+    van() { const f = face({ m: 'mouth', e: [[.03, .205], [.12, .222], [.125, .25], [.03, .24]] }); f.P.push([ex([[-.22, .02], [-.12, .29], [.13, .3], [.17, .36], [.12, .44], [-.16, .46], [-.24, .38]], .34), W], ...mir(z => [[ex([[.13, .29], [-.12, .3], [-.14, -.04], [.02, -.1], [.08, .1]], .05, 0, 0, z * .18), W]])); f.S.push([ch(.4, .07, .4, -.03, .41, 0, { c: .12 }), G], ...[[0, .3], [.095, .22], [-.095, .22], [.18, .15], [-.18, .15]].map(([z, h]) => [fr([[z - .042, .42], [z + .042, .42], [z * 1.12, .42 + h]], .04, .15 - Math.abs(z) * .35, 0, 0), G]), ...mir(z => [[ex([[-.02, .42], [-.16, .42], [-.12, .56]], .04, 0, 0, z * .19), G], [cy(.05, .06, -.02, .18, z * .21, 'z'), G]]), [fr([[-.07, -.04], [.07, -.04], [.04, -.17], [0, -.23], [-.04, -.17]], .06, .13, 0, 0), G]); f.E.push([fr([[0, .43], [.03, .475], [0, .52], [-.03, .475]], .03, .19, 0, 0, { b: .005 }), W]); return f; },
     // 얼굴 없는 안내 로봇: 매끈한 알 모양에 불빛 한 줄
     cab() { const S = [[cy(.09, .26, -.02, -.02, 0), D], [new T.SphereGeometry(.2, 22, 14).scale(.98, 1.16, .92).translate(.018, .22, 0), '#101216'], ...mir(z => [[cy(.07, .05, -.03, .22, z * .19, 'z', 20), L]])], P = [[new T.SphereGeometry(.21, 24, 12, 0, 6.2832, 0, 1.25).scale(1.02, 1.22, .98).translate(-.01, .235, 0), W], [new T.SphereGeometry(.21, 24, 10, 0, 6.2832, 2.15, 1).scale(1, 1.15, .95).translate(0, .2, 0), W], [ex([[-.2, .3], [-.02, .5], [-.3, .52]], .03), W]], E = []; for (let i = -7; i <= 7; i++) { const a = i * .155; E.push([ch(.02, .028, .033, .217 * Math.cos(a) + .01, .232, .205 * Math.sin(a), { c: .1, y: -a }), W]); } return { S, P, E }; },
     // 꼬마: 큰 동그란 눈 둘과 더듬이
@@ -119,6 +122,7 @@
       if (has('fins')) { add(SH + i, late, { p: [0, .2, 0], r: [0, 0, -2], s: .4 }, [[ex([[-.2, -.5], [-.18, -.95], [-.62, -.42], [-.5, -.3]], .04, 0, 0, z * .3, { b: .008 }), A]]); add(FA + i, late, { p: [0, .2, 0], r: [0, 0, -2], s: .4 }, [[ex([[-.14, -.75], [-.14, -.25], [-.46, .16], [-.36, -.3]], .04, 0, 0, z * .16, { b: .008 }), A]]); }
       if (has('blade')) add(FA + i, late, { p: [0, .5, 0], r: [0, 0, 2.6], s: .3 }, [[ex([[-.08, -.1], [-.2, -.3], [-.22, .3], [-.1, .95], [-.02, .2]], .035, 0, 0, z * .25, { b: .012 }), H], [ch(.16, .3, .1, -.1, -.3, z * .22), D]], [], [[ex([[-.21, -.2], [-.23, .3], [-.12, .85], [-.2, .3]], .012, 0, 0, z * .25, { b: .003 }), W]]);
       if (has('sword') && i) add(CH, late, { p: [0, -.7, 0], r: [0, 0, .5], s: .4 }, [[fr([[-.05, 0], [.05, 0], [.05, .1], [.2, .12], [.2, .17], [.045, .17], [.03, .5], [-.03, .5], [-.045, .17], [-.2, .17], [-.2, .12], [-.05, .1]].map(p => [p[0], p[1] + .75]), .06, -.72, 0, 0), A], [fr([[-.075, .82], [.075, .82], [.09, -.9], [0, -1.15], [-.09, -.9]], .035, -.72, 0, 0, { b: .014 }), H]].map(([g, c]) => [g.rotateX(.62).translate(0, .3, .25), c]));
+      if (has('mace') && i) add(CH, late, { p: [0, -.7, 0], r: [0, 0, .5], s: .4 }, [[cy(.045, 2.1, -.74, .15, 0), H], [cy(.19, .3, -.74, 1.2, 0, 'y', 8), A], [cy(.12, .42, -.74, 1.2, 0, 'y', 8), M], [cy(.065, .12, -.74, -.92, 0), A], ...[0, 1, 2, 3].map(k => [ch(.5, .2, .05, 0, 0, 0).rotateY(k * .785).translate(-.74, 1.2, 0), L])].map(([g, c]) => [g.rotateX(.6).translate(0, .05, .1), c]));
       if (has('gatling') && i) add(FA + i, late, fold, [...[0, 1, 2, 3, 4, 5].map(k => [cy(.03, .85, .1 * Math.cos(k * 1.047), -.78, z * .36 + .1 * Math.sin(k * 1.047)), M]), [cy(.15, .1, 0, -.95, z * .36), H], [cy(.16, .3, 0, -.42, z * .36, 'y', 10), D], [cy(.05, .87, 0, -.78, z * .36), D]]);
       if (has('bolt')) add(FA + i, late, fold, [[cy(.17, .16, 0, -.18, z * .27, 'z', 6), A], [cy(.09, .22, 0, -.18, z * .27, 'z', 14), H]]);
       if (has('ring') && i) add(CH, late, { p: [0, -.5, 0], r: [0, 1.5, 0], s: .2 }, [[new T.TorusGeometry(.62, .035, 8, 44).rotateY(Math.PI / 2).translate(-.62, .62, 0), A]], [], [[new T.TorusGeometry(.56, .014, 6, 44).rotateY(Math.PI / 2).translate(-.61, .62, 0), W]]);
@@ -181,6 +185,7 @@
   const steel = new T.MeshStandardMaterial({ vertexColors: true, metalness: .72, roughness: .34, envMapIntensity: 1.15 }), inner = new T.MeshStandardMaterial({ color: '#23272d', metalness: .5, roughness: .55, side: T.BackSide }), glow = new T.MeshBasicMaterial({ color: '#59d4ff', fog: false });
   const kits = {};
 
+  const duty = run => .62 - run * .29;                    // 한 걸음 중 발이 땅에 닿아 있는 비율
   function make(car, type) {
     const K = CARS[type], hw = K.W / 2, box = new T.Box3(); for (const m of car.hull.children) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
     const H = Math.min(box.max.y, 2.6), S = Math.max(.82, Math.min(1.3, Math.cbrt(K.L * K.W * H / 13))), tree = plan(type, hw, H), off = car.hull.position.y; kit = kits[type] = kits[type] || mech(type), st = STYLE[type], TARGET = targets(st), steelM = steel.clone(), glowM = glow.clone(), WX = [st.wide, st.arm, st.leg], thick = kit.map(e => e.j >= TH ? st.leg : e.j >= UA ? st.arm : 1); steelM.color.set(st.metal); glowM.color.set(st.eye);
@@ -212,28 +217,53 @@
     const a = V(), b = V(), c = V(), q = new T.Quaternion(), q2 = new T.Quaternion(), m = new T.Matrix4(), m2 = new T.Matrix4(), X = V(), Y = V(), Zz = V(), sc = V(), rearX = -K.base / 2, CP = V(), CQ = new T.Quaternion(), UP = V(0, 1, 0);
     const child = (j, o, x, y, z, r) => { J[j].p.set(x, y, z).applyQuaternion(J[o].q).add(J[o].p); J[j].q.copy(J[o].q).multiply(r); };
     const limb = (j, from, dir, fwd) => { Y.copy(dir).negate(); X.copy(fwd).addScaledVector(Y, -fwd.dot(Y)).normalize(); Zz.crossVectors(X, Y); m.makeBasis(X, Y, Zz); J[j].p.copy(from); J[j].q.setFromRotationMatrix(m); };
-    const foot = p => { p = (p / (2 * Math.PI)) % 1; if (p < 0) p += 1; return p < .5 ? [1 - 4 * p, 0] : [-Math.cos((p - .5) * 2 * Math.PI), Math.sin((p - .5) * 2 * Math.PI)]; };   // 디딘 발은 일정한 속도로 뒤로, 든 발은 앞으로
+    // 한 걸음 주기에서 발의 자리. 발꿈치로 딛고, 발바닥이 붙고, 발끝으로 밀어 낸 뒤 무릎을 접어 앞으로 보낸다. [앞뒤, 높이(드는 정도), 발목 각도]
+    const ease = k => k * k * (3 - 2 * k), herm = (k, a, b, u, v) => { const k2 = k * k, k3 = k2 * k; return a * (2 * k3 - 3 * k2 + 1) + u * (k3 - 2 * k2 + k) + b * (3 * k2 - 2 * k3) + v * (k3 - k2); }, foot = (ph, d, run) => {
+      let p = (ph / (2 * Math.PI)) % 1; if (p < 0) p += 1; const on = .26 - run * .2, off = -.62 - run * .25;
+      if (p < d) { const k = p / d, w = cl((k - .58) / .42); return [1 - 2 * k, 0, k < .22 ? on * (1 - ease(k / .22)) : off * w * w]; }
+      const k = (p - d) / (1 - d), r = (1 - d) / d, m = -2 * r * .85;   // 땅에서 떨어질 때와 닿을 때의 속도를 이어 준다
+      return [herm(k, -1, 1, m, m), (1 - Math.cos(2 * Math.PI * Math.pow(k, .8))) / 2, k < .65 ? herm(k / .65, off, .14, off * 4.76 * r * .65 * .6, 0) : .14 + (on - .14) * ease((k - .65) / .35)];
+    };
+    // 발목 각도에 따라 발끝이나 발꿈치를 축으로 굴릴 때 발목이 옮겨 가는 만큼
+    const roll = r => { const x = r < 0 ? .6 : -.24, y = -.31, c = Math.cos(r), s = Math.sin(r); return [x - (x * c - y * s), y - (x * s + y * c)]; };
 
-    // t: 변신 정도, g: { ph 걸음 위상, A 보폭, step 제자리걸음, time, lean, yaw }
+    // 디딘 발은 땅의 그 자리에 붙들어 둔다. 어긋난 만큼은 발을 들어 옮기는 동안 되돌린다. w: 로봇이 선 자리와 방향
+    const hold = [0, 1].map(() => ({ x: 0, z: 0, a: 0, on: false, lx: 0, ly: 0, la: 0 })); let was = 0;
+    const plant = (h, down, ix, iz, w, k) => {
+      const c = Math.cos(w.a), n = Math.sin(w.a);
+      if (!down) { h.on = false; h.x *= k; h.z *= k; h.a *= k; return; }
+      if (!h.on) { const X = ix + h.x, Z = iz + h.z; h.on = true; h.lx = w.x + X * c - Z * n; h.ly = w.y + X * n + Z * c; h.la = w.a - h.a; return; }
+      const dx = h.lx - w.x, dy = h.ly - w.y; h.x = dx * c + dy * n - ix; h.z = -dx * n + dy * c - iz; h.a = w.a - h.la; h.a = Math.atan2(Math.sin(h.a), Math.cos(h.a));
+      const d = Math.hypot(h.x, h.z), M = .75 * S; if (d > M || Math.abs(h.a) > .7) { h.x *= Math.min(1, M / d); h.z *= Math.min(1, M / d); h.a = Math.max(-.7, Math.min(.7, h.a)); h.on = false; }
+    };
+    // t: 변신 정도, g: { ph 걸음 위상, A 보폭, step 발 드는 정도, run 0 걷기 1 뛰기, time, lean, yaw, roll }
     function pose(t, g) {
-      const e = (.36 + .64 * win(t, .1, .74)) * S, live = win(t, .84, 1), A = g.A * live, lift = Math.max(g.step, Math.min(1, g.A * 2)) * live, br = Math.sin(g.time * 1.7) * live, f = [foot(g.ph), foot(g.ph + Math.PI)];
-      const lean = kf(t, [[0, -1.25], [.14, -1.32], [.5, -.62], [.7, .14], [.86, -.3], [1, 0]]) - g.lean * live, bob = -Math.abs(Math.sin(g.ph)) * .07 * lift;
-      const py = kf(t, [[0, .5], [.09, .42], [.4, 1.3], [.58, 1.95], [.72, 2.45], [.84, 2.18], [1, 2.66]]) * S * (1 + (st.tall - 1) * .9 * win(t, .3, .8)) + (bob - A * .12 + br * .012) * S, px = kf(t, [[0, -.5], [.4, -.45], [.75, 0]]) + 0;
-      const sway = Math.sin(g.ph) * lift * .06; J[PEL].p.set(px, py, -sway * S); J[PEL].q.copy(Q(sway * .5, -Math.cos(g.ph) * A * .14, lean * .45));
-      child(ABD, PEL, 0, .52 * e, 0, Q(0, 0, lean * .3)); child(CH, ABD, 0, .55 * e, 0, Q(-sway * .4, Math.cos(g.ph) * A * .26 + g.yaw * .2 * live, lean * .25 + br * .012));
-      child(HEAD, CH, .04 * S, (.35 + .47 * win(t, .66, .84)) * S, 0, Q(0, g.yaw * .5 * live + (1 - live) * Math.sin(t * 9) * .2 + Math.sin(g.time * .45) * .16 * live * (1 - lift), -lean * .7 - .04));
+      const e = (.36 + .64 * win(t, .1, .74)) * S, live = win(t, .84, 1), A = g.A * live, lift = Math.max(g.step, Math.min(1, g.A * 1.5)) * live, run = (g.run || 0) * live, rl = (g.roll || 0) * live, dt = duty(run), br = Math.sin(g.time * 1.7) * live * (1 - lift), f = [foot(g.ph, dt, run), foot(g.ph + Math.PI, dt, run)];
+      // 몸통: 디딘 다리 쪽으로 무게가 실리고, 골반과 어깨는 서로 반대로 돈다. 걸을 때는 다리가 곧게 선 순간에 가장 높고, 뛸 때는 그때 가장 낮다
+      const mid = g.ph - Math.PI * dt, wt = Math.cos(mid) * lift, up = Math.cos(2 * mid), late = Math.cos(2 * mid - .9), tw = Math.cos(g.ph) * A, tw2 = Math.cos(g.ph - .35) * A, idle = Math.sin(g.time * .55) * live * (1 - lift);
+      const lean = kf(t, [[0, -1.25], [.14, -1.32], [.5, -.62], [.7, .14], [.86, -.3], [1, 0]]) - g.lean * live - run * .24 - lift * .03, bob = lift * ((1 - run) * (.075 * up - .01) + run * (-.1 * up - .17));
+      const el = Math.max(0, Math.min(.1, g.time - was)); was = g.time; const side = z => z * (.5 + .12 + (st.leg - 1) * .3 - .15 * lift) * S, home = z => (z < 0 ? .1 : -.1) * S * (1 - lift);
+      for (const i of [0, 1]) { const h = hold[i], z = i ? 1 : -1; if (!g.w || live < 1) { h.on = false; h.x = h.z = h.a = 0; } else plant(h, f[i][1] === 0 || lift < .1, home(z) + f[i][0] * A * S, side(z), g.w, Math.exp(-el * f[i][1] * (13 + run * 10))); }
+      let py = kf(t, [[0, .5], [.09, .42], [.4, 1.3], [.58, 1.95], [.72, 2.45], [.84, 2.18], [1, 2.75]]) * S * (1 + (st.tall - 1) * .9 * win(t, .3, .8)) + (bob - A * .06 + br * .012 - Math.abs(idle) * .015) * S;
+      const px = kf(t, [[0, -.5], [.4, -.45], [.75, 0]]);
+      if (live > 0) for (const i of [0, 1]) { const [fx, fy, r] = f[i], o = roll(r * lift * Math.min(1, .25 + A)), L = 2.45 * st.tall * .985, x = fx * A + o[0] * st.leg + hold[i].x / S, h = (.42 + o[1] * st.leg + fy * (.13 + A * .12 + run * .42) * lift + Math.sqrt(Math.max(.5, L * L - x * x))) * S, k = .025 * S; py -= live * k * Math.log(1 + Math.exp(Math.min(40, (py - h) / k))); }   // 다리가 닿는 높이까지만
+
+      J[PEL].p.set(px, py, (-wt * (.13 - run * .07) + idle * .07) * S); J[PEL].q.copy(Q(wt * .07 + idle * .03 + rl * .4, -tw * .2, lean * .45 + late * .02 * lift));
+      child(ABD, PEL, 0, .52 * e, 0, Q(-wt * .05 - idle * .02 + rl * .3, tw2 * .16, lean * .3)); child(CH, ABD, 0, .55 * e, 0, Q(-wt * .075 - idle * .03 + rl * .3, tw2 * .32 + g.yaw * .16 * live, lean * .25 + br * .014 - late * .035 * lift));
+      child(HEAD, CH, .04 * S, (.35 + .47 * win(t, .66, .84)) * S, 0, Q(wt * .05 - rl * .7, -tw2 * .26 + g.yaw * .32 * live + (1 - live) * Math.sin(t * 9) * .2 + Math.sin(g.time * .45) * .16 * live * (1 - lift), -lean * .7 - .04 + late * .02 * lift));
       for (const [i, z] of [[0, -1], [1, 1]]) {
-        const sw = (i ? 1 : -1) * Math.cos(g.ph) * A * .55, wd = win(t, .2, .56);
-        child(UA + i, CH, -.02 * S, .5 * S * (.4 + .6 * wd), z * (.35 + .77 * wd * st.wide) * S, Q(-z * (kf(t, [[0, 0], [.3, .2], [.55, 1.05], [.78, .5], [1, .2]]) + br * .012), z * kf(t, [[0, 0], [.55, .5], [1, .12]]), kf(t, [[0, .6], [.4, .9], [.62, .3], [.84, .75], [1, .02]]) - sw));
-        child(FA + i, UA + i, 0, -.95 * e, 0, Q(0, -z * .25 * live, kf(t, [[0, 2.5], [.45, 2.1], [.7, .5], [.86, 1.15], [1, .42]]) + Math.max(0, -sw) * .5 + A * .35));
-        child(HA + i, FA + i, 0, -.98 * e, 0, Q(0, -z * P2 * .75, .1));
+        // 팔은 반대쪽 다리와 함께 나가고, 아래팔과 손은 조금씩 늦게 따라온다
+        const ar = k => -(i ? -1 : 1) * Math.cos(g.ph - k) * Math.min(1, A), sw = ar(.2) * (.42 + run * .3), fl = Math.max(0, ar(.65)), wd = win(t, .2, .56), off = Math.sin(g.time * .8 + i * 2) * live * (1 - lift);
+        child(UA + i, CH, -.02 * S, .5 * S * (.4 + .6 * wd), z * (.35 + .77 * wd * st.wide) * S, Q(-z * (kf(t, [[0, 0], [.3, .2], [.55, 1.05], [.78, .5], [1, .2]]) + br * .012 + off * .015 + run * .06) - rl * .3, z * (kf(t, [[0, 0], [.55, .5], [1, .12]]) + fl * .22), kf(t, [[0, .6], [.4, .9], [.62, .3], [.84, .75], [1, .02]]) + sw - run * .16 + off * .02));
+        child(FA + i, UA + i, 0, -.95 * e, 0, Q(0, -z * (.25 + fl * .25) * live, kf(t, [[0, 2.5], [.45, 2.1], [.7, .5], [.86, 1.15], [1, .42]]) + fl * (.4 + run * .15) + A * .12 + run * .8));
+        child(HA + i, FA + i, 0, -.98 * e, 0, Q(0, -z * P2 * .75, .1 + ar(1.1) * .16 * (1 - run * .5)));
         // 다리: 발 자리를 먼저 정하고 무릎을 구한다. 뒷바퀴 자리에서 한 발씩 떼어 몸 아래로 옮긴다
-        const sp = win(t, .3 + i * .16, .5 + i * .16), [fx, fy] = f[i], ll = 1 + (st.tall - 1) * win(t, .3, .8), l1 = 1.15 * e * ll, l2 = 1.3 * e * ll; a.set(0, -.1 * e, z * (.3 + .2 * win(t, .1, .5)) * S).applyQuaternion(J[PEL].q).add(J[PEL].p);
-        b.set((rearX + .1) * (1 - sp) + (z < 0 ? .1 : -.1) * S * sp * live * (1 - lift) + fx * A * S, (.32 + Math.sin(sp * Math.PI) * .42 + fy * (.12 + g.A * .28) * lift) * S, z * (.5 + (.12 + (st.leg - 1) * .3) * sp) * S);
+        const sp = win(t, .3 + i * .16, .5 + i * .16), [fx, fy, fr0] = f[i], fr = fr0 * lift * Math.min(1, .25 + A), ro = roll(fr), ll = 1 + (st.tall - 1) * win(t, .3, .8), l1 = 1.15 * e * ll, l2 = 1.3 * e * ll; a.set(0, -.1 * e, z * (.3 + .2 * win(t, .1, .5)) * S).applyQuaternion(J[PEL].q).add(J[PEL].p);
+        b.set((rearX + .1) * (1 - sp) + (z < 0 ? .1 : -.1) * S * sp * live * (1 - lift) + (fx * A + ro[0] * (st.leg)) * S + hold[i].x, (.32 + Math.sin(sp * Math.PI) * .42 + ro[1] * st.leg + fy * (.13 + A * .12 + run * .42) * lift) * S, z * (.5 + (.12 + (st.leg - 1) * .3 - .15 * lift) * sp) * S + hold[i].z);
         c.copy(b).sub(a); let d = c.length(); const mx = (l1 + l2) * .997; c.divideScalar(d); if (d > mx) { d = mx; b.copy(a).addScaledVector(c, d); }
-        const k = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); X.set(1, 0, z * .12); const F = X.clone().addScaledVector(c, -X.dot(c)).normalize(), dir = c.clone().multiplyScalar(Math.cos(k)).addScaledVector(F, Math.sin(k)), kn = a.clone().addScaledVector(dir, l1);
+        const k = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); X.set(1, 0, z * .12 - hold[i].a * .6); const F = X.clone().addScaledVector(c, -X.dot(c)).normalize(), dir = c.clone().multiplyScalar(Math.cos(k)).addScaledVector(F, Math.sin(k)), kn = a.clone().addScaledVector(dir, l1);
         limb(TH + i, a, dir, F.clone().multiplyScalar(Math.cos(k)).addScaledVector(c, -Math.sin(k))); const s2 = b.clone().sub(kn).normalize(), side = V().crossVectors(F, c.clone().negate()); limb(SH + i, kn, s2, V().crossVectors(s2, side).negate());
-        J[FT + i].p.copy(b); J[FT + i].q.copy(Q(0, -z * .12, fx < 0 && fy > 0 ? -fy * .5 * lift : fy * .25 * lift));
+        J[FT + i].p.copy(b); J[FT + i].q.copy(Q(0, -z * .12 + hold[i].a, fr));
       }
       // 아직 떨어지지 않은 판은 차체 틀에 붙어 함께 들린다
       CQ.copy(Q(0, 0, kf(t, [[0, 0], [.07, -.02], [.45, .42], [.8, .9]]))); CP.set(rearX, .3, 0); const cyv = kf(t, [[0, 0], [.06, -.07], [.5, 1.05 * S], [.8, 1.7 * S]]), pop = win(t, .015, .09);
@@ -258,5 +288,5 @@
       free() { own.forEach(g => g.dispose()); steelM.dispose(); glowM.dispose(); skel.dispose(); }, info: { J, bones }
     };
   }
-  window.ROBOT = { make };
+  window.ROBOT = { make, duty };
 })();
