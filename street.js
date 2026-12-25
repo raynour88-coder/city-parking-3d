@@ -33,9 +33,10 @@
     const c = t.c, over = (t.k.L - t.k.base) / 2; let want = Math.min(t.top, ahead(t, list, mine, folk)); t.pass = (t.pass || 0) - dt;
     if (!c.turn) {
       const left = RUN - c.s - over, st = light(at(c.i, c.j), c.h, now); if (left > -1 && (st === 'r' || st === 'y' && left > t.v * t.v / 8)) want = Math.min(want, Math.sqrt(Math.max(0, left - .6) * 5)); if (c.d) want = Math.min(want, Math.sqrt(20 + Math.max(0, left) * 5)); t.sig = left < 26 ? c.d : 0;
-      if (t.ring) {                                       // 버스: 정류장 앞에서 갓길로 붙어 손님을 태운다
+      if (t.ring && !t.skip) {                                 // 버스: 정류장 앞에서 갓길로 붙어 손님을 태운다
         const g = BUS.find(b => b.h === c.h && b.i === c.i && b.j === c.j), d = g ? g.s - c.s : 99; c.off += ((g && d < 20 && d > -9 && !c.done ? 1.35 : 0) - c.off) * (1 - Math.exp(-1.1 * dt * Math.min(1, t.v / 3))); if (g && !c.done) { if (d < 14) t.sig = 1; if (d > -.5) want = Math.min(want, Math.sqrt(Math.max(0, d) * 3.4)); if (d < .5) { want = 0; if ((c.wait = (c.wait || 0) + dt) > 6) { c.done = 1; } } } else if (g && c.done && d > -14) t.sig = -1;
       }
+      if (!t.ring || t.skip) { const y = t.side && left > 16 ? 1 : 0; if (y || c.off) { c.off += ((y ? 2.1 : 0) - c.off) * (1 - Math.exp(-1.6 * dt * Math.min(1, Math.max(.4, t.v / 2)))); if (Math.abs(c.off) < .01) c.off = 0; } if (y) want = Math.min(want, c.off > 1.7 ? 0 : 4); }   // 사이렌이 다가오면 길 오른쪽으로 비켜선다
     } else if (c.d) { want = Math.min(want, t.ring ? 4.2 : 5); t.sig = c.d; } else t.sig = 0;
     t.v += Math.max(-7 * dt, Math.min(2.4 * dt, want - t.v)); if (t.v < .02) t.v = 0; c.s += t.v * dt;
     if (!c.turn && c.s > RUN) { c.s -= RUN; c.turn = 1; } else if (c.turn && c.s > tLen(c.d)) { c.s -= tLen(c.d); c.h = (c.h + c.d + 4) % 4; c.i += DX[c.h]; c.j += DY[c.h]; c.turn = 0; c.done = c.wait = 0; c.off = 0; c.d = choose(t); }
@@ -61,7 +62,7 @@
     // 앉아 있거나 기다리는 사람
     const sit = (kind, x, y, a, s = 1) => { const p = P.add(kind); Object.assign(p, { x, y, a, sit: s, still: 1 }); still.push(p); return p; };
     for (const [n, b] of RULES.benches.entries()) { const K = [['grandpa', 'grandma'], ['knit'], ['hood', 'skirt'], ['sunhat'], ['phone'], ['mom', 'girl2']][n % 6]; K.forEach((k, i) => sit(k, b.x + Math.cos(b.a) * .06 - Math.sin(b.a) * (i - (K.length - 1) / 2) * .62, b.y + Math.sin(b.a) * .06 + Math.cos(b.a) * (i - (K.length - 1) / 2) * .62, b.a)); }
-    for (const [n, b] of BUS.entries()) [['uni', 'grandma'], ['suit', 'curly', 'phone'], ['uncle', 'boy'], ['hiker', 'office', 'teen']][n].forEach((k, i) => sit(k, b.x + DX[b.h] * (i * 1.1 - 1) + DY[b.h] * .5, b.y + DY[b.h] * (i * 1.1 - 1) - DX[b.h] * .5, b.a - H + (rnd() - .5) * .9, 0));
+    for (const [n, b] of BUS.entries()) [['uni', 'grandma'], ['suit', 'curly', 'phone'], ['uncle', 'boy'], ['hiker', 'office', 'teen']][n].forEach((k, i) => sit(k, b.x + DX[b.h] * (i * 1.1 - 1) + DY[b.h] * .5, b.y + DY[b.h] * (i * 1.1 - 1) - DX[b.h] * .5, b.a - H + (rnd() - .5) * .9, 0).stop = 1);
 
     const begin = p => {
       p.off = 7.95 + rnd() * 2.6; p.sh = p.want = 0; p.sx = p.sy = 0; p.wait = 0; p.e = undefined;
@@ -159,5 +160,11 @@
   }
   // 내 차가 빨간불에 정지선을 넘었는지: 넘는 순간 그 방향 신호를 돌려준다
   function ran(x0, y0, x, y, a, now) { const h = ((Math.round(a / H) % 4) + 4) % 4; if (Math.abs(ang(a - h * H)) > .5) return false; for (const s of seat) { if (!s.ap.includes(h)) continue; const cx = ROADS[s.i], cy = ROADS[s.j], f = (x, y) => (x - cx) * DX[h] + (y - cy) * DY[h], l = -(x - cx) * DY[h] + (y - cy) * DX[h]; if (l > .3 && l < 5 && f(x0, y0) < -10.6 && f(x, y) >= -10.6) return light(s, h, now) === 'r'; } return false; }
-  window.STREET = { NPC, BUS, reset, clear, drive, ahead, makeCrowd, build, light, walk, seat, ran };
+  // 도둑 차: 신호를 무시하고 정한 속도로 길을 따라 달아난다
+  function flee(t, dt, want, brk) {
+    const c = t.c; t.v += Math.max(-brk * dt, Math.min(4.2 * dt, want - t.v)); if (t.v < .02) t.v = 0; c.s += t.v * dt; if (!c.turn && c.s > RUN - 6) c.off *= Math.exp(-3 * dt);
+    if (!c.turn && c.s > RUN) { c.s -= RUN; c.turn = 1; } else if (c.turn && c.s > tLen(c.d)) { c.s -= tLen(c.d); c.h = (c.h + c.d + 4) % 4; c.i += DX[c.h]; c.j += DY[c.h]; c.turn = 0; c.off = 0; c.d = choose(t); }
+    const f = front(t), b = t.k.base, rx = t.fx - Math.cos(t.a) * b, ry = t.fy - Math.sin(t.a) * b; t.fx = f.x; t.fy = f.y; if (t.v > 0) t.a = Math.atan2(f.y - ry, f.x - rx); t.x = f.x - Math.cos(t.a) * b / 2; t.y = f.y - Math.sin(t.a) * b / 2; t.roll = (t.roll + t.v * dt) % 1e3;
+  }
+  window.STREET = { flee, settle, choose, NPC, BUS, reset, clear, drive, ahead, makeCrowd, build, light, walk, seat, ran };
 })();

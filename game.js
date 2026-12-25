@@ -8,6 +8,7 @@
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { }
   if (!save.own.includes('truck')) { save.own.push('truck'); save.type = 'truck'; save.paint = '#f4f5f6'; }   // 예전 기록에도 트럭 지급
   if (!save.white) { save.white = 1; if (save.type === 'truck') save.paint = '#f4f5f6'; }   // 기본색을 흰색으로 한 번만 바꿈
+  if (save.was) { save.pt = save.pt || {}; save.pt[save.type] = save.paint; save.type = save.was; save.paint = save.pt[save.was] || save.paint; delete save.was; }   // 버스 미션 중에 닫았으면 원래 차로
   if (!CARS[save.type]) save.type = 'truck';
   save.pt = Object.assign({}, save.pt);                  // 차종별로 마지막에 고른 색
   save.hp = Object.assign({}, save.hp);                  // 차종별 내구도 0~100, 없으면 100
@@ -151,6 +152,11 @@
   function sound(v) { save.snd = v; $('mSnd').setAttribute('aria-pressed', v); $('mSnd').textContent = v ? '소리 끄기' : '소리 켜기'; if (v) wake(); else if (ac) ac.suspend(); }
   // 브라우저는 첫 터치 뒤에만 소리를 허용한다
   addEventListener('pointerdown', e => { if (!e.target.closest('#mSnd')) wake(); }, true); addEventListener('keydown', wake);
+  const siren = (up, d) => {                           // 경찰 사이렌 한 토막: 음이 끊기지 않고 올라가거나 내려간다
+    if (!on()) return; const t = ac.currentTime, g = ac.createGain(), lp = ac.createBiquadFilter(), a = up ? 620 : 1380, b = up ? 1380 : 620; lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = .8;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.085, t + .05); g.gain.setValueAtTime(.085, t + d - .06); g.gain.linearRampToValueAtTime(0, t + d);
+    for (const [ty, k, v] of [['sawtooth', 1, .55], ['square', 1.004, .35]]) { const o = ac.createOscillator(), q = ac.createGain(); o.type = ty; q.gain.value = v; o.frequency.setValueAtTime(a * k, t); o.frequency.exponentialRampToValueAtTime(b * k, t + d); o.connect(q).connect(g); o.start(t); o.stop(t + d); } g.connect(lp).connect(out.input);
+  };
   const tone = (f, d, v = .12, type = 'square') => { if (!on()) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g).connect(out.input); o.start(); o.stop(ac.currentTime + d); };
   const crash = v => { if (!on()) return; const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); const d = n.buffer.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.exp(-k / d.length * 6); g.gain.value = v; n.connect(g).connect(out.input); n.start(); tone(160, .2, v * .6, 'sawtooth'); };
 
@@ -256,21 +262,29 @@
 
   document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { open(null); store(); });
   const starsHtml = n => '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s>';
-  $('mMis').onclick = () => { $('list').innerHTML = MISSIONS.map((m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`).join(''); open('mis'); const nx = [...$('list').children].find((b, i) => !b.disabled && !save.stars[i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
+  $('mMis').onclick = () => { { const one = (m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`, pick = v => MISSIONS.map((m, i) => (m.bus ? 1 : m.cop ? 2 : 0) === v ? one(m, i) : '').join(''), A = '<h2>자동차 주차</h2>' + pick(0), B = '<h2>굴절버스 노선</h2>' + pick(1), D = '<h2>꼬마 경찰차 도둑 추격</h2>' + pick(2); $('list').innerHTML = save.type === 'arti' ? B + D + A : save.type === 'mini' ? D + B + A : A + B + D; } open('mis'); const nx = [...$('list').querySelectorAll('button')].find(b => !b.disabled && !save.stars[+b.dataset.i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
   // 미션 창과 안내 칸을 작게 또는 크게
   const sizeUI = () => { const s = save.small !== false; $s('small', s); for (const b of document.querySelectorAll('.zoom')) { b.textContent = s ? '크게' : '작게'; b.setAttribute('aria-label', s ? '미션 안내 크게 보기' : '미션 안내 작게 보기'); } };
   for (const b of document.querySelectorAll('.zoom')) b.onclick = () => { save.small = save.small === false; sizeUI(); store(); }; sizeUI();
   $('list').onclick = e => { const b = e.target.closest('button'); if (b) begin(+b.dataset.i); };
   // 들르는 곳이 있는 미션: leg번째 장소가 지금 목표다
-  let leg = 0; const cur = () => { const m = MISSIONS[mission]; return m && m.via && m.via[leg] || m; };
-  const mark1 = () => { const g = cur().goal; goal.visible = true; goal.position.set(g.x, 0, g.y); gp.rotation.y = -g.a; gp.scale.set(g.l, 1, g.w); };
+  let leg = 0; const cur = () => { const m = MISSIONS[mission]; if (m && m.cop) return cop; return m && m.via && m.via[leg] || m; };
+  const mark1 = () => { const g = cur().goal; goal.visible = !MISSIONS[mission].cop; goal.position.set(g.x, 0, g.y); gp.rotation.y = -g.a; gp.scale.set(g.l, 1, g.w); };
   // 손님: 인도에서 손을 흔들다가 차가 서면 걸어와 타고, 도착하면 내려서 걸어간다
   const man = (() => { const p = crowd.P.add('man', { top: '#c8553d', bot: '#2b3446' }); p.on = false; return { p, root: { get visible() { return p.on; }, set visible(v) { p.on = v; } }, x: 0, y: 0, a: 0, mode: '', t: 0 }; })();
   function riderSet(m) { man.mode = m && m.rider ? 'wait' : ''; man.root.visible = !!man.mode; if (man.mode) { [man.x, man.y] = m.rider[0]; man.t = 0; } }
-  const busy = () => man.mode === 'in' || man.mode === 'out';
+  const line = ROUTE.make({ add: crowd.P.add, body: () => body(P, K), tail: () => trailBody(P, K), doors: k => car.doors && car.doors(k), beep: () => tone(1320, .1, .05, 'sine'), hiss: () => { tone(180, .3, .05, 'sawtooth'); tone(620, .12, .06, 'triangle'); },
+    still: v => { for (const p of crowd.still) if (p.stop) p.on = v; for (const t of traffic) if (t.ring) t.skip = !v; } });
+  // 도둑 추격
+  const cop = CHASE.make({ scene, add: crowd.P.add, push, tone, siren, toast, car: makeCar, spec: k => CARS[k], dress: q => car.police && car.police(Math.max(.001, Math.min(1, q))), flash: (v, now) => car.police && car.police.flash(v, now), jolt: () => { shake = .3; tone(120, .2, .3, 'sawtooth'); },
+    lane: me => { for (const t of traffic) { let v = false; if (me) { const dx = me.x - t.x, dy = me.y - t.y, c = Math.cos(t.a), s = Math.sin(t.a), f = dx * c + dy * s; v = f < 6 && f > -48 && Math.abs(-dx * s + dy * c) < 6; } t.side = v; if (t.ring) t.skip = !!me || line.on(); } } });
+  const busy = () => man.mode === 'in' || man.mode === 'out' || line.busy() || cop.busy();
+  const chime = m => { [784, 988, 659].forEach((f, i) => setTimeout(() => tone(f, .3, .08, 'sine'), i * 190)); toast(`${leg ? '다음' : '첫'} 정류장은 ${cur().stop}입니다`, 2600); };
   const door = () => { const b = body(P, K), r = K.W / 2 + .3, f = save.type === 'truck' ? K.L * .27 : 0; return [b.x + Math.cos(b.a) * f - Math.sin(b.a) * r, b.y + Math.sin(b.a) * f + Math.cos(b.a) * r]; };
   const thud = () => { tone(95, .16, .3, 'sine'); tone(210, .06, .12, 'triangle'); };
   function walk(dt) {
+    if (MISSIONS[mission].cop) { const b = body(P, K); if (cop.tick(dt, { ...b, v: P.v }, P, [...OBS.filter(o => Math.hypot(o.x - cop.goal.x, o.y - cop.goal.y) < 34 + Math.max(o.w, o.h) / 2), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W }))], traffic)) return finish(true); return; }
+    if (MISSIONS[mission].bus) { if (line.tick(dt)) { if (leg >= MISSIONS[mission].via.length) return finish(true); leg++; mark1(); chime(); } return; }
     if (!man.mode) return; man.t += dt; let go1 = 0; const m = MISSIONS[mission];
     if (busy()) {
       const [x, y] = man.mode === 'in' ? door() : m.rider[1], d = Math.hypot(x - man.x, y - man.y);
@@ -284,16 +298,18 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   // 한 장소에서 1초 멈췄을 때
   function arrive() {
     const m = MISSIONS[mission], v = m.via && m.via[leg]; hold = 0;
+    if (m.bus) { goal.visible = false; return line.arrive(leg); }
     if (m.rider) { goal.visible = false; if (!v) { [man.x, man.y] = door(); man.root.visible = true; thud(); } man.mode = v ? 'in' : 'out'; return; }
     if (!v) return finish(true); leg++; mark1(); tone(784, .2, .1, 'triangle'); toast(v.ok);
   }
   function begin(i) {
     if (wide) go(-1);                                     // 미션은 주차 도시에서 한다
+    const mb = MISSIONS[i].bus, need = mb ? 'arti' : MISSIONS[i].cop ? 'mini' : ''; if (need ? save.type !== need : save.was) { const w = save.was || save.type; delete save.was; if (need && need !== w) save.was = w; swap(need || w); }
     if (hp() <= 0) { free(); garage(); open('gar'); return toast('차가 멈췄어요. 먼저 수리하세요'); }
-    if (K.tr) { free(); garage(); open('gar'); return toast(K.name + '는 자유주행만 돼요', 3000); }
-    morph0(); mission = i; leg = 0; const m = MISSIONS[i]; Object.assign(P, place(m.start, K)); riderSet(m); clock = hitN = hold = turn = orb = tilt = 0; const tm = m.time === undefined ? myTime : m.time; if (tm !== save.time) setTime(tm); if (sig) signal(sig); setGear(1); snapCam = true;
-    mark1(); open(null);
-    STREET.clear(traffic, m.start[0], m.start[1], 14);
+    if (K.tr && !mb) { free(); garage(); open('gar'); return toast(K.name + (save.type === 'arti' ? '는 버스 미션만 돼요. 다른 차를 고르세요' : '는 자유주행만 돼요'), 3000); }
+    morph0(); mission = i; leg = 0; const m = MISSIONS[i]; Object.assign(P, place(m.start, K)); riderSet(m); line.set(m.bus && m); undress(); cop.set(m.cop && m); clock = hitN = hold = turn = orb = tilt = 0; const tm = m.time === undefined ? myTime : m.time; if (tm !== save.time) setTime(tm); if (sig) signal(sig); setGear(1); snapCam = true;
+    mark1(); open(null); if (m.bus) chime(); if (m.cop) toast('경찰차로 변신!', 2200);
+    STREET.clear(traffic, m.start[0], m.start[1], m.bus ? 20 : m.cop ? 24 : 14);
   }
   // 지역 이동. n이 -1이면 주차 도시, 아니면 강동동의 n번째 출발 위치
   function go(n) {
@@ -335,11 +351,12 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   }
   $('mReg').onclick = () => { if (mission !== null) free(); $('regs').innerHTML = `<button data-n="-1" aria-pressed="${!wide}"><b>주차 도시</b><span>미션을 하는 작은 도시</span></button>` + GANGDONG.marks.map((m, i) => m[3] ? `<button data-n="${i}" aria-pressed="${wide && save.at === i}"><b>${m[0]}</b><span>${m[0] === '에코델타시티' ? '남쪽 새 도시' : '강동동'}</span></button>` : '').join(''); open('reg'); };
   $('regs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; b.lastChild.textContent = '이동 중…'; setTimeout(() => { go(n); open(null); store(); toast(n < 0 ? '주차 도시' : '강동동: ' + region.marks[n][0]); }, 30); };
-  function free() { mission = null; riderSet(); if (save.time !== myTime) setTime(myTime); goal.visible = false; open(null); }
+  const undress = () => { if (car.police) { car.police(0); car.police.flash(false, 0); } };
+  function free() { mission = null; riderSet(); line.set(); cop.set(); undress(); if (car.doors) car.doors(0); if (save.was) { const w = save.was; delete save.was; swap(w); if (K.tr) go(-1); store(); } if (save.time !== myTime) setTime(myTime); goal.visible = false; open(null); }
   function finish(ok) {
     const m = MISSIONS[mission], s = ok ? 3 - (hitN > 0) - (clock > parOf(m)) : 0, first = Math.max(0, s - (save.stars[mission] || 0)), pay = ok ? Math.round(m.pay * (.25 + first / 3) / 5) * 5 : 0;
     if (ok) { save.stars[mission] = Math.max(s, save.stars[mission] || 0); save.coins += pay; store(); [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .25, .1, 'triangle'), i * 120)); }
-    $('eT').textContent = ok ? (mission === MISSIONS.length - 1 ? '모든 미션 완료' : m.done || '주차 성공') : '다시 해볼까요'; $('eS').innerHTML = starsHtml(s);
+    $('eT').textContent = ok ? (m.done || '주차 성공') : '다시 해볼까요'; $('eS').innerHTML = starsHtml(s);
     $('eP').textContent = ok ? `${clock.toFixed(1)}초 (기준 ${parOf(m)}초), 접촉 ${hitN}회, 동전 ${pay}개` : hp() <= 0 ? '내구도가 0%가 되어 차가 멈췄습니다. 수리한 뒤 다시 도전하세요.' : `${MAX_HIT}번 부딪혀 미션이 끝났습니다.`; fixes(); $('eN').hidden = !ok || mission === MISSIONS.length - 1; open('end');
   }
   $('eR').onclick = () => begin(mission); $('eF').onclick = free; $('eN').onclick = () => begin(mission + 1);
@@ -352,7 +369,8 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     $('gCar').innerHTML = [...new Set(['truck', 'arti', 'jet', 'tank', 'van', 'coupe', 'boxy', 'cab', 'mini', ...TYPES])].map(t => `<button data-t="${t}" aria-pressed="${t === save.type}">${CARS[t].name}</button>`).join('');
     sw('gPaint', PAINTS, 'paint', '차체 색'); sw('gRim', RIMS, 'rim', '휠 색'); sw('gGlow', GLOW, 'glow', '하부 조명'); $('gWing').setAttribute('aria-pressed', save.wing); $('gWing').textContent = save.type === 'truck' ? '짐 싣기' : '리어 스포일러'; $('gWing').hidden = !!K.tr; $('gH').value = save.lift;
   }
-  $('gCar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t; save.pt[save.type] = save.paint; save.paint = save.pt[t] || ({ van: '#22262c', coupe: '#1b4f9f', cab: '#8a7446', boxy: '#6e4434', mini: '#e23b2e', jet: '#f4f5f6', tank: '#8fd129', arti: '#f6f7f8' }[t] || save.paint); const o = K; save.type = t; turn = 0; build(); P.gear = 0; P.er = 0; if (o.tr || K.tr || P.h > .3) { const w = save.at; go(wide ? Math.max(0, w) : -1); } store(); garage(); };
+  function swap(t) { save.pt[save.type] = save.paint; save.paint = save.pt[t] || ({ van: '#22262c', coupe: '#1b4f9f', cab: '#8a7446', boxy: '#6e4434', mini: '#e23b2e', jet: '#f4f5f6', tank: '#8fd129', arti: '#f6f7f8' }[t] || save.paint); save.type = t; turn = 0; build(); P.gear = 0; P.er = 0; }
+  $('gCar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t; const o = K; if (mission !== null && (MISSIONS[mission].bus || MISSIONS[mission].cop || CARS[t].tr)) { delete save.was; free(); open('gar'); } swap(t); if (o.tr || K.tr || P.h > .3) { const w = save.at; go(wide ? Math.max(0, w) : -1); } store(); garage(); };
   $('gFix').onclick = $('eFix').onclick = repair;
   $('gWing').onclick = () => { save.wing = !save.wing; build(); garage(); }; $('gH').oninput = e => { save.lift = +e.target.value; car.hull.position.y = save.lift / 100; };
   $('mKey').onclick = () => open('key');
@@ -375,7 +393,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     const z = 1.1; mc.setTransform(1, 0, 0, 1, 0, 0); mc.fillStyle = '#86b562'; mc.fillRect(0, 0, 208, 208); mc.translate(104, 124); mc.rotate(-c.a - Math.PI / 2); mc.scale(z, z); mc.drawImage(base, -c.x * 3 - 320, -c.y * 3 - 320);
     const dot = (x, y, col, r) => { mc.fillStyle = col; mc.strokeStyle = '#1b1b1b'; mc.lineWidth = 1.5; mc.beginPath(); mc.arc((x - c.x) * 3, (y - c.y) * 3, r, 0, 7); mc.fill(); mc.stroke(); };
     if (onFoot()) { const d = Math.hypot(c0.x - c.x, c0.y - c.y), q = Math.min(1, 27 / (d || 1)); dot(c.x + (c0.x - c.x) * q, c.y + (c0.y - c.y) * q, '#1d6fe0', 8); } for (const t of traffic) dot(t.x, t.y, '#fff', 5); if (mission === null) for (const o of coins) if (!o.w && !o.off) dot(o.x, o.y, '#ffc91f', 5);
-    if (mission !== null) { const g = cur().goal, d = Math.hypot(g.x - c.x, g.y - c.y), f = Math.min(1, 27 / d); dot(c.x + (g.x - c.x) * f, c.y + (g.y - c.y) * f, '#ffd12e', 10); }
+    if (mission !== null) { const g = cur().goal, d = Math.hypot(g.x - c.x, g.y - c.y), f = Math.min(1, 27 / d); dot(c.x + (g.x - c.x) * f, c.y + (g.y - c.y) * f, MISSIONS[mission].cop ? '#ff3b2f' : '#ffd12e', 10); }
 
     arrowOn();
   }
@@ -415,10 +433,10 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (sig || haz) sigT += dt;
     if (sig) { if (turn * sig > (K.lock ? 1.6 : .9)) sigArm = true; else if (sigArm && turn * sig < (K.lock ? .5 : .25)) signal(sig); }
     const me = { ...body(P, KB()), v: P.v, up: P.h > 1.8 }, mine = me.up ? [] : [me]; if (K.tr && !robo()) { const t = trailBody(P, K); for (const u of [-.36, 0, .36]) mine.push({ x: t.x + Math.cos(P.ta) * u * K.tr.L, y: t.y + Math.sin(P.ta) * u * K.tr.L }); } if (onFoot()) mine.push({ x: foot.F.x, y: foot.F.y }); cityT += dt;
-    for (const t of traffic) if (wide) { t.v += Math.max(-9 * dt, Math.min(3 * dt, Math.min(t.top * .9, STREET.ahead(t, traffic, mine, crowd.road)) - t.v)); region.drive(t, dt, P.x, P.y); } else STREET.drive(t, dt, cityT, traffic, mine, crowd.road);
+    for (const t of traffic) if (wide) { t.v += Math.max(-9 * dt, Math.min(3 * dt, Math.min(t.top * .9, STREET.ahead(t, traffic, mine, crowd.road)) - t.v)); region.drive(t, dt, P.x, P.y); } else STREET.drive(t, dt, cityT, cop.on ? [...traffic, cop.thief] : traffic, mine, crowd.road);
     shyT -= dt; if (crowd.step(dt, cityT, me, traffic) && shyT <= 0) { shyT = 3; toast('사람이 있어요. 천천히 가세요'); tone(720, .12, .06, 'triangle'); }
     if (K.tr && !robo()) crowd.step(0, cityT, { ...trailBody(P, K), v: P.v, up: false }, traffic);
-    if (!wide && mission === null && !P.air && P.v > 1.5 && shyT <= 0 && !robo() && STREET.ran(x0, y0, P.x, P.y, P.a, cityT)) { shyT = 3; toast('빨간불이에요. 신호를 지켜 주세요'); }
+    if (!wide && (mission === null || MISSIONS[mission].bus) && !P.air && P.v > 1.5 && shyT <= 0 && !robo() && STREET.ran(x0, y0, P.x, P.y, P.a, cityT)) { shyT = 3; toast('빨간불이에요. 신호를 지켜 주세요'); }
     const all = [...(wide ? region.obs(P.x + Math.cos(P.a) * 1.4, P.y + Math.sin(P.a) * 1.4) : OBS), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W, tall: t.k.tall || 1.6 }))];
     if (man.mode === 'wait') all.push({ x: man.x, y: man.y, a: 0, w: .6, h: .6, tall: 1.8 });
     if (robo()) for (const o of wide ? region.slabs(me.x, me.y) : RULES.slabs) if (o.bot > (P.h || 0) + .5 && o.bot < (P.h || 0) + rig.tall * bot.t) all.push({ ...o, tall: 99 });   // 로봇은 키가 커서 낮은 지붕 아래로 못 들어간다
@@ -432,10 +450,11 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     };
     for (let n = 0; n < 2; n++) for (const o of near) { const h = push(body(P, KB()), o); if (h && o.kind === 'edge' && P.air) { P.x += h[0] * h[2]; P.y += h[1] * h[2]; P.v *= .9; P.u *= .9; if (edgeT <= 0) { edgeT = 1.5; toast('여기가 도시 끝이에요'); } } else if (h && bump(h, P.a)) return; }
     if (K.tr && !robo()) { const t0 = trailBody(P, K), L = wide ? [...region.obs(t0.x, t0.y), ...near.slice(-traffic.length)] : near; for (const o of L) { const h = push(trailBody(P, K), o); if (h && bump(h, P.ta)) return; } }
+    if (cop.on) cop.touch(body(P, K), P);
     shot.tick(dt); if (onFoot()) { let jx = joy.x, jy = joy.y; const ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0); if (kw || ky) { const l = Math.hypot(kw, ky) / (keys.ShiftLeft || keys.ShiftRight ? 1 : .6); jx = kw / l; jy = ky / l; } foot.tick(dt, jx, jy, camA + orb); }
     if (mission !== null) {
       walk(dt); if (mission === null || paused) return; if (busy()) return;   // 손님이 타고 내리는 동안은 시간을 재지 않는다
-      clock += dt; const ok = !(P.h > .1) && !P.air && parked(P, K, cur()); gm.color.set(ok ? '#27d56b' : '#ffd12e');
+      clock += dt; if (MISSIONS[mission].cop) { hold = cop.g; return; } const ok = !(P.h > .1) && !P.air && parked(P, K, cur()); gm.color.set(ok ? '#27d56b' : '#ffd12e');
       hold = ok && Math.abs(P.v) < .15 ? hold + dt : 0; if (hold > 1) arrive();
     } else { const b = onFoot() ? foot.F : body(P, K); for (const o of coins) { if (!o.w === wide) continue; if (o.off) { if ((o.off -= dt) <= 0) { o.off = 0; o.m.visible = true; } } else if (Math.hypot(o.x - b.x, o.y - b.y) < 2.4 && !(P.h > 3)) { o.off = 60; o.m.visible = false; save.coins += 10; store(); tone(1200, .15, .08, 'sine'); toast('동전 10개'); } } }
   }
@@ -450,7 +469,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   // 계산은 1초에 90번, 화면은 60번이나 120번이라 그대로 그리면 차가 떨린다. 직전 위치와 현재 위치 사이를 이어 그린다
   const was = {}, mark = () => { was.x = P.x; was.y = P.y; was.a = P.a; was.h = P.h || 0; bot.was = bot.t; bot.pph = bot.ph; was.r = P.ta - P.a; for (const t of traffic) { t.px = t.x; t.py = t.y; t.pa = t.a; } };
   const mix = (x0, y0, a0, o, k) => x0 === undefined || Math.hypot(o.x - x0, o.y - y0) > 1.5 ? o : { x: x0 + (o.x - x0) * k, y: y0 + (o.y - y0) * k, a: a0 + Math.atan2(Math.sin(o.a - a0), Math.cos(o.a - a0)) * k };
-  let swing = 0, tiltF = 0, tiltR = 0;
+  let swing = 0, tiltF = 0, tiltR = 0, cine = 1, cineK = 0;
   function draw(dt, now) {
     const al = Math.min(1, acc * 90); let c = body(mix(was.x, was.y, was.a, P, al), K); const garageOn = !$('gar').hidden;
     const hN = P.h || 0, H = was.h === undefined || Math.abs(hN - was.h) > 2 ? hN : was.h + (hN - was.h) * al, ease = 1 - Math.exp(-6 * dt); smoke(dt, c); car.root.rotation.order = 'YZX';
@@ -459,6 +478,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (car.trailer) { const w = x => Math.atan2(Math.sin(x), Math.cos(x)), n = w(P.ta - P.a), o = was.r === undefined ? n : w(was.r); const r = car.trailer.rotation.y = -(o + w(n - o) * al); if (car.trailer.userData.bend) car.trailer.userData.bend(r); }
     if (jetD) { const f = .8 + Math.random() * .3; jetD.visible = !!P.air; jetB.visible = !!P.air && !!gasOn() && gear > 0; jetD.scale.set(1, (P.up > 0 ? 1.25 : P.up < 0 ? .5 : .85) * f, 1); jetD.position.y = .1 * (1 - jetD.scale.y); jetB.scale.set(1, f, f); }
     ring.visible = P.air && H - (P.fl || 0) > .8; if (ring.visible) { ring.position.set(c.x, (P.fl || 0) + .15, c.y); ring.scale.setScalar(1 + Math.min(3, H * .02)); } rollW -= P.v * dt;
+    cop.draw(al, now, TIMES[save.time].night);
     car.wheels.forEach((w, i) => { w.rotation.y = i < 2 ? -P.steer : 0; w.children[0].rotation.z = rollW / w.userData.r; });
     const bt = bot.was + (bot.t - bot.was) * al, es = bt * bt * (3 - 2 * bt); if (rig && (bt > 0 || rig.grp.visible)) { car.root.position.y = H + bot.z; rig.set(bt, { ph: bot.pph + (bot.ph - bot.pph) * al, A: bot.A, step: bot.step, time: now / 1000, lean: bot.lean, yaw: bot.yaw, roll: bot.roll, run: bot.run, w: c, hit: bot.hit, arm: bot.arm, aim: bot.aim, air: Math.min(1, bot.z * 2) }); } dusty(dt); shot.draw();
     const br = brakeOn() || inp.hand; car.hull.rotation.z += ((br && Math.abs(P.v) > 1 ? -.02 : gasOn() ? .012 : 0) * K.sway - car.hull.rotation.z) * .1; car.hull.rotation.x += (-P.steer * P.v * .006 * K.sway - car.hull.rotation.x) * .1;
@@ -481,6 +501,11 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (fk) { const a = camA + orb; if (camN === 0) { a3.set(c.x - Math.cos(a) * (p ? 5.2 : 4.6), (p ? 2.7 : 2.2) + tilt * 5, c.y - Math.sin(a) * (p ? 5.2 : 4.6)); e2.lerp(a3, fk); a3.set(c.x + Math.cos(a), p ? .75 : 1.1, c.y + Math.sin(a)); a2.lerp(a3, fk); } else if (camN === 1) e2.y -= 6 * fk; else { a3.set(c.x + Math.cos(c.a) * .16, 1.62, c.y + Math.sin(c.a) * .16); e2.lerp(a3, fk); a3.set(c.x + Math.cos(a) * 10, .9, c.y + Math.sin(a) * 10); a2.lerp(a3, fk); } }
     // 긴 차 옆에 서 있을 때는 카메라가 차 속으로 들어가지 않게 사람이 있는 쪽으로 비켜난다
     if (fk && K.tr && camN === 0 && !garageOn) for (const b of [trailBody(P, K), body(P, K)]) { const ca = Math.cos(b.a), sa = Math.sin(b.a), u = (e2.x - b.x) * ca + (e2.z - b.y) * sa, v = (e2.z - b.y) * ca - (e2.x - b.x) * sa, q = (fp.y - b.y) * ca - (fp.x - b.x) * sa < 0 ? -1 : 1, m = (b.h / 2 + 1) * Math.min(1, fk * 2.5); if (Math.abs(u) < b.w / 2 + 1 && v * q < m) { const k = m - v * q; e2.x -= sa * k * q; e2.z += ca * k * q; if (foot.F.ph === 'walk') { e2.y += k * .45; a3.set(c.x, a2.y + .25, c.y); a2.lerp(a3, Math.min(1, k)); } } }
+    if (!garageOn && !css.matches) {                     // 승객이 타고 내릴 때와 경찰차로 변신할 때는 앞쪽 옆에서 비춘다
+      const v = line.busy() ? 1 : cop.ph === 'change' ? 2 : cop.ph === 'arrest' || cop.ph === 'end' && mission !== null ? 3 : 0; if (v) cine = v; if (!v && cine === 3) cineK = 0; cineK += ((v && !(v === 2 && cop.t > 2.6) ? 1 : 0) - cineK) * (1 - Math.exp(-3 * dt)); const k = cineK < .002 ? 0 : cineK * cineK * (3 - 2 * cineK);
+      if (k && cine === 3) { const g = cop.goal, x = Math.cos(g.a), y = Math.sin(g.a), q = (b, u, v, z) => b.set(g.x + x * u - y * v, z, g.y + y * u + x * v); q(a3, p ? -7.4 : -6, p ? -4.6 : -4, p ? 3 : 2.3); e2.lerp(a3, k); q(a3, 0, -1.1, p ? .2 : .7); a2.lerp(a3, k); }
+      else if (k) { const [u, w, h, au, aw, ah] = cine === 1 ? (p ? [12.5, 7.2, 4.6, 1, 1.6, .2] : [11, 6.6, 3.4, 1.4, 1.4, .8]) : p ? [5.6, 3.4, 2.3, 0, 0, .1] : [4.6, 2.9, 1.7, 0, 0, .5], q = (b, x, y, z) => b.set(c.x + f[0] * x - f[1] * y, z, c.y + f[1] * x + f[0] * y); q(a3, u, w, h); e2.lerp(a3, k); q(a3, au, aw, ah); a2.lerp(a3, k); }
+    }
     { const w = robo() && !css.matches && (bot.dir || bot.show > 0) ? 1 : 0; swing += ((w ? 2.45 : 0) - swing) * (1 - Math.exp(-(w ? 2.6 : 3.2) * dt)); }   // 변신하는 동안 카메라가 앞으로 돌아가 보여준다
     if (es > 0 && !garageOn) { const s = rig.S, lo = !p && innerHeight < 521, x = Math.min(1, bt * 2.6), es = x * x * (3 - 2 * x), a = camN ? c.a + orb : camA + orb + swing; if (camN === 0) { a3.set(c.x - Math.cos(a) * (p ? 12.5 : lo ? 12.5 : 10.5) * s, (p ? 6 : 4.9) * s + tilt * 7, c.y - Math.sin(a) * (p ? 12.5 : lo ? 12.5 : 10.5) * s); e2.lerp(a3, es); a3.set(c.x + Math.cos(a) * 2, (p ? 2 : lo ? 3.9 : 2.7) * s, c.y + Math.sin(a) * 2); a2.lerp(a3, es); } else if (camN === 1) e2.y += 5 * s * es; else { a3.set(c.x + f[0] * .55 * s, 4.85 * s, c.y + f[1] * .55 * s); e2.lerp(a3, es); a3.set(e2.x + Math.cos(a) * 10, e2.y - (p ? 2.6 : 2), e2.z + Math.sin(a) * 10); a2.lerp(a3, es); } }
     // 카메라는 차를 기준으로 한 위치만 부드럽게 바꾼다. 달릴 때 차와 카메라 간격이 흔들리지 않는다
@@ -494,7 +519,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (frame++ % 4 === 0) {
       map(); sensor(now); $('gas').classList.toggle('on', !!gasOn()); $('brake').classList.toggle('on', !!brakeOn()); $('sp').textContent = Math.round((P.air ? Math.hypot(P.v, P.u) : Math.abs(P.v)) * 3.6); $('rp').textContent = robo() ? '로봇' : P.air ? `높이 ${Math.round(P.h)}m` : (Math.round(rpmOf(P.v, gasOn()) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng || robo(); $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
       const m = MISSIONS[mission]; $('hold').hidden = !m; $('hold').firstChild.style.width = Math.min(100, hold * 100) + '%';
-      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : wide ? where() : '동전을 모으거나 미션을 고르세요';
+      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (m.cop ? cop.ph === 'change' ? '경찰차로 변신하고 있어요' : cop.ph !== 'run' ? '도둑을 붙잡고 있어요' : `${cop.d < m.reach ? '좋아요, 계속 붙으세요' : `도둑까지 ${Math.round(cop.d)}m`}. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : line.busy() ? `승객이 타고 내려요. 버스에 ${line.count()}명` : m.bus && !parked(P, K, cur()) ? `${cur().stop}로, 승객 ${line.count()}명. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : wide ? where() : '동전을 모으거나 미션을 고르세요';
     }
     if (on()) {
       const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn();
@@ -528,11 +553,11 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   if (hot && hot.snapshot) hot.snapshot(() => ({ p: [P.x, P.y, P.a], mission, leg, clock, hitN, camN, at: wide ? save.at : -1 }));
   function start(d) {
     size(); sound(save.snd !== false); setTime(save.time % 3); build(); setGear(1); if (save.at >= 0 && GANGDONG.marks[save.at]) go(save.at); else if (K.tr) go(-1); store(); snapCam = true;
-    if (d && d.p) { if (d.at !== undefined) go(d.at); if (MISSIONS[d.mission]) begin(d.mission); if (MISSIONS[d.mission] && MISSIONS[d.mission].via && d.leg && !MISSIONS[d.mission].rider) { leg = d.leg; mark1(); } clock = d.clock || 0; hitN = d.hitN || 0; camN = d.camN || 0; [P.x, P.y, P.a] = d.p; P.ta = P.a; P.tx = undefined; }
+    if (d && d.p) { if (d.at !== undefined) go(d.at); if (MISSIONS[d.mission]) begin(d.mission); if (MISSIONS[d.mission] && MISSIONS[d.mission].via && d.leg && !MISSIONS[d.mission].rider && !MISSIONS[d.mission].bus && !MISSIONS[d.mission].cop) { leg = d.leg; mark1(); } clock = d.clock || 0; hitN = d.hitN || 0; camN = d.camN || 0; [P.x, P.y, P.a] = d.p; P.ta = P.a; P.tx = undefined; }
     requestAnimationFrame(t => { last = t; loop(t); });
   }
   // 안드로이드 뒤로 가기: 열린 창을 닫거나 미션을 나간다. 할 일이 없으면 false
   const back = () => { if (SH.every(i => $(i).hidden) && mission === null) return false; if (!$('mis').hidden) open(null); else if (!$('reg').hidden) open(null); else if (!$('gar').hidden) { open(null); store(); } else free(); return true; };
-  window.GAME = { camA: () => camA, shot, foot, joy, act, morph, bot, rig: () => rig, tick, back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, man, crowd, ren, scene, cam, time: v => v === undefined ? cityT : cityT = v, state: () => ({ mission, leg, clock, hitN, hp: hp(), hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
+  window.GAME = { cop, line, camA: () => camA, shot, foot, joy, act, morph, bot, rig: () => rig, tick, back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, man, crowd, ren, scene, cam, time: v => v === undefined ? cityT : cityT = v, state: () => ({ mission, leg, clock, hitN, hp: hp(), hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }

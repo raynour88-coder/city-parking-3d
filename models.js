@@ -385,7 +385,10 @@
       bl[i].push([K.band(1, z * .46, z * .61, .345, .385, .045, 6), '#fff'], [K.band(-1, z * .53, z * .69, .525, .605, .012, 6), '#fff']);
     });
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .15, x, wr, z * (HW - .08), 24), '#17191c'], [disc(wr * .66, .16, x, wr, z * (HW - .08), 24), '#b9bec3']);
-    geo.mini = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW, b, tail: [-1.5, 1.25], tin: true, plate: [[1.703, .36, .335, .17, -.19], [-1.672, .36, .335, .17]], old: true };
+    // 경찰차 옷: 옆면 띠를 앞에서 뒤로 여러 장으로 나눠 한 장씩 뒤집으며 입힌다
+    const suit = []; for (let i = 0; i < 12; i++) { const x1 = 1.56 - i * .26, x0 = x1 - .25, L = []; for (const z of [1, -1]) { L.push([K.quad([x0, .665], [x1, .665], [x1, .8], [x0, .8], z, .012, 3, 3), '#1c4fb4'], [K.quad([x0, .63], [x1, .63], [x1, .658], [x0, .658], z, .013, 3, 1), '#ffd12e']); } suit.push({ x: x1, g: merge(L) }); }
+    const dome = [[[box(.24, .05, 1.0, 0, .025, 0), '#22262b'], [box(.18, .09, .16, 0, .09, 0), '#e9edf0']], [[box(.2, .12, .38, 0, .11, .29), '#fff']], [[box(.2, .12, .38, 0, .11, -.29), '#fff']]].map(merge);
+    geo.mini = { suit, dome, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW, b, tail: [-1.5, 1.25], tin: true, plate: [[1.703, .36, .335, .17, -.19], [-1.672, .36, .335, .17]], old: true };
   }
   // 2인승 로보캡: 실제 사진에서 잰 옆모습. 폭 1,753, 높이 1,407mm는 공개 수치, 전장과 축간거리는 사진으로 추정
   {
@@ -549,7 +552,7 @@
       const o = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide })); o.castShadow = true; o.frustumCulled = false;
       return { o, set(r) { if (Math.abs(r - last) < .002) return; last = r; const E = .84, hx = Math.cos(r) * E, hz = Math.sin(r) * E; for (let i = 0; i < RN; i++) { const t = i / (RN - 1), s = (1 - t) * (1 - t), x = hx * s - E * t * t, z = hz * s, a = -r * (1 - t), k = i % 2 ? 1 : .925, ca = Math.cos(a), sa = Math.sin(a); for (let j = 0; j < m; j++) { const y = (loop[j][0] - 1.83) * (i % 2 ? 1 : .96) + 1.83, q = loop[j][1] * k; v.set([x + q * sa, y, z + q * ca], (i * m + j) * 3); } } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); } };
     };
-    geo.arti = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge([[box(.02, .05, .2, -3.79, 3.0, 0), '#fff']]), still: merge([...p, ...d]), wr, hw: 1.13, b, tail: [0, 0], big: true, plate: [[5.262, .46, .52, .11]],
+    geo.arti = { doors: [[4.12, 1.24], [-.15, 1.36], [-2.7, 1.36, 1]], paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge([[box(.02, .05, .2, -3.79, 3.0, 0), '#fff']]), still: merge([...p, ...d]), wr, hw: 1.13, b, tail: [0, 0], big: true, plate: [[5.262, .46, .52, .11]],
       trailer: { x: -b - K.tr.h, paint: merge(tp), detail: merge(td), tail: merge(rear), blink: tb.map(merge), axles: [-K.tr.D], wz: 1.05, plate: [-8.275, .47, .52, .11], make, bellows } };
   }
   // 거리의 차: 시내버스와 배달 오토바이
@@ -672,13 +675,27 @@
       for (const x of t.axles) for (const z of [1, -1]) { const h = new T.Group(); h.userData.r = .48; h.position.set(x, .48, z * (t.wz || .93)); h.add(bigWheel(.48, rim, z, true)); trailer.add(h); wheels.push(h); }
       if (o.plate) { const [x, y, w, h] = t.plate; trailer.add(new T.Mesh(new T.PlaneGeometry(w, h).rotateY(-Math.PI / 2).translate(x, y, 0), plateMat(o.plate, false))); }
     }
+    // 버스 문: 열리면 두 짝이 바깥으로 접히고 밝은 안쪽이 보인다
+    let doors; if (g.doors) {
+      const S = new T.Group(), R = new T.Group(), lv = [], wall = new T.MeshStandardMaterial({ color: '#59646d', emissive: '#fff1d6', emissiveIntensity: .28, roughness: .9 }), step = new T.MeshStandardMaterial({ color: '#2a2f34', roughness: .9 }), pane = new T.MeshStandardMaterial({ color: '#24313b', roughness: .25, metalness: .2 }), bar = new T.MeshStandardMaterial({ color: '#e8b820', roughness: .5 }); hull.add(S); trailer.add(R);
+      for (const [x, w, back] of g.doors) { const G = back ? R : S; G.add(new T.Mesh(box(w - .06, 1.96, .02, x, 1.5, 1.283), wall), new T.Mesh(box(w - .06, .34, .03, x, .64, 1.285), step), new T.Mesh(box(.04, 1.7, .04, x, 1.6, 1.3), bar)); for (const s of [-1, 1]) { const l = new T.Group(), q = w / 2 - .03; l.position.set(x + s * w / 2, 0, 1.3); l.add(new T.Mesh(box(q, 1.94, .035, -s * q / 2, 1.5, 0), pane), new T.Mesh(box(.03, .7, .06, -s * (q - .08), 1.35, .02), bar)); l.userData.s = s; G.add(l); lv.push(l); } }
+      S.visible = R.visible = false; doors = k => { S.visible = R.visible = k > .01; for (const l of lv) l.rotation.y = l.userData.s * k * 1.5; };
+    }
+    let police; if (g.suit) {                             // police(q): q가 0이면 보통 차, 1이면 경찰차
+      let G = null, L = [], B, red, blue, txt, col0; const e = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+      const build = () => { G = new T.Group(); hull.add(G); L = g.suit.map(s => { const m = new T.Mesh(s.g, partMat); G.add(m); return { m, x: s.x }; }); B = new T.Group(); B.position.set(-.35, 1.385, 0); red = new T.MeshStandardMaterial({ color: '#d8201c', emissive: '#ff1a10', emissiveIntensity: 0, roughness: .3 }); blue = new T.MeshStandardMaterial({ color: '#1b52d8', emissive: '#1560ff', emissiveIntensity: 0, roughness: .3 }); [partMat, red, blue].forEach((m, i) => B.add(new T.Mesh(g.dome[i], m))); G.add(B);
+        const c = document.createElement('canvas'); c.width = 256; c.height = 112; const x = c.getContext('2d'); x.font = '900 104px "Noto Sans KR","Noto Sans CJK KR",Roboto,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#143a86'; x.fillText('경찰', 128, 60); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; txt = new T.MeshStandardMaterial({ map: t, transparent: true, opacity: 0, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 });
+        for (const z of [1, -1]) { const m = new T.Mesh(new T.PlaneGeometry(.42, .18), txt); m.position.set(.3, .565, z * (g.hw + .012)); if (z < 0) m.rotation.y = Math.PI; G.add(m); } const h = new T.Mesh(new T.PlaneGeometry(.6, .26).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), txt); h.position.set(1.22, .872, 0); h.rotation.z = -.13; G.add(h); col0 = paint.color.clone(); };
+      const W = new T.Color('#f7f8fa'); police = q => { if (!G) { if (!q) return; build(); } G.visible = q > 0; paint.color.copy(col0).lerp(W, e(q * 1.8)); L.forEach((l, i) => { const k = e((q * 1.75 - .25 - i * .055) / .28); l.m.visible = k > .01; l.m.scale.set(1, 1, 1); l.m.position.y = (1 - k) * .3; l.m.scale.y = Math.max(.01, k); }); const b = e((q - .55) / .3); B.visible = b > .01; B.scale.set(1, b, .2 + .8 * b); B.rotation.x = (1 - b) * Math.PI; txt.opacity = e((q - .7) / .25); };
+      police.flash = (on, now) => { if (!G) return; const k = Math.floor(now / 90) % 8; red.emissiveIntensity = on && (k === 0 || k === 2) ? 5 : on ? .5 : 0; blue.emissiveIntensity = on && (k === 4 || k === 6) ? 5 : on ? .5 : 0; };
+    }
     if (o.plate) for (const [x, y, w, h, z = 0] of g.plate) { const m = new T.Mesh(new T.PlaneGeometry(w, h).rotateY(x > 0 ? Math.PI / 2 : -Math.PI / 2).translate(x, y, z), plateMat(o.plate, g.old ? 2 : !!CARS[t].ev && !CARS[t].hy)); hull.add(m); }
     if (o.wing && t === 'truck') { const m = new T.Mesh(cargo(), partMat); m.castShadow = true; hull.add(m); }
     else if (o.wing && !g.trailer) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
     if (o.taxi) { const y = geo[t].roofY || (geo[t].paint.computeBoundingBox(), geo[t].roofY = geo[t].paint.boundingBox.max.y), m = new T.Mesh(merge([[box(.22, .13, .62, -.1, y + .06, 0), '#f6f1df'], [box(.225, .05, .4, -.1, y + .065, 0), '#d8701a']]), new T.MeshStandardMaterial({ vertexColors: true, emissive: '#c79a4a', emissiveIntensity: .35 })); hull.add(m); }
     hull.position.y = (o.lift || 0) / 100;
-    return { root, hull, wheels, trailer, blink, head, tail, wr: g.wr };
+    return { root, hull, wheels, trailer, doors, police, blink, head, tail, wr: g.wr };
   }
   const plates = {}; function plateMat(text, ev) {       // 번호판. 전기차는 하늘색, 나머지는 흰색
     const k = text + ev; if (plates[k]) return plates[k];

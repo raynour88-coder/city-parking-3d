@@ -118,6 +118,10 @@
   const OBS = [...solids, ...cars.map(c => Object.assign(c, { tall: c.type === 'truck' ? 1.95 : c.type === 'suv' ? 1.7 : 1.42 })), ...trees.map(t => ({ x: t.x, y: t.y, w: .6, h: .6, a: 0, kind: 'tree', tall: 5 * t.s })), ...props];
 
   // start: [x, z, 방향], face: 차 앞이 봐야 하는 방향(없으면 양쪽 허용), par: 별 기준 시간, time: 시간대(1 노을, 2 밤)
+  // 정류장: [이름, 앞칸 가운데가 설 자리]. 바깥 순환로를 시계 반대 방향으로 돈다
+  const STOPS = [['시티타워', -50.6, -95.2, WEST], ['서쪽마을', -95.2, -39.4, S], ['남문시장', -39.4, 95.2, EAST], ['동쪽공원', 95.2, -50.6, N]];
+  const line = (name, start, stops, trips, par, pay, time) => { const v = stops.map((s, i) => ({ goal: { x: STOPS[s][1], y: STOPS[s][2], a: STOPS[s][3], l: 14, w: 3.7 }, face: STOPS[s][3], stop: STOPS[s][0], tip: i ? '노란 점을 따라 다음 정류장으로 가세요' : '길 오른쪽 정류장의 노란 칸에 세우세요' })), e = v.pop(); return { name, bus: 1, free: 1, start, stops, trips, via: v, ...e, par, pay, time, done: '운행을 마쳤어요' }; };
+  const chase = (name, start, at, thief, color, top, reach, need, par, pay, time) => ({ name, cop: 1, free: 1, start, at, thief, color, top, reach, need, par, pay, time, tip: '빨간 화살표가 뜬 도둑 차를 따라붙으세요', goal: { x: start[0], y: start[1], a: 0, l: 1, w: 1 }, done: '도둑을 잡았어요' });
   const MISSIONS = [
     { name: '첫 주차', tip: '오른쪽 빈칸으로 들어가세요', start: [15, -27.5, EAST], goal: bay('F', 4), par: 25, pay: 60 },
     { name: '직각주차', tip: '왼쪽 두 차 사이로 크게 돌아 들어가세요', start: [15, -66.5, EAST], goal: bay('A', 8), par: 40, pay: 90 },
@@ -160,6 +164,14 @@
     { name: '트럭 사이 평행주차', tip: '앞뒤가 모두 트럭입니다. 천천히 나눠 넣으세요', start: [-14, 87.6, WEST], goal: south, face: WEST, par: 110, pay: 420 },
     { name: '밤의 트럭 사이 후진', tip: '도시를 지나 주차장 D줄 트럭 사이에 뒤로 넣으세요', start: [-92.4, -60, S], goal: B_('D', 12), face: N, par: 170, pay: 520, time: 2 },
     { name: '마스터 시험', tip: '마지막입니다. 골목 차고에 뒤로 넣으세요', start: [-2.4, -60, S], via: [{ goal: street(3), face: EAST, tip: '1단계. 길가에 평행주차하세요', ok: '1단계 통과' }, { goal: B_('D', 6), face: N, tip: '2단계. 주차장 D줄에 뒤로 넣으세요', ok: '2단계 통과' }], goal: garage, face: N, par: 320, pay: 1000, time: 2 },
+    // bus: 굴절버스로 도는 노선. stops: 정류장 번호(차례로), trips: 승객마다 [타는 차례, 내리는 차례]
+    line('버스 첫 운행', [40, -92.4, WEST], [0, 1], [[0, 1], [0, 1], [0, 1]], 55, 350),
+    line('시티 순환 한 바퀴', [62, -92.4, WEST], [0, 1, 2, 3], [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3], [2, 3]], 110, 600),
+    line('밤 막차', [-76, 92.4, EAST], [2, 3, 0, 1], [[0, 1], [0, 2], [0, 3], [0, 3], [1, 2], [1, 3], [1, 3], [2, 3], [2, 3]], 105, 700, 2),
+    // cop: 꼬마 경차가 경찰차로 변신해 도둑을 쫓는다. at: 도둑의 출발 차로, top: 도둑 최고 속도(m/s), reach: 따라붙은 거리, need: 붙어 있어야 하는 시간
+    chase('시내 추격', [-66, 2.4, EAST], { i: 1, j: 1, h: 0, s: 36 }, 'hatch', '#5b2c83', 10.5, 14, 4, 60, 400),
+    chase('노을 속 추격', [2.4, -16, N], { i: 1, j: 0, h: 3, s: 28 }, 'sedan', '#23262b', 12.5, 13, 5, 70, 550, 1),
+    chase('한밤의 대추격', [-66, 92.4, EAST], { i: 1, j: 2, h: 0, s: 36 }, 'sport', '#c9302c', 14.5, 12, 6, 80, 700, 2),
   ];
 
   const corners = r => {
