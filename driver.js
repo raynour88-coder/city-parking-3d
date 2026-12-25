@@ -2,7 +2,7 @@
 (function () {
   const T = THREE;
   // [문 뒤쪽 x, 문 앞쪽(경첩) x, 문 아래 높이]. 차 가운데가 0, 앞이 +
-  const DOOR = { truck: [.72, 1.72, .5], hatch: [-.12, .84, .36], sedan: [0, 1, .36], suv: [0, 1, .42], sport: [-.35, .8, .34], coupe: [-.02, 1, .42], van: [.32, 1.32, .4], mini: [.08, .92, .34], boxy: [0, 1.02, .46], cab: [-.38, .98, .36], jet: [-.12, .95, .34], tank: [1.72, 2.62, 1] };
+  const DOOR = { truck: [.72, 1.72, .5], hatch: [-.12, .84, .36], sedan: [0, 1, .36], suv: [0, 1, .42], sport: [-.35, .8, .34], coupe: [-.02, 1, .42], van: [.32, 1.32, .4], mini: [.08, .92, .34], boxy: [0, 1.02, .46], cab: [-.38, .98, .36], jet: [-.12, .95, .34], tank: [1.72, 2.62, 1], arti: [3.4, 4.4, .46] };
   // 삼각형들을 x·y 범위로 잘라 왼쪽 면만 남긴다
   function cut(mesh, D, hw) {
     const g = mesh.geometry, A = g.attributes, ix = g.index, n = ix ? ix.count : A.position.count, names = ['position', 'normal', 'color', 'uv'].filter(k => A[k]), out = {}; for (const k of names) out[k] = [];
@@ -50,7 +50,7 @@
     }
     const turnTo = (a, dt, k = 9) => { F.a += Math.atan2(Math.sin(a - F.a), Math.cos(a - F.a)) * Math.min(1, k * dt); };
     function tick(dt, jx, jy, cam) {
-      if (!F.on) return; prev = { x: F.x, y: F.y, a: F.a }; F.t += dt; const b = X.body(), left = b.a - Math.PI / 2, high = X.car().tr ? 1 : 0; let v = 0, open = 0; F.k = Math.min(1, F.k + dt * 1.6);
+      if (!F.on) return; prev = { x: F.x, y: F.y, a: F.a }; F.t += dt; const b = X.body(), left = b.a - Math.PI / 2, high = X.car().tr ? X.car().tr.step || 1 : 0; let v = 0, open = 0; F.k = Math.min(1, F.k + dt * 1.6);
       if (F.ph === 'out') {                               // 문이 열리고, 몸을 돌려 내린 뒤 문을 닫는다
         const m = e((F.t - .5) / .95); open = e(F.t / .5) * (1 - e((F.t - 1.6) / .45)); p.on = F.t > .3; p.sit = 1 - e((F.t - .55) / .6); p.h = high * (1 - m); [F.x, F.y] = loc(seat() + .5 * e((F.t - 1.5) / .4), -hw() * .5 + (OUT() + hw() * .5) * m); F.a = left; v = m > 0 && m < 1 ? .9 : 0; if (F.t > 2.1) { X.click(); set('walk'); }
       } else if (F.ph === 'in') {

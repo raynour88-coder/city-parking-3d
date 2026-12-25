@@ -26,6 +26,8 @@
     jet: { name: '하늘 로드스터', L: 4.6, W: 1.98, base: 2.825, acc: 17.5, max: 94.4, cd: .00018, brk: 14, grip: 13, sway: .3, fly: 1, ev: { pw: 560, regen: 2, rpm: 200 } },
     // 탱크로리: 사진 속 장난감을 실제 크기로. tr: 뒤 탱크 [길이, 폭, 연결 핀에서 바퀴까지, 연결 핀에서 가운데까지]
     tank: { name: '연두 탱크로리', L: 5.8, W: 2.4, base: 3.25, acc: 1.5, max: 25, pw: 12, cd: .0004, brk: 6, grip: 4.6, sway: .5, lock: 12, g: [2.6, 3.9, 5.7, 8.2, 11.6, 16, 21, 28], red: 2100, idle: 600, sh: .45, cyl: 6, tr: { L: 9.8, W: 2.4, D: 5.92, c: -3.6 } },
+    // 전기 굴절버스 18m. tr.h: 가운데 축에서 연결 핀까지, tr.m: 가장 크게 꺾이는 각, eye: 운전석 눈 [높이, 앞으로], cam: 뒤에서 보는 거리와 높이 [세로 화면, 가로 화면]
+    arti: { name: '전기 굴절버스', L: 10.4, W: 2.5, base: 5.3, acc: 1.45, max: 23.6, cd: .0004, brk: 5.6, grip: 4.4, sway: .45, lock: 12, ev: { pw: 13, regen: 1.1, rpm: 95 }, tr: { L: 7.4, W: 2.5, D: 4.75, c: -4.5, h: 1.95, m: 1.05, step: .32 }, eye: [2.15, 5.4], cam: [[26, 11.5], [22, 9.5]] },
   };
   const TYPES = Object.keys(CARS);
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -207,13 +209,14 @@
     const c = Math.cos(p.a), s = Math.sin(p.a);
     p.x += (c * p.v - s * p.u) * dt; p.y += (s * p.v + c * p.u) * dt;
   }
+  const pin = (p, k) => { const h = k.tr.h || 0; return [p.x - Math.cos(p.a) * h, p.y - Math.sin(p.a) * h]; };   // 연결 핀 자리
   // 연결된 탱크: 뒷바퀴는 옆으로 미끄러지지 않고 연결 핀만 따라온다. 후진하면 반대로 꺾인다
   function trail(p, k) {
-    const D = k.tr.D; if (p.tx === undefined) { p.tx = p.x - Math.cos(p.ta) * D; p.ty = p.y - Math.sin(p.ta) * D; }
-    p.ta = Math.atan2(p.y - p.ty, p.x - p.tx); const d = Math.atan2(Math.sin(p.ta - p.a), Math.cos(p.ta - p.a)), M = 1.3; if (Math.abs(d) > M) { p.ta = p.a + Math.sign(d) * M; p.v *= .97; }
-    p.tx = p.x - Math.cos(p.ta) * D; p.ty = p.y - Math.sin(p.ta) * D;
+    const D = k.tr.D, [x, y] = pin(p, k); if (p.tx === undefined) { p.tx = x - Math.cos(p.ta) * D; p.ty = y - Math.sin(p.ta) * D; }
+    p.ta = Math.atan2(y - p.ty, x - p.tx); const d = Math.atan2(Math.sin(p.ta - p.a), Math.cos(p.ta - p.a)), M = k.tr.m || 1.3; if (Math.abs(d) > M) { p.ta = p.a + Math.sign(d) * M; p.v *= .97; }
+    p.tx = x - Math.cos(p.ta) * D; p.ty = y - Math.sin(p.ta) * D;
   }
-  const trailBody = (p, k) => ({ x: p.x + Math.cos(p.ta) * k.tr.c, y: p.y + Math.sin(p.ta) * k.tr.c, a: p.ta, w: k.tr.L, h: k.tr.W });
+  const trailBody = (p, k) => { const [x, y] = pin(p, k); return { x: x + Math.cos(p.ta) * k.tr.c, y: y + Math.sin(p.ta) * k.tr.c, a: p.ta, w: k.tr.L, h: k.tr.W }; };
   // 비행: i.up 1 오르기, -1 내리기, 0 그 높이에 머물기. 핸들은 제자리에서도 방향을 돌린다
   function fly(p, k, i, dt) {
     const to = i.up > 0 ? 7 : i.up < 0 ? -5 : 0; p.vh += Math.max(-10 * dt, Math.min(9 * dt, to - p.vh)); if (p.h > 150 && p.vh > 0) p.vh = 0;
