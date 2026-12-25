@@ -213,11 +213,16 @@
       gears(p, k, i.gas, i.gear, dt);
       if (i.gas && i.gear) { p.pedal = Math.min(1, (p.pedal || 0) + dt * 5); p.v += i.gear * Math.min(k.acc, k.pw / Math.max(1, Math.abs(p.v))) * p.pedal * (p.sh > 0 ? .15 : 1) * Math.min(1, Math.max(0, (top - along) / 1.2)) * dt; } else p.pedal = 0;
     }
+    if (i.boost && p.v > -1) p.v += (k.acc * .4 + 6) * Math.min(1, Math.max(0, (k.max * 1.3 - p.v) / 3)) * dt; else if (p.v > k.max) p.v -= (p.v - k.max) * .6 * dt;   // 부스터는 최고 속도를 30% 넘긴다
     p.v -= p.v * Math.abs(p.v) * k.cd * dt;              // 공기저항
-    const stop = (i.brake * k.brk + i.hand * 5 + (i.gas ? .1 : k.ev && i.gear ? .25 : .7)) * dt;
+    const stop = (i.brake * k.brk + i.hand * .8 + (i.gas ? .1 : k.ev && i.gear ? .25 : .7)) * dt;
     p.v = Math.abs(p.v) <= stop ? 0 : p.v - Math.sign(p.v) * stop;
-    const w = p.v / k.base * Math.tan(p.steer) * (i.hand && Math.abs(p.v) > 6 ? 1.6 : 1);
-    p.a += w * dt; p.u -= p.v * w * dt; p.u *= Math.exp(-(i.hand ? 1.6 : 14) * dt);
+    // 드리프트: 뒷바퀴가 옆으로 흐르고 차 머리가 더 빨리 돈다. 놓으면 잠깐에 걸쳐 다시 잡힌다
+    const sl = Math.abs(p.u) / Math.max(1, Math.abs(p.v)), deep = i.hand && p.u * p.steer < 0 ? Math.max(.15, 1 - Math.max(0, sl - .55) * 2.2) : 1;
+    p.grab = i.hand ? 1.7 : Math.min(14, (p.grab || 14) + 26 * dt);
+    const w = p.v / k.base * Math.tan(p.steer) * (i.hand ? 1.9 * deep : 1), slide = p.grab < 14;
+    p.a += w * dt; if (slide) p.v += p.u * w * dt; p.u -= p.v * w * dt; const u0 = p.u; p.u *= Math.exp(-p.grab * dt);
+    if (slide) p.v += (Math.hypot(p.v, u0) - Math.hypot(p.v, p.u)) * .72;   // 옆으로 흐르던 힘의 일부는 앞으로 나간다
     const c = Math.cos(p.a), s = Math.sin(p.a);
     p.x += (c * p.v - s * p.u) * dt; p.y += (s * p.v + c * p.u) * dt;
   }
