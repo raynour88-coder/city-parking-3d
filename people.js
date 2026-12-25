@@ -77,7 +77,7 @@ mat4 skinAt(){ mat4 m=boneAt(bi.x)*bw.x; if(bw.y>.01) m+=boneAt(bi.y)*bw.y; if(b
   const swing = q => { let t = (q / Math.PI + .5) % 2; if (t < 0) t += 2; return t < 1 ? ((-8 * t + 12) * t - 2) * t - 1 : 1 - 2 * (t - 1); };
   const mix = (a, b, t) => a + (b - a) * t;
   function pose(p, B, d, D, row) {
-    const J = B.J, ph = p.ph, am = p.amp, sit = p.sit, wv = p.wave, run = d.run ? am : 0, leg = [], T0 = performance.now() * .001 + p.x; let low = 9;
+    const J = B.J, ph = p.ph, am = p.amp, sit = p.sit, wv = p.wave, run = d.run ? am : (p.run || 0) * am, leg = [], T0 = performance.now() * .001 + p.x; let low = 9;
     for (const s of [0, 1]) {
       const q = ph + s * Math.PI, c = max(0, cos(q)), h = 11 + s * 3, th = mix(am * .05 + run * .12 + Math.asin(sin(.43 * am) * swing(q)), 1.5, sit), k = mix(.04 + am * (.1 + (.85 + run * .5) * Math.pow(c, 1.4)), 1.5, sit), ft = mix(-(th - k) * .72 + am * .1 * max(0, sin(q)), 0, sit), pitch = th - k + ft;
       const L1 = J[h][1] - J[h + 1][1], L2 = J[h + 1][1] - J[h + 2][1], H = J[h + 2][1] - B.low; low = Math.min(low, J[h][1] - L1 * cos(th) - L2 * cos(th - k) - H * cos(pitch) - (pitch < 0 ? -sin(pitch) * .15 : sin(pitch) * .06)); leg.push([th, k, ft]);

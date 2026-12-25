@@ -1,0 +1,40 @@
+// 차종별 기어봉 그림. 칸 크기 84×150, 위에서부터 R N D. 막대와 손잡이는 at(y)로 움직인다
+(function () {
+  const Y = { '-1': 31, 0: 75, 1: 119 }, X = 55;
+  const grad = (id, a, b, c, h) => `<linearGradient id="${id}" x1="0" y1="0" x2="${h ? 0 : 1}" y2="${h ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+  const DEF = '<defs>' + grad('gCh', '#8b929a', '#f7f9fb', '#767d86') + grad('gBk', '#0c0d0f', '#4a4e55', '#08090a') + grad('gWd', '#4a2814', '#8a5430', '#3c1f0e', 1) + grad('gGr', '#7fbf1d', '#c4f25a', '#6fa818') + '<radialGradient id="gBall" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#8a9099"/><stop offset=".3" stop-color="#30343a"/><stop offset="1" stop-color="#050607"/></radialGradient><radialGradient id="gAl" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#b9c0c8"/><stop offset="1" stop-color="#59606a"/></radialGradient><radialGradient id="gRd" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#ffb3a6"/><stop offset=".35" stop-color="#e5321f"/><stop offset="1" stop-color="#8f1408"/></radialGradient></defs>';
+  const box = (f, s, e = '') => `<rect x="1.5" y="1.5" width="81" height="147" rx="15" fill="${f}" stroke="${s}" stroke-width="3"/>${e}`, slot = (w = 9, f = '#050607', s = '#0008') => `<rect x="${X - w / 2}" y="22" width="${w}" height="106" rx="${w / 2}" fill="${f}" stroke="${s}"/>`;
+  const stitch = (x, y1, y2) => `<path d="M${x} ${y1}V${y2}" stroke="#d9c9a8" stroke-width="1.2" stroke-dasharray="3 2.4"/>`;
+  // 가죽 덮개: 막대 밑동을 감싸고 손잡이 쪽으로 좁아진다
+  const boot = (c, l) => (b, k) => { const t = b + (k - b) * .45; return `<path d="M${X - 19} ${b + 15}Q${X - 13} ${b} ${X - 5} ${t}H${X + 5}Q${X + 13} ${b} ${X + 19} ${b + 15}Q${X} ${b + 24} ${X - 19} ${b + 15}Z" fill="${c}" stroke="#0009"/><path d="M${X - 9} ${b + 17}Q${X - 5} ${b + 4} ${X - 2} ${t + 2}M${X + 10} ${b + 16}Q${X + 6} ${b + 5} ${X + 2} ${t + 2}" stroke="${l}" fill="none"/>`; };
+  const rubber = (b, k) => [0, 1, 2, 3].map(i => `<ellipse cx="${X}" cy="${b + 13 + (k - b) * .13 * i - i * 2}" rx="${17 - i * 3.6}" ry="${7 - i * 1.2}" fill="${i % 2 ? '#2b2e33' : '#17191c'}" stroke="#000"/>`).join('');
+  const rod = (w, f) => (b, k) => `<path d="M${X} ${b + 6}L${X} ${k}" stroke="${f === 'url(#gCh)' ? '#c9d0d7' : f}" stroke-width="${w}" stroke-linecap="round"/><path d="M${X - w * .22} ${b + 4}V${k}" stroke="#fff" stroke-opacity=".6" stroke-width="${w * .22}"/>`;
+  const car = (c, g) => `<rect x="-19" y="-17" width="38" height="34" rx="10" fill="${g}" stroke="${c}" stroke-width="2"/><path d="M-7 11V-5Q-7-12 0-12T7-5V11Q0 14-7 11ZM-5-3H5M-5 7H5" fill="none" stroke="${c}" stroke-width="2"/>`;
+  const S = {
+    truck: { n: '짧고 굵은 검은 기어봉', p: box('#2f3338', '#171a1d', slot()), under: boot('#1b1d20', '#3b3f45'), rod: rod(7, '#5a6068'), k: '<rect x="-12" y="-21" width="24" height="39" rx="10" fill="url(#gBk)" stroke="#000"/><rect x="-9" y="-18" width="18" height="6" rx="3" fill="url(#gCh)"/><rect x="-14" y="-7" width="5" height="12" rx="2.5" fill="url(#gCh)"/>' },
+    hatch: { n: '둥근 손잡이 기어봉', p: box('#3a3f46', '#15171a', slot(9, '#08090a', '#c9d0d7')), under: boot('#202327', '#4c5057'), rod: rod(5, 'url(#gCh)'), k: '<circle r="15" fill="url(#gBall)" stroke="#000"/><path d="M-9 13H9" stroke="#dfe4ea" stroke-width="4" stroke-linecap="round"/>' },
+    sedan: { n: '크롬 장식 가죽 기어봉', p: box('url(#gWd)', '#c9d0d7', slot(10)), under: boot('#2a1c14', '#6b4a35'), rod: rod(6, 'url(#gCh)'), k: '<path d="M-16-10Q-15-20 0-20T16-10L11 15Q0 20-11 15Z" fill="#23262b" stroke="url(#gCh)" stroke-width="3"/><path d="M0-15V13" stroke="#6b7078" stroke-dasharray="3 2"/>' },
+    suv: { n: '굵은 손잡이 기어봉', p: box('#43484f', '#8d949c', slot(11)), under: boot('#1c1e21', '#474b51'), rod: rod(8, '#7d848c'), k: '<rect x="-19" y="-17" width="38" height="21" rx="10" fill="url(#gBk)" stroke="#000"/><path d="M-9 3H9L6 17H-6Z" fill="url(#gCh)" stroke="#444"/><rect x="-12" y="-13" width="24" height="3" rx="1.5" fill="#c9d0d7"/>' },
+    sport: { n: '알루미늄 공 기어봉', p: box('url(#gAl)', '#3c4148', slot(12, '#0a0b0d', '#4c525a') + `<path d="M${X - 12} 31H${X + 12}M${X - 12} 75H${X + 12}M${X - 12} 119H${X + 12}" stroke="#0a0b0d" stroke-width="7" stroke-linecap="round"/>`), dark: 1, under: () => '', rod: rod(5, 'url(#gCh)'), k: '<circle r="15.5" fill="url(#gAl)" stroke="#444b54"/><circle r="8" fill="#b5161c"/><path d="M-4 0H4" stroke="#fff" stroke-width="2"/>' },
+    coupe: { n: '낮고 넓은 전자식 기어봉', p: box('#17191d', '#e08a2c', `<rect x="${X - 17}" y="17" width="34" height="116" rx="15" fill="#0a0b0d" stroke="#aeb5bd" stroke-width="2"/>`), under: boot('#24272c', '#e08a2c'), rod: rod(7, '#33373d'), k: '<path d="M-15 15Q-19-9-12-17Q0-21 12-17Q19-9 15 15Q0 20-15 15Z" fill="url(#gBk)" stroke="url(#gCh)" stroke-width="2.5"/><path d="M-8-13H8" stroke="#e08a2c" stroke-width="3" stroke-linecap="round"/><path d="M-9-6V12M9-6V12" stroke="#d9c9a8" stroke-dasharray="3 2"/>' },
+    van: { n: '나무 장식의 고급 기어봉', p: box('url(#gWd)', '#d8c08a', `<rect x="${X - 15}" y="17" width="30" height="116" rx="8" fill="#101114" stroke="#d8c08a" stroke-width="1.5"/>`), under: () => '', rod: rod(8, 'url(#gCh)'), k: '<path d="M-14-6Q-14-20 0-20T14-6L9 16Q0 20-9 16Z" fill="#3a2a20" stroke="#d8c08a" stroke-width="2"/><path d="M-11-12Q0-18 11-12L9-7Q0-11-9-7Z" fill="url(#gWd)" stroke="#d8c08a"/><path d="M-5-3L-3 14M5-3L3 14" stroke="#d9c9a8" stroke-dasharray="3 2"/>' },
+    mini: { n: '가늘고 긴 옛날 기어봉', p: box('#5b5f63', '#2a2c2f', `<ellipse cx="${X}" cy="82" rx="21" ry="27" fill="#24262a" stroke="#111"/>`), under: rubber, long: 1, rod: rod(3.6, 'url(#gCh)'), k: '<circle r="12.5" fill="url(#gBall)" stroke="#000"/><path d="M-5-5V5M0-5V5M5-5V0M-5 0H5" stroke="#fff" stroke-width="1.5" fill="none"/>' },
+    boxy: { n: '핸들 옆 막대 기어', p: box('#8b7f6d', '#4c453a', `<rect x="30" y="16" width="49" height="118" rx="11" fill="#23262a"/>`), stalk: 1, k: '<rect x="-21" y="-13" width="42" height="26" rx="9" fill="url(#gBk)" stroke="#000"/><path d="M3-12V12M8-12V12M13-12V12" stroke="#767c84" stroke-width="1.6"/><rect x="-19" y="-12" width="14" height="24" rx="6" fill="url(#gCh)"/><text x="-12" y="5" font-size="13" font-weight="700" text-anchor="middle" fill="#1b1b1b">P</text>' },
+    cab: { n: '화면을 미는 기어', p: box('#0b0d10', '#b59a55', slot(5, '#2b3036', '#b59a55')), glass: 1, k: car('#f0d58a', '#2c2617') },
+    jet: { n: '화면을 미는 기어', p: box('#090c12', '#b3131c', slot(5, '#1b2330', '#4fc3ff')), glass: 1, k: car('#ffffff', '#a3121b') },
+    tank: { n: '장난감 빨간 공 기어봉', p: box('url(#gGr)', '#4d7a10', slot(14, '#33520a')), dark: 1, under: () => '', rod: rod(9, '#ffd12e'), k: '<circle r="19" fill="url(#gRd)" stroke="#7c1207"/>' }
+  };
+  function draw(el, type) {
+    const s = S[type] || S.hatch; el.innerHTML = `<svg viewBox="0 0 84 150" aria-hidden="true">${DEF}${s.p}<g class="rod"></g><g class="knob">${s.k}</g></svg>`; el.classList.toggle('light', !!s.dark);
+    const rodE = el.querySelector('.rod'), knob = el.querySelector('.knob'); let y = Y[1], to = y, id = 0;
+    const paint = () => {
+      const base = s.glass || s.stalk ? y : s.long ? 82 : 88 + (y - 75) * .75, ky = s.glass || s.stalk ? y : s.long ? y - 9 : y - 10;
+      rodE.innerHTML = s.glass ? '' : s.stalk ? `<path d="M80 75L${X} ${y}" stroke="#0d0e10" stroke-width="13" stroke-linecap="round"/><path d="M80 73L${X} ${y - 3}" stroke="#5a6068" stroke-width="3"/>` : s.under(base, ky) + s.rod(base, ky);
+      knob.setAttribute('transform', `translate(${X} ${ky})` + (s.stalk ? ` rotate(${(75 - y) * .22})` : ''));
+    };
+    const slide = () => { id = 0; y += (to - y) * .38; if (Math.abs(to - y) < .4) y = to; paint(); if (y !== to) id = requestAnimationFrame(slide); };
+    paint();
+    return { name: s.n, at(v, now) { to = Math.max(Y[-1], Math.min(Y[1], v)); if (now) { y = to; paint(); } else if (!id && y !== to) id = requestAnimationFrame(slide); }, y: () => y, stop() { cancelAnimationFrame(id); } };
+  }
+  window.SHIFT = { draw, Y, near: y => y < 53 ? -1 : y > 97 ? 1 : 0, TYPES: Object.keys(S) };
+})();
