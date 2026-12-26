@@ -16,6 +16,7 @@ void main(){vec2 p=(q-.5)*S;float d=box(p,S*.5,R),a=1.-smoothstep(-1.,0.,d);if(a
 if(K==1.){vec2 u=q-.5;float w=box(vec2(u.x*(1.+.35*u.y),u.y+.0),vec2(.455,.4),.12);w=min(-w*60.,(length((u-vec2(-.27,-.52))*vec2(1.,.42))-.105)*60.);w=min(w,(length((u-vec2(.27,-.52))*vec2(1.,.42))-.105)*60.);c=mix(vec3(.07,.075,.085),c,clamp(w,0.,1.));}
 if(K==0.)c=c*.97+.012;c=mix(vec3(.05,.055,.065),c,1.-smoothstep(-E-1.,-E,d));gl_FragColor=vec4(c,a);}` });
 
+  const HOME = 1.4, HI = .5, LO = 2.45, HOLD = .95;      // 손 자리(핸들 꼭대기에서 잰 각)
   function make(X) {
     const { ren, scene } = X, cs = new T.Scene(), c2 = new T.PerspectiveCamera(60, 1, .03, 30), hs = new T.Scene(), oc = new T.OrthographicCamera(0, 1, 1, 0, -1, 1), mc = new T.PerspectiveCamera(40, 1, .12, 700), skin = new T.MeshStandardMaterial({ color: '#d9a27e', roughness: .75 }), cloth = new T.MeshStandardMaterial({ color: '#2f6fae', roughness: .95 }), jean = new T.MeshStandardMaterial({ color: '#23262b', roughness: .95 });
     const hemi = new T.HemisphereLight(), sun = new T.DirectionalLight(); cs.add(hemi, sun, sun.target); let pit = null, on = false, turnI = 0, tick = 0, lay = '', lastG = 1, reach = 0, skip = false;
@@ -61,7 +62,7 @@ if(K==0.)c=c*.97+.012;c=mix(vec3(.05,.055,.065),c,1.-smoothstep(-E-1.,-E,d));gl_
       // 룸미러와 사이드미러
       const mir = {}; const put = (k, w, h, p, kind) => { const m = glass(TX[k], w * 1000, h * 1000, Math.min(w, h) * 280, kind, 4); own.push(m); const o = add(new T.PlaneGeometry(w, h), m, p); o.lookAt(0, 0, 0); mir[k] = o; const sh = add(new T.SphereGeometry(1, 20, 14), kind ? gloss : hoodM); sh.scale.set(w * .56, h * .6, kind ? .02 : .06); sh.position.copy(o.position).addScaledVector(V(...p).normalize(), kind ? .022 : .062); sh.quaternion.copy(o.quaternion); return o; };
       if (0) { put('M', .25, .072, [.52, Math.min(.16, top - .075), zc], 1); bar([.55, Math.min(.16, top - .075), zc], [Math.max(xt, .45) + .03, top, zc], .02, .02, dark); }
-      const tall = big ? 1 : 0; put('L', tall ? .19 : .17, tall ? .27 : .135, [tall ? .74 : .72, tall ? -.08 : -.19, zl - .15], 0); put('R', tall ? .26 : .235, tall ? .36 : .185, [tall ? 1.2 : 1.3, tall ? -.12 : -.27, zr + (tall ? .1 : .12)], 0); for (const [k, z] of [['L', zl], ['R', zr]]) { const p = mir[k].position; bar([p.x + .06, p.y - .05, p.z], [p.x + .1, -.3, z], .05, .04, hoodM); }
+
       // 핸들
       const tl = { bus: 1.0, big: .85, truck: .85, old: .5 }[C.S] || .42, R = { bus: .235, big: .22, truck: .2, sport: .172, jet: .165 }[C.S] || .182, ctr = V(big ? .46 : .5, big ? -.4 : -.35, 0), up = V(Math.sin(tl), Math.cos(tl), 0), nor = V(-Math.cos(tl), Math.sin(tl), 0), st = new T.Group(), rot = new T.Group(); st.position.copy(ctr); st.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 0, 1), up, nor)); st.add(rot); G.add(st);   // 핸들 좌표: x 오른쪽, y 위, z 운전자 쪽
       { const rim = new T.Mesh(new T.TorusGeometry(R, .0155, 14, 64), M(C.S === 'lux' ? '#2a211b' : '#15171a', .6)); if (C.S === 'jet' || C.S === 'sport') { const a = rim.geometry.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) < -R * .72) a.setY(i, -R * .72 + (a.getY(i) + R * .72) * .25); rim.geometry.computeVertexNormals(); } rot.add(rim);
@@ -69,22 +70,34 @@ if(K==0.)c=c*.97+.012;c=mix(vec3(.05,.055,.065),c,1.-smoothstep(-E-1.,-E,d));gl_
         const bt = new T.Mesh(new T.CircleGeometry(R * .13, 24), trim); bt.position.z = .0245; rot.add(bt); for (const s of [-1, 1]) if (C.S !== 'old' && C.S !== 'truck') { const b = new T.Mesh(new T.BoxGeometry(.03, .02, .006), gloss); b.position.set(s * R * .56, 0, .004); rot.add(b); }
         const col = new T.Mesh(new T.CylinderGeometry(.035, .05, .2, 16).rotateX(Math.PI / 2), dashM); col.position.z = -.12; st.add(col); for (const s of [-1, 1]) { const l = new T.Mesh(new T.CylinderGeometry(.006, .008, .13, 8).rotateZ(Math.PI / 2), dark); l.position.set(s * .1, .02, -.05); l.rotation.z = s * .15; st.add(l); } }
       // 손: 손바닥과 테를 감싼 손가락. 팔은 팔꿈치에서 손목까지 이어진다
-      const hand = s => { const h = new T.Group(), q = new T.Group(); const palm = new T.Mesh(new T.SphereGeometry(1, 18, 14), skin); palm.scale.set(.026, .045, .02); palm.position.set(s * .024, -.004, .012); q.add(palm); for (let i = 0; i < 4; i++) { const f = new T.Mesh(new T.TorusGeometry(.0235, .0088, 8, 14, 3.9), skin); f.rotation.x = Math.PI / 2; f.rotation.z = s > 0 ? -1.1 : Math.PI + 1.1 - 3.9 + Math.PI * 0; f.position.y = .03 - i * .0185; q.add(f); } const th = new T.Mesh(new T.CapsuleGeometry(.0098, .038, 4, 10), skin); th.position.set(-s * .012, .034, .021); th.rotation.z = s * .75; q.add(th); h.add(q); return h; };
-      const HR = hand(1), HL = hand(-1), limb = (r0, r1, m) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r0, 1, 16, 1), m); G.add(o); return o; }; G.add(HR, HL);
-      const arms = [[HL, -1], [HR, 1]].map(([h, s]) => ({ h, s, off: 0, fore: limb(.052, .036, cloth), wrist: limb(.03, .026, skin), up: limb(.06, .054, cloth), el: V(.1, -.56, s * .33), sh: V(-.1, -.27, s * .23) }));
+      const hand = s => { const h = new T.Group(), q = new T.Group(); const palm = new T.Mesh(new T.SphereGeometry(1, 18, 14), skin); palm.scale.set(.026, .045, .02); palm.position.set(s * .024, -.004, .012); q.add(palm); for (let i = 0; i < 4; i++) { const f = new T.Mesh(new T.TorusGeometry(.0235, .0088, 8, 14, 3.9), skin); f.rotation.x = Math.PI / 2; f.rotation.z = s > 0 ? -1.1 : Math.PI + 1.1 - 3.9 + Math.PI * 0; f.position.y = .03 - i * .0185; q.add(f); } const th = new T.Mesh(new T.CapsuleGeometry(.0098, .038, 4, 10), skin); th.position.set(s * .002, .036, .023); th.rotation.z = s * .3; q.add(th); h.add(q); return h; };
+      const HR = hand(1), HL = hand(-1), limb = (r0, r1, m) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r0, 1, 18, 1), m); G.add(o); return o; }, ball = (r, m) => { const o = new T.Mesh(new T.SphereGeometry(r, 16, 12), m); G.add(o); return o; }; G.add(HR, HL);
+      const arms = [[HL, -1], [HR, 1]].map(([h, s]) => ({ h, s, a: s * HOME, sl: 0, v: 0, fore: limb(.05, .037, cloth), cuff: limb(.038, .038, cloth), wrist: limb(.029, .0245, skin), wb: ball(.0238, skin), up: limb(.058, .05, cloth), eb: ball(.0505, cloth), sh: V(-.12, -.3, s * .21) }));
       for (const s of [-1, 1]) { const th = limb(.095, .075, jean), a = V(-.02, -.78, s * .12), b = V(.5, -.72, s * .17); th.position.copy(a).add(b).multiplyScalar(.5); th.scale.y = a.distanceTo(b); th.quaternion.setFromUnitVectors(V(0, 1, 0), b.sub(a).normalize()); const kn = add(new T.SphereGeometry(.078, 14, 10), jean, [.5, -.72, s * .17]); }
       box(.3, .1, .5, seat, .1, -.9, 0);
-      cs.add(G); pit = { type, C, K, G, own, st, rot, R, arms, knob: V(...knob), scr, cam, dm, hoodM, mir, big, M: C.S !== 'big' }; turnI = 0; lay = ''; tick = 0;
+      cs.add(G); pit = { type, C, K, G, own, st, rot, R, arms, knob: V(...knob), scr, cam, dm, hoodM, mir, big, M: C.S !== 'big' }; turnI = 0; lay = ''; tick = 0; shown = null;
     }
     const place = (o, a, b) => { o.position.copy(a).add(b).multiplyScalar(.5); o.scale.y = a.distanceTo(b); o.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); };
+    // 밀고 당기기: 왼손은 핸들 왼쪽, 오른손은 오른쪽에만 있다. 조금 꺾을 때는 두 손이 핸들과 함께 돌고,
+    // 많이 꺾을 때는 한 손이 잡고 돌리는 동안 다른 손이 테를 따라 미끄러져 다음 자리를 잡는다
+    let shown = null, lead = 1, calm = 1, dirT = 0;
     function hands(dt, turn, gear) {
-      pit.rot.rotation.z = -turn; if (gear !== lastG) { lastG = gear; reach = .95; } reach = Math.max(0, reach - dt); const g = Math.min(1, reach * 5, (.95 - reach) * 6 + (reach ? 0 : 1)) * (reach > 0 ? 1 : 0);
+      if (shown === null || Math.abs(turn - shown) > 9) shown = turn; const was = shown; shown += (turn - shown) * (1 - Math.exp(-dt * 16)); const d = shown - was, w = dt > 0 ? d / dt : 0; pit.rot.rotation.z = -shown; calm = Math.abs(w) < .25 ? calm + dt : 0; if (Math.abs(w) > .25) dirT = Math.sign(w);
+      if (gear !== lastG) { lastG = gear; reach = 1.3; } reach = Math.max(0, reach - dt); const g0 = reach > 0 ? Math.max(0, Math.min(1, reach * 2.4, (1.3 - reach) * 2.4)) : 0, g = g0 * g0 * (3 - 2 * g0);
+      const far = Math.abs(shown) > HOLD, [Lh, Rh] = pit.arms, start = A => A.s === dirT ? A.s * HI : A.s * LO, end = A => A.s === dirT ? A.s * LO : A.s * HI;
+      if (far && calm === 0) { const A = lead > 0 ? Rh : Lh, B = lead > 0 ? Lh : Rh; if ((end(A) - A.a) * dirT < .06 && Math.abs(B.a - start(B)) < .35) lead = -lead; }
       for (const A of pit.arms) {
-        // 많이 돌리면 손을 바꿔 잡는다: 0.85rad마다 되돌아와 다시 잡는다
-        const L = .85, ph = turn + A.s * .4, w = Math.abs(turn) < L ? turn : ((ph + L) % (2 * L) + 2 * L) % (2 * L) - L; A.off += (w - A.off) * Math.min(1, dt * (Math.abs(w - A.off) > .5 ? 12 : 26));
-        const th = A.s * 1.28 + A.off, lift = Math.min(.03, Math.max(0, Math.abs(w - A.off) - .12) * .06), p = V(Math.sin(th) * pit.R, Math.cos(th) * pit.R, lift), m = pit.st.localToWorld ? p.applyQuaternion(pit.st.quaternion).add(pit.st.position) : p, q = pit.st.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -(th - A.s * Math.PI / 2)));
-        const k = A.s > 0 ? g * g * (3 - 2 * g) : 0; if (k) { m.lerp(pit.knob.clone().add(V(-.01, .03, .01)), k); q.slerp(new T.Quaternion().setFromEuler(new T.Euler(-1.25, 1.2, 0)), k); }
-        A.h.position.copy(m); A.h.quaternion.copy(q); const wr = V(A.s * .032, -.028, .03).applyQuaternion(q).add(m), el = A.el.clone().lerp(V(.08, -.52, A.s * .36), Math.min(1, Math.abs(A.off))); const mid = wr.clone().lerp(el, .2); place(A.wrist, mid, wr); place(A.fore, el, mid); place(A.up, A.sh, el);
+        const lo = Math.min(A.s * HI, A.s * LO), hi = Math.max(A.s * HI, A.s * LO), grip = far ? calm < .5 && lead === A.s : true; let a = A.a + (grip ? d : 0), to = null, cap = 3.2;
+        if (!far) { to = A.s * HOME + shown; cap = 2.2; } else if (calm >= .5) { to = A.s * HOME; cap = 1.3; } else if (!grip) to = start(A);
+        // 미끄러지는 손은 천천히 출발하고 천천히 멈춘다
+        const e = to === null ? 0 : to - a, vt = Math.sign(e) * Math.min(cap, Math.abs(e) * 7); A.v += (vt - A.v) * (1 - Math.exp(-dt * 14)); if (Math.abs(e) < 1e-3 || Math.abs(A.v * dt) > Math.abs(e)) { if (to !== null) a = to; A.v = 0; } else a += A.v * dt;
+        A.a = Math.max(lo, Math.min(hi, a)); A.sl += ((grip ? 0 : Math.min(1, Math.abs(A.v) / 1.5)) - A.sl) * (1 - Math.exp(-dt * 10));
+        const m = V(Math.sin(A.a) * pit.R, Math.cos(A.a) * pit.R, A.sl * .008).applyQuaternion(pit.st.quaternion).add(pit.st.position), roll = (A.a - A.s * Math.PI / 2) * .8, q = pit.st.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -roll)), k = A.s > 0 ? g : 0;
+        if (k) { m.lerp(pit.knob.clone().add(V(-.012, .03, .008)), k); m.y += Math.sin(k * Math.PI) * .02; q.slerp(new T.Quaternion().setFromEuler(new T.Euler(-1.25, 1.2, 0)), k); }
+        // 어깨는 그대로 두고 팔 길이를 지키며 팔꿈치 자리를 구한다
+        const wr = V(A.s * .03, -.03, .034).applyQuaternion(q).add(m), D = wr.clone().sub(A.sh), n = D.length(), f = Math.max(1, (pit.st.position.distanceTo(A.sh) + pit.R) / .57), l1 = .29 * f, l2 = .275 * f, u = D.multiplyScalar(1 / n), x = (l1 * l1 - l2 * l2 + n * n) / (2 * n), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), pole = V(-.1, -1, A.s * .75); pole.addScaledVector(u, -pole.dot(u)).normalize();
+        const el = A.sh.clone().addScaledVector(u, x).addScaledVector(pole, h), c0 = wr.clone().lerp(el, .2), c1 = wr.clone().lerp(el, .27);
+        A.h.position.copy(m); A.h.quaternion.copy(q); A.wb.position.copy(wr); A.eb.position.copy(el); place(A.wrist, c1, wr); place(A.cuff, c1, c0); place(A.fore, el, c1); place(A.up, A.sh, el);
       }
     }
     function dials(o) {
@@ -128,7 +141,7 @@ if(K==0.)c=c*.97+.012;c=mix(vec3(.05,.055,.065),c,1.-smoothstep(-E-1.,-E,d));gl_
       ren.autoClear = false; ren.clearDepth(); ren.render(cs, c2); ren.clearDepth(); ren.render(hs, oc); ren.autoClear = true;
     }
     function off() { if (!on) return; on = false; ren.shadowMap.autoUpdate = true; X.mode(false); X.label(null); X.dock(0); }
-    return { render, off, on: () => on, eye: t => CAR[t].eye, hud, get pit() { return pit; } };
+    return { render, off, hands, on: () => on, eye: t => CAR[t].eye, hud, get pit() { return pit; } };
   }
   window.COCKPIT = { make };
 })();
