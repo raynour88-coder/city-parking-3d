@@ -49,7 +49,7 @@
     $('hpN').textContent = h + '%'; const b = $('hpB').firstChild; b.style.width = h + '%'; b.style.background = h >= 60 ? '#2fe07c' : h >= 30 ? '#ffd12e' : '#ff5a4a';
   }
   // 부딪힌 속도(m/s)로 깎이는 양: 시속 5km 3, 30km 23, 60km 58
-  const hurt = v => { const d = Math.min(70, Math.round(1 + 1.1 * Math.pow(v, 1.4))); save.hp[save.type] = Math.max(0, hp() - d); health(); store(); return d; };
+  const hurt = v => { const d = Math.min(70, Math.round((1 + 1.1 * Math.pow(v, 1.4)) * (mission !== null && MISSIONS[mission].cop ? .5 : 1))); save.hp[save.type] = Math.max(0, hp() - d); health(); store(); return d; };
   // 수리: 1%에 동전 1개. 동전이 모자라면 있는 만큼, 그래도 50% 아래면 50%까지는 무료
   const cost = () => Math.min(100 - hp(), Math.max(0, save.coins));
   function repair() {
@@ -275,11 +275,11 @@
 
   document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { open(null); store(); });
   const starsHtml = n => '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s>';
-  $('mMis').onclick = () => { { const one = (m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`, pick = v => MISSIONS.map((m, i) => (m.bus ? 1 : m.cop ? 2 : 0) === v ? one(m, i) : '').join(''), A = '<h2>자동차 주차</h2>' + pick(0), B = '<h2>굴절버스 노선</h2>' + pick(1), D = '<h2>꼬마 경찰차 도둑 추격</h2>' + pick(2); $('list').innerHTML = save.type === 'arti' ? B + D + A : save.type === 'mini' ? D + B + A : A + B + D; } open('mis'); const nx = [...$('list').querySelectorAll('button')].find(b => !b.disabled && !save.stars[+b.dataset.i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
+  $('mMis').onclick = () => { { const one = (m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`, pick = v => MISSIONS.map((m, i) => (m.bus ? 1 : m.cop ? 2 : 0) === v ? one(m, i) : '').join(''), A = '<h2>자동차 주차</h2>' + pick(0), B = '<h2>굴절버스 노선</h2>' + pick(1), D = '<h2>경찰차 도둑 추격</h2><div id="cops"><span>경찰차 고르기</span>' + ['boxy', 'mini'].map(t => `<button data-cop="${t}" aria-pressed="${copCar() === t}">${CARS[t].name}</button>`).join('') + '</div>' + pick(2); $('list').innerHTML = save.type === 'arti' ? B + D + A : save.type === 'mini' || mission !== null && MISSIONS[mission].cop ? D + B + A : A + B + D; } open('mis'); const nx = [...$('list').querySelectorAll('[data-i]')].find(b => !b.disabled && !save.stars[+b.dataset.i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
   // 미션 창과 안내 칸을 작게 또는 크게
   const sizeUI = () => { const s = save.small !== false; $s('small', s); for (const b of document.querySelectorAll('.zoom')) { b.textContent = b.id ? s ? '안내판 크게' : '안내판 작게' : s ? '크게' : '작게'; b.setAttribute('aria-label', s ? '미션 안내 크게 보기' : '미션 안내 작게 보기'); } };
   for (const b of document.querySelectorAll('.zoom')) b.onclick = () => { save.small = save.small === false; sizeUI(); store(); }; sizeUI();
-  $('list').onclick = e => { const b = e.target.closest('button'); if (b) begin(+b.dataset.i); };
+  $('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.cop) { save.cop = b.dataset.cop; store(); for (const q of $('cops').querySelectorAll('button')) q.setAttribute('aria-pressed', q === b); return; } begin(+b.dataset.i); };
   // 들르는 곳이 있는 미션: leg번째 장소가 지금 목표다
   let leg = 0; const cur = () => { const m = MISSIONS[mission]; if (m && m.cop) return cop; return m && m.via && m.via[leg] || m; };
   const mark1 = () => { const g = cur().goal; goal.visible = !MISSIONS[mission].cop; goal.position.set(g.x, 0, g.y); gp.rotation.y = -g.a; gp.scale.set(g.l, 1, g.w); };
@@ -289,7 +289,7 @@
   const line = ROUTE.make({ add: crowd.P.add, body: () => body(P, K), tail: () => trailBody(P, K), doors: k => car.doors && car.doors(k), beep: () => tone(1320, .1, .05, 'sine'), hiss: () => { tone(180, .3, .05, 'sawtooth'); tone(620, .12, .06, 'triangle'); },
     still: v => { for (const p of crowd.still) if (p.stop) p.on = v; for (const t of traffic) if (t.ring) t.skip = !v; } });
   // 도둑 추격
-  const cop = CHASE.make({ scene, add: crowd.P.add, push, tone, siren, toast, car: makeCar, spec: k => CARS[k], dress: q => car.police && car.police(Math.max(.001, Math.min(1, q))), flash: (v, now) => car.police && car.police.flash(v, now), jolt: () => { shake = .3; tone(120, .2, .3, 'sawtooth'); },
+  const cop = CHASE.make({ scene, add: crowd.P.add, push, tone, siren, toast, car: makeCar, spec: k => CARS[k], clear: q => ![...OBS.filter(o => Math.hypot(o.x - q.x, o.y - q.y) < 34 + Math.max(o.w, o.h) / 2), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W }))].some(o => push(q, o)), dress: q => car.police && car.police(Math.max(.001, Math.min(1, q))), flash: (v, now) => car.police && car.police.flash(v, now), jolt: () => { shake = .3; tone(120, .2, .3, 'sawtooth'); },
     lane: me => { for (const t of traffic) { let v = false; if (me) { const dx = me.x - t.x, dy = me.y - t.y, c = Math.cos(t.a), s = Math.sin(t.a), f = dx * c + dy * s; v = f < 6 && f > -48 && Math.abs(-dx * s + dy * c) < 6; } t.side = v; if (t.ring) t.skip = !!me || line.on(); } } });
   const busy = () => man.mode === 'in' || man.mode === 'out' || line.busy() || cop.busy();
   const chime = m => { [784, 988, 659].forEach((f, i) => setTimeout(() => tone(f, .3, .08, 'sine'), i * 190)); toast(`${leg ? '다음' : '첫'} 정류장은 ${cur().stop}입니다`, 2600); };
@@ -315,9 +315,10 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (m.rider) { goal.visible = false; if (!v) { [man.x, man.y] = door(); man.root.visible = true; thud(); } man.mode = v ? 'in' : 'out'; return; }
     if (!v) return finish(true); leg++; mark1(); tone(784, .2, .1, 'triangle'); toast(v.ok);
   }
+  const copCar = () => save.cop === 'mini' ? 'mini' : 'boxy';
   function begin(i) {
     if (wide) go(-1);                                     // 미션은 주차 도시에서 한다
-    const mb = MISSIONS[i].bus, need = mb ? 'arti' : MISSIONS[i].cop ? 'mini' : ''; if (need ? save.type !== need : save.was) { const w = save.was || save.type; delete save.was; if (need && need !== w) save.was = w; swap(need || w); }
+    const mb = MISSIONS[i].bus, need = mb ? 'arti' : MISSIONS[i].cop ? copCar() : ''; if (need ? save.type !== need : save.was) { const w = save.was || save.type; delete save.was; if (need && need !== w) save.was = w; swap(need || w); }
     if (hp() <= 0) { free(); garage(); open('gar'); return toast('차가 멈췄어요. 먼저 수리하세요'); }
     if (K.tr && !mb) { free(); garage(); open('gar'); return toast(K.name + (save.type === 'arti' ? '는 버스 미션만 돼요. 다른 차를 고르세요' : '는 자유주행만 돼요'), 3000); }
     morph0(); mission = i; leg = 0; const m = MISSIONS[i]; Object.assign(P, place(m.start, K)); riderSet(m); line.set(m.bus && m); undress(); cop.set(m.cop && m); clock = hitN = hold = turn = orb = tilt = 0; const tm = m.time === undefined ? myTime : m.time; if (tm !== save.time) setTime(tm); if (sig) signal(sig); setGear(1); snapCam = true;
@@ -539,7 +540,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (frame++ % 4 === 0) {
       map(); sensor(now); $('gas').classList.toggle('on', !!gasOn()); $('boost').classList.toggle('on', nitro.on); $('boost').classList.toggle('full', nitro.g === 1); $('boost').style.setProperty('--g', Math.round(nitro.g * 100) + '%'); $('boost').setAttribute('aria-label', `부스터 ${Math.round(nitro.g * 100)}%`); $('drift').classList.toggle('on', nitro.dr); if (longK !== !!K.tr) $s('long', longK = !!K.tr); $('brake').classList.toggle('on', !!brakeOn()); $('sp').textContent = Math.round((P.air ? Math.hypot(P.v, P.u) : Math.abs(P.v)) * 3.6); $('rp').textContent = robo() ? '로봇' : P.air ? `높이 ${Math.round(P.h)}m` : (Math.round(rpmOf(P.v, gasOn()) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng || robo(); $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
       const m = MISSIONS[mission]; $('hold').hidden = !m; $('hold').firstChild.style.width = Math.min(100, hold * 100) + '%';
-      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (m.cop ? cop.ph === 'change' ? '경찰차로 변신하고 있어요' : cop.ph !== 'run' ? '도둑을 붙잡고 있어요' : `${cop.d < m.reach ? '좋아요, 계속 붙으세요' : `도둑까지 ${Math.round(cop.d)}m`}. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : line.busy() ? `승객이 타고 내려요. 버스에 ${line.count()}명` : m.bus && !parked(P, K, cur()) ? `${cur().stop}로, 승객 ${line.count()}명. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : save.small !== false ? '' : wide ? where() : '동전을 모으거나 미션을 고르세요';
+      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (m.cop ? cop.ph === 'change' ? '경찰차로 변신하고 있어요' : cop.ph !== 'run' ? '도둑을 붙잡고 있어요' : `${cop.of > 1 ? `도둑 ${cop.n}/${cop.of}. ` : ''}${cop.d < m.reach ? '좋아요, 계속 붙으세요' : `도둑까지 ${Math.round(cop.d)}m`}. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : line.busy() ? `승객이 타고 내려요. 버스에 ${line.count()}명` : m.bus && !parked(P, K, cur()) ? `${cur().stop}로, 승객 ${line.count()}명. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : save.small !== false ? '' : wide ? where() : '동전을 모으거나 미션을 고르세요';
     }
     if (on()) {
       const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn();

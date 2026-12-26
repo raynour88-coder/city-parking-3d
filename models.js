@@ -309,6 +309,8 @@
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .22, x, wr, z * (HW - .12), 24), '#17191c'], [disc(wr * .7, .23, x, wr, z * (HW - .12), 24), '#8f959b']);
     geo.coupe = { paint: merge(p), detail: merge(d), glass: merge(G), chrome: merge(C1), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...G, ...C1, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .05, b, tail: [-2.25, 1.1], twin: true, plate: [[f0(0, .56)[0] + .025, .56, .52, .11], [r0(0, .66)[0] - .03, .66, .52, .11]] };
   }
+  // 경광등: 받침, 빨간 등, 파란 등
+  const lamps = w => [[[box(.24, .05, w, 0, .025, 0), '#22262b'], [box(.18, .09, .16 * w, 0, .09, 0), '#e9edf0']], [[box(.2, .12, .38 * w, 0, .11, .29 * w), '#fff']], [[box(.2, .12, .38 * w, 0, .11, -.29 * w), '#fff']]].map(merge);
   // 각진 가족용 SUV: 공개 카탈로그의 도면에서 잰 비율. 전장 4,830, 전폭 1,900, 전고 1,720, 축간거리 2,815mm
   {
     const b = CARS.boxy.base / 2, wr = .377, HW = .945, d = [], p = [], DK = '#101114', GL = '#1a222b', BK = '#17191d';
@@ -352,7 +354,10 @@
     });
     d.push([K.band(-1, -.33, .33, .77, .9, .01), '#23262a'], [K.band(-1, -.88, .88, 1.055, 1.068, .006), '#5a5048'], [K.band(-1, -.944, .944, .235, .6, .014, 44), DK], [K.band(-1, -.34, .34, .56, .65, .013), DK], [K.band(-1, -.8, .8, .5, .53, .022), '#8f959b'], [box(4.2, .08, 1.6, 0, .24, 0), DK], [box(.1, .07, .15, -2.44, .3, .55), '#8f959b']);
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .24, x, wr, z * (HW - .1), 24), '#17191c'], [disc(wr * .74, .25, x, wr, z * (HW - .1), 24), '#8f959b']);
-    geo.boxy = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .02, b, tail: [-2.3, 1.55], spokes: true, plate: [[2.4, .545, .52, .11], [-2.485, .54, .52, .11]] };
+    // 경찰차 옷: 띠는 바퀴 덮개 뒤로 들어가고, 경광등은 지붕 앞쪽에 얹는다
+    const suit = []; for (let i = 0; i < 14; i++) { const x1 = 1.9 - i * .3, x0 = x1 - .29, L = []; for (const z of [1, -1]) L.push([K.quad([x0, .8], [x1, .8], [x1, .97], [x0, .97], z, .014, 4, 3), '#1c4fb4'], [K.quad([x0, .755], [x1, .755], [x1, .786], [x0, .786], z, .015, 4, 1), '#ffd12e']); suit.push({ x: x1, g: merge(L) }); }
+    const dome = lamps(1.24);
+    geo.boxy = { suit, dome, cop: { top: [-.2, 1.722], side: [.35, .655, .46, .2], hood: [1.62, 1.172, .74, .32, -.1] }, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .02, b, tail: [-2.3, 1.55], spokes: true, plate: [[2.4, .545, .52, .11], [-2.485, .54, .52, .11]] };
   }
   // 1990년대 국민 경차: 전장 3,340, 전폭 1,400, 전고 1,395, 축간거리 2,335mm (공개 제원)
   {
@@ -387,8 +392,8 @@
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .15, x, wr, z * (HW - .08), 24), '#17191c'], [disc(wr * .66, .16, x, wr, z * (HW - .08), 24), '#b9bec3']);
     // 경찰차 옷: 옆면 띠를 앞에서 뒤로 여러 장으로 나눠 한 장씩 뒤집으며 입힌다
     const suit = []; for (let i = 0; i < 12; i++) { const x1 = 1.56 - i * .26, x0 = x1 - .25, L = []; for (const z of [1, -1]) { L.push([K.quad([x0, .665], [x1, .665], [x1, .8], [x0, .8], z, .012, 3, 3), '#1c4fb4'], [K.quad([x0, .63], [x1, .63], [x1, .658], [x0, .658], z, .013, 3, 1), '#ffd12e']); } suit.push({ x: x1, g: merge(L) }); }
-    const dome = [[[box(.24, .05, 1.0, 0, .025, 0), '#22262b'], [box(.18, .09, .16, 0, .09, 0), '#e9edf0']], [[box(.2, .12, .38, 0, .11, .29), '#fff']], [[box(.2, .12, .38, 0, .11, -.29), '#fff']]].map(merge);
-    geo.mini = { suit, dome, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW, b, tail: [-1.5, 1.25], tin: true, plate: [[1.703, .36, .335, .17, -.19], [-1.672, .36, .335, .17]], old: true };
+    const dome = lamps(1);
+    geo.mini = { suit, dome, cop: { top: [-.35, 1.385], side: [.3, .565, .42, .18], hood: [1.22, .872, .6, .26, -.13] }, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW, b, tail: [-1.5, 1.25], tin: true, plate: [[1.703, .36, .335, .17, -.19], [-1.672, .36, .335, .17]], old: true };
   }
   // 2인승 로보캡: 실제 사진에서 잰 옆모습. 폭 1,753, 높이 1,407mm는 공개 수치, 전장과 축간거리는 사진으로 추정
   {
@@ -683,9 +688,9 @@
     }
     let police; if (g.suit) {                             // police(q): q가 0이면 보통 차, 1이면 경찰차
       let G = null, L = [], B, red, blue, txt, col0; const e = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
-      const build = () => { G = new T.Group(); hull.add(G); L = g.suit.map(s => { const m = new T.Mesh(s.g, partMat); G.add(m); return { m, x: s.x }; }); B = new T.Group(); B.position.set(-.35, 1.385, 0); red = new T.MeshStandardMaterial({ color: '#d8201c', emissive: '#ff1a10', emissiveIntensity: 0, roughness: .3 }); blue = new T.MeshStandardMaterial({ color: '#1b52d8', emissive: '#1560ff', emissiveIntensity: 0, roughness: .3 }); [partMat, red, blue].forEach((m, i) => B.add(new T.Mesh(g.dome[i], m))); G.add(B);
+      const build = () => { G = new T.Group(); hull.add(G); L = g.suit.map(s => { const m = new T.Mesh(s.g, partMat); G.add(m); return { m, x: s.x }; }); B = new T.Group(); B.position.set(...g.cop.top, 0); red = new T.MeshStandardMaterial({ color: '#d8201c', emissive: '#ff1a10', emissiveIntensity: 0, roughness: .3 }); blue = new T.MeshStandardMaterial({ color: '#1b52d8', emissive: '#1560ff', emissiveIntensity: 0, roughness: .3 }); [partMat, red, blue].forEach((m, i) => B.add(new T.Mesh(g.dome[i], m))); G.add(B);
         const c = document.createElement('canvas'); c.width = 256; c.height = 112; const x = c.getContext('2d'); x.font = '900 104px "Noto Sans KR","Noto Sans CJK KR",Roboto,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#143a86'; x.fillText('경찰', 128, 60); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; txt = new T.MeshStandardMaterial({ map: t, transparent: true, opacity: 0, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 });
-        for (const z of [1, -1]) { const m = new T.Mesh(new T.PlaneGeometry(.42, .18), txt); m.position.set(.3, .565, z * (g.hw + .012)); if (z < 0) m.rotation.y = Math.PI; G.add(m); } const h = new T.Mesh(new T.PlaneGeometry(.6, .26).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), txt); h.position.set(1.22, .872, 0); h.rotation.z = -.13; G.add(h); col0 = paint.color.clone(); };
+        for (const z of [1, -1]) { const m = new T.Mesh(new T.PlaneGeometry(g.cop.side[2], g.cop.side[3]), txt); m.position.set(g.cop.side[0], g.cop.side[1], z * (g.hw + (t === 'boxy' ? .034 : .012))); if (z < 0) m.rotation.y = Math.PI; G.add(m); } const h = new T.Mesh(new T.PlaneGeometry(g.cop.hood[2], g.cop.hood[3]).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), txt); h.position.set(g.cop.hood[0], g.cop.hood[1], 0); h.rotation.z = g.cop.hood[4]; G.add(h); col0 = paint.color.clone(); };
       const W = new T.Color('#f7f8fa'); police = q => { if (!G) { if (!q) return; build(); } G.visible = q > 0; paint.color.copy(col0).lerp(W, e(q * 1.8)); L.forEach((l, i) => { const k = e((q * 1.75 - .25 - i * .055) / .28); l.m.visible = k > .01; l.m.scale.set(1, 1, 1); l.m.position.y = (1 - k) * .3; l.m.scale.y = Math.max(.01, k); }); const b = e((q - .55) / .3); B.visible = b > .01; B.scale.set(1, b, .2 + .8 * b); B.rotation.x = (1 - b) * Math.PI; txt.opacity = e((q - .7) / .25); };
       police.flash = (on, now) => { if (!G) return; const k = Math.floor(now / 90) % 8; red.emissiveIntensity = on && (k === 0 || k === 2) ? 5 : on ? .5 : 0; blue.emissiveIntensity = on && (k === 4 || k === 6) ? 5 : on ? .5 : 0; };
     }
