@@ -123,7 +123,7 @@
 
   // 소리
   // 폰 스피커는 약 300Hz 아래를 거의 못 내므로 엔진음에 높은 배음을 섞는다
-  let ac, out, eng, eng2, engF, engG, roadG, jetG, skidG, skidF, ev, hyF, nextBeep = 0, nextRev = 0;
+  let ac, out, eng, eng2, engF, engG, roadG, jetG, skidG, skidF, ev, hyF, nextRev = 0;
   const rec = {}, on = () => ac && ac.state === 'running' && save.snd;
   function wake() {
     if (!save.snd) return;
@@ -248,9 +248,14 @@
   $('bot').onclick = morph; $('mCam').onclick = nextCam; $('mTime').onclick = () => { setTime(myTime = (save.time + 1) % 3); toast(TIMES[save.time].n); store(); };
   // 가로 전체 화면: 자동 회전이 꺼져 있어도 옆으로 눕힌다. 안 되는 브라우저에서는 방법을 알려준다
   const APP = window.CityApp, wideB = $('mWide'); let laid = false; const isWide = () => APP ? laid : !!document.fullscreenElement, wideT = () => { wideB.textContent = isWide() ? '원래대로' : innerWidth > innerHeight ? '전체 화면' : '가로로'; };
-  wideB.onclick = async () => { $s('mo', false); if (APP) { laid = !laid; APP.wide(laid); return wideT(); } if (isWide()) return document.exitFullscreen(); const say = () => { if (innerWidth < innerHeight) toast('휴대폰의 자동 회전을 켜고 옆으로 돌려 주세요'); }; try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { return say(); } try { await screen.orientation.lock('landscape'); } catch (e) { say(); } };
+  wideB.onclick = async () => { if (APP) { laid = !laid; APP.wide(laid); return wideT(); } if (isWide()) return document.exitFullscreen(); const say = () => { if (innerWidth < innerHeight) toast('휴대폰의 자동 회전을 켜고 옆으로 돌려 주세요'); }; try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { return say(); } try { await screen.orientation.lock('landscape'); } catch (e) { say(); } };
   document.addEventListener('fullscreenchange', wideT); addEventListener('resize', wideT); wideT();
-  $('more').onclick = () => $s('mo', !document.body.classList.contains('mo')); addEventListener('pointerdown', e => { if (document.body.classList.contains('mo') && !e.target.closest('#menu,#side,#more')) $s('mo', false); }); $('menu').addEventListener('click', () => $s('mo', false));
+  // 설정: 큰 제목 하나 안에 묶음 셋. 한 번에 한 묶음만 펼친다
+  const heads = [...document.querySelectorAll('#menu .gh')], openG = n => { heads.forEach((h, i) => { h.setAttribute('aria-expanded', i === n); h.nextElementSibling.hidden = i !== n; }); }, menuT = () => { $('mCam').firstChild.data = '시점: ' + CAMS[camN]; $('mTime').firstChild.data = '시간: ' + TIMES[save.time].n; $('mSns').textContent = save.sns === false ? '센서음 켜기' : '센서음 끄기'; for (const b of document.querySelectorAll('#menu [data-for]')) b.setAttribute('aria-pressed', $(b.dataset.for).getAttribute('aria-pressed') === 'true'); };
+  const menuOn = v => { $s('mo', v); $('more').setAttribute('aria-expanded', !!v); if (v) menuT(); }, isMenu = () => document.body.classList.contains('mo'); openG(0); heads.forEach((h, i) => h.onclick = () => openG(h.getAttribute('aria-expanded') === 'true' ? -1 : i));
+  $('more').onclick = () => menuOn(!isMenu()); addEventListener('pointerdown', e => { if (isMenu() && !e.target.closest('#menu,#more')) menuOn(false); }, true);
+  for (const b of document.querySelectorAll('#menu [data-for]')) b.onclick = () => $(b.dataset.for).click(); $('mSns').onclick = () => { save.sns = save.sns === false; store(); };
+  $('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.matches('.gh')) return; if (b.matches('#mCam,#mTime,#mSnd,#mSns,[data-for=lamp]')) menuT(); else menuOn(false); });
   $('lamp').onclick = () => { lampOn = !lampOn; $('lamp').setAttribute('aria-pressed', lampOn); }; $('mSnd').onclick = () => { sound(!save.snd); store(); };
   let tt; function toast(s, ms = 1500) { const e = $('toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, ms); }
   if (kb) toast('키보드로 운전하세요. 전체 조작키는 숫자 7', 5000);
@@ -272,7 +277,7 @@
   const starsHtml = n => '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s>';
   $('mMis').onclick = () => { { const one = (m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`, pick = v => MISSIONS.map((m, i) => (m.bus ? 1 : m.cop ? 2 : 0) === v ? one(m, i) : '').join(''), A = '<h2>자동차 주차</h2>' + pick(0), B = '<h2>굴절버스 노선</h2>' + pick(1), D = '<h2>꼬마 경찰차 도둑 추격</h2>' + pick(2); $('list').innerHTML = save.type === 'arti' ? B + D + A : save.type === 'mini' ? D + B + A : A + B + D; } open('mis'); const nx = [...$('list').querySelectorAll('button')].find(b => !b.disabled && !save.stars[+b.dataset.i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
   // 미션 창과 안내 칸을 작게 또는 크게
-  const sizeUI = () => { const s = save.small !== false; $s('small', s); for (const b of document.querySelectorAll('.zoom')) { b.textContent = s ? '크게' : '작게'; b.setAttribute('aria-label', s ? '미션 안내 크게 보기' : '미션 안내 작게 보기'); } };
+  const sizeUI = () => { const s = save.small !== false; $s('small', s); for (const b of document.querySelectorAll('.zoom')) { b.textContent = b.id ? s ? '안내판 크게' : '안내판 작게' : s ? '크게' : '작게'; b.setAttribute('aria-label', s ? '미션 안내 크게 보기' : '미션 안내 작게 보기'); } };
   for (const b of document.querySelectorAll('.zoom')) b.onclick = () => { save.small = save.small === false; sizeUI(); store(); }; sizeUI();
   $('list').onclick = e => { const b = e.target.closest('button'); if (b) begin(+b.dataset.i); };
   // 들르는 곳이 있는 미션: leg번째 장소가 지금 목표다
@@ -470,10 +475,10 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     } else { const b = onFoot() ? foot.F : body(P, K); for (const o of coins) { if (!o.w === wide) continue; if (o.off) { if ((o.off -= dt) <= 0) { o.off = 0; o.m.visible = true; } } else if (Math.hypot(o.x - b.x, o.y - b.y) < 2.4 && !(P.h > 3)) { o.off = 60; o.m.visible = false; save.coins += 10; store(); tone(1200, .15, .08, 'sine'); toast('동전 10개'); } } }
   }
   const where = () => { let b = null, d = 1e9; for (const k of region.marks) { const q = Math.hypot(k[1] - P.x, k[2] - P.y); if (q < d) { d = q; b = k[0]; } } return `부산 강서구 강동동. ${b}${d < 1000 ? ' ' + Math.round(d / 10) * 10 + 'm' : ' ' + (d / 1000).toFixed(1) + 'km'}`; };
+  const sonar = SONAR.make({ canvas: $('sonar'), tone: (f, d, v) => tone(f, d, v) });
   function sensor(now) {
-    let lv = 0; if (!robo() && !onFoot() && Math.abs(P.v) < 4 && !(P.h > .1)) { const near = (wide ? region.obs(P.x, P.y) : OBS).filter(o => Math.abs(o.x - P.x) - Math.max(o.w, o.h) / 2 < (K.tr ? 17 : 8) && Math.abs(o.y - P.y) - Math.max(o.w, o.h) / 2 < (K.tr ? 17 : 8)); for (const [g, l] of [[.8, 1], [.5, 2], [.25, 3]]) if (near.some(o => push(body(P, K, g), o) || K.tr && push({ ...trailBody(P, K), w: K.tr.L + g * 2, h: K.tr.W + g * 2 }, o))) lv = l; }
-    const side = mission !== null || gear < 0 && !robo(); $('sense').hidden = lv < 2 || !side; $('sense').textContent = lv > 2 ? '25cm 이내' : '50cm 이내';
-    if (lv && gear < 0 && now > nextBeep) { nextBeep = now + [0, 600, 300, 110][lv]; tone(1000, .08, .12); }
+    const on = !robo() && !onFoot() && Math.abs(P.v) < 4 && !(P.h > .1) && !P.air && !paused && $('gar').hidden; if (!on) return sonar.step(now, null);
+    const b = body(P, K); sonar.step(now, { box: b, tail: K.tr ? trailBody(P, K) : null, v: P.v, gear, sound: save.sns !== false, obs: () => [...(wide ? region.obs(b.x, b.y) : OBS).filter(o => o.kind !== 'edge'), ...traffic.filter(t => !t.skip).map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W })), ...crowd.P.all.filter(p => p.on !== false && Math.abs(p.x - b.x) < 14 && Math.abs(p.y - b.y) < 14).map(p => ({ x: p.x, y: p.y, a: 0, w: .4, h: .4 }))] });
   }
   let shake = 0, snapCam = true, last = performance.now(), acc = 0, frame = 0, rollW = 0; const eye = new T.Vector3(), aim = new T.Vector3(), e2 = new T.Vector3(), a2 = new T.Vector3(), a3 = new T.Vector3();
   let camA = 0, shifted = false, slow = 0, ratio = Math.min(devicePixelRatio, 2);
@@ -481,7 +486,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   const was = {}, mark = () => { was.x = P.x; was.y = P.y; was.a = P.a; was.h = P.h || 0; bot.was = bot.t; bot.pph = bot.ph; was.r = P.ta - P.a; for (const t of traffic) { t.px = t.x; t.py = t.y; t.pa = t.a; } };
   const mix = (x0, y0, a0, o, k) => x0 === undefined || Math.hypot(o.x - x0, o.y - y0) > 1.5 ? o : { x: x0 + (o.x - x0) * k, y: y0 + (o.y - y0) * k, a: a0 + Math.atan2(Math.sin(o.a - a0), Math.cos(o.a - a0)) * k };
   const low = () => innerHeight < 521 && innerWidth > innerHeight;
-  const pit = COCKPIT.make({ ren, scene, spec: t => CARS[t], card: () => $('card').getBoundingClientRect(), menu: () => $('menu').getBoundingClientRect(), side: () => $('side').getBoundingClientRect(), get fly() { return !!K.fly; }, mode: v => $s('cock', v), label: b => { $('rcam').hidden = !b; if (b) $('rcam').style.cssText = `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`; $('sense').style.top = b ? b[1] + b[3] + 6 + 'px' : ''; } });
+  const pit = COCKPIT.make({ ren, scene, spec: t => CARS[t], card: () => { const c = $('card').getBoundingClientRect(), m = $('map').getBoundingClientRect(); return { right: c.right, bottom: Math.max(c.bottom, m.bottom) }; }, menu: () => $('more').getBoundingClientRect(), gear: () => $('gear').getBoundingClientRect().left, dock: y => { $('sonar').style.top = y ? y + 'px' : ''; }, side: () => $('side').getBoundingClientRect(), get fly() { return !!K.fly; }, mode: v => $s('cock', v), label: b => { $('rcam').hidden = !b; if (b) $('rcam').style.cssText = `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`; } });
   let swing = 0, tiltF = 0, tiltR = 0, cine = 1, cineK = 0;
   function draw(dt, now) {
     const al = Math.min(1, acc * 90); let c = body(mix(was.x, was.y, was.a, P, al), K); const garageOn = !$('gar').hidden;
@@ -534,7 +539,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (frame++ % 4 === 0) {
       map(); sensor(now); $('gas').classList.toggle('on', !!gasOn()); $('boost').classList.toggle('on', nitro.on); $('boost').classList.toggle('full', nitro.g === 1); $('boost').style.setProperty('--g', Math.round(nitro.g * 100) + '%'); $('boost').setAttribute('aria-label', `부스터 ${Math.round(nitro.g * 100)}%`); $('drift').classList.toggle('on', nitro.dr); if (longK !== !!K.tr) $s('long', longK = !!K.tr); $('brake').classList.toggle('on', !!brakeOn()); $('sp').textContent = Math.round((P.air ? Math.hypot(P.v, P.u) : Math.abs(P.v)) * 3.6); $('rp').textContent = robo() ? '로봇' : P.air ? `높이 ${Math.round(P.h)}m` : (Math.round(rpmOf(P.v, gasOn()) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng || robo(); $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
       const m = MISSIONS[mission]; $('hold').hidden = !m; $('hold').firstChild.style.width = Math.min(100, hold * 100) + '%';
-      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (m.cop ? cop.ph === 'change' ? '경찰차로 변신하고 있어요' : cop.ph !== 'run' ? '도둑을 붙잡고 있어요' : `${cop.d < m.reach ? '좋아요, 계속 붙으세요' : `도둑까지 ${Math.round(cop.d)}m`}. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : line.busy() ? `승객이 타고 내려요. 버스에 ${line.count()}명` : m.bus && !parked(P, K, cur()) ? `${cur().stop}로, 승객 ${line.count()}명. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : wide ? where() : '동전을 모으거나 미션을 고르세요';
+      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (m.cop ? cop.ph === 'change' ? '경찰차로 변신하고 있어요' : cop.ph !== 'run' ? '도둑을 붙잡고 있어요' : `${cop.d < m.reach ? '좋아요, 계속 붙으세요' : `도둑까지 ${Math.round(cop.d)}m`}. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : line.busy() ? `승객이 타고 내려요. 버스에 ${line.count()}명` : m.bus && !parked(P, K, cur()) ? `${cur().stop}로, 승객 ${line.count()}명. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : save.small !== false ? '' : wide ? where() : '동전을 모으거나 미션을 고르세요';
     }
     if (on()) {
       const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn();
@@ -574,7 +579,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     requestAnimationFrame(t => { last = t; loop(t); });
   }
   // 안드로이드 뒤로 가기: 열린 창을 닫거나 미션을 나간다. 할 일이 없으면 false
-  const back = () => { if (SH.every(i => $(i).hidden) && mission === null) return false; if (!$('mis').hidden) open(null); else if (!$('reg').hidden) open(null); else if (!$('gar').hidden) { open(null); store(); } else free(); return true; };
-  window.GAME = { pit, nitro, cop, line, camA: () => camA, shot, foot, joy, act, morph, bot, rig: () => rig, tick, back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, man, crowd, ren, scene, cam, time: v => v === undefined ? cityT : cityT = v, state: () => ({ mission, leg, clock, hitN, hp: hp(), hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
+  const back = () => { if (isMenu()) { menuOn(false); return true; } if (SH.every(i => $(i).hidden) && mission === null) return false; if (!$('mis').hidden) open(null); else if (!$('reg').hidden) open(null); else if (!$('gar').hidden) { open(null); store(); } else free(); return true; };
+  window.GAME = { pit, sonar, nitro, cop, line, camA: () => camA, shot, foot, joy, act, morph, bot, rig: () => rig, tick, back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, man, crowd, ren, scene, cam, time: v => v === undefined ? cityT : cityT = v, state: () => ({ mission, leg, clock, hitN, hp: hp(), hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }
