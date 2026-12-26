@@ -426,7 +426,10 @@
     // 뒤: 끝을 가로지르는 붉은 한 줄, 창 없는 뒷면, 두꺼운 검은 범퍼
     d.push([K.band(-1, -.871, .871, .852, .885, .008, 50), DK], [K.band(-1, -.871, .871, .2, .475, .016, 50), DK], [K.band(-1, -.4, .4, .3, .42, .022, 10), '#1b1d20'], [box(3.7, .06, 1.5, 0, .2, 0), DK]);
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .2, x, wr, z * (HW - .085), 28), '#17191c'], [disc(wr * .83, .21, x, wr, z * (HW - .085), 28), '#8a7446']);
-    geo.cab = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .005, b, tail: [-2, .85], aero: true, plate: [[2.135, .385, .46, .1], [-2.09, .36, .46, .1]] };
+    // 경찰차 옷: 창 아래 선을 따라 비스듬히 흐르는 띠. 뒷바퀴 덮개 위를 지나고 앞바퀴 앞에서 끝난다
+    const suit = [], sy = x => .745 - .04 * x; for (let i = 0; i < 12; i++) { const x1 = .94 - i * .24, x0 = x1 - .23, L = []; for (const z of [1, -1]) L.push([K.quad([x0, sy(x0)], [x1, sy(x1)], [x1, sy(x1) + .085], [x0, sy(x0) + .085], z, .013, 4, 3), '#1c4fb4'], [K.quad([x0, sy(x0) + .1], [x1, sy(x1) + .1], [x1, sy(x1) + .122], [x0, sy(x0) + .122], z, .014, 4, 1), '#ffd12e']); suit.push({ x: x1, g: merge(L) }); }
+    const dome = lamps(.92);
+    geo.cab = { suit, dome, cop: { top: [-.12, 1.398], side: [.2, .55, .46, .2], hood: [1.42, .838, .6, .26, -.315] }, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .005, b, tail: [-2, .85], aero: true, plate: [[2.135, .385, .46, .1], [-2.09, .36, .46, .1]] };
   }
   // 하늘을 나는 2인승: 2026년 공개 차량 사진에서 잰 비율. 폭 약 2,000, 축간거리 2,825mm는 공개 수치, 전장과 높이는 사진으로 추정
   {
@@ -452,7 +455,10 @@
     for (const z of [-.33, -.11, .11, .33]) d.push([new T.CylinderGeometry(.088, .07, .15, 18, 1, false).rotateZ(Math.PI / 2).translate(-2.36, .405, z), '#a4a8ad'], [new T.CylinderGeometry(.068, .068, .152, 18).rotateZ(Math.PI / 2).translate(-2.363, .405, z), '#151618']);
     const front = [], rear = [[K.band(-1, -.955, .955, .578, .602, .012, 44), '#fff']], bl = [];
     for (const z of [-1, 1]) { front.push([K.band(1, ...(z > 0 ? [.42, .9] : [-.9, -.42]), .398, .42, .012, 14), '#fff']); bl.push([[K.band(1, ...(z > 0 ? [.62, .92] : [-.92, -.62]), .3, .32, .04, 8), '#fff'], [K.band(-1, ...(z > 0 ? [.62, .95] : [-.95, -.62]), .606, .628, .014, 8), '#fff']]); }
-    geo.jet = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: HW - .01, b, tail: [-2.2, .82], aero: true, coal: true, plate: [[2.325, .27, .46, .1], [-2.375, .27, .46, .1]] };
+    // 경찰차 옷: 문에서는 낮게 가다가 뒷바퀴 앞에서 옆유리를 따라 치켜 올라가는 띠
+    const suit = [], sy = x => x > -.45 ? .6 : x > -1.05 ? .6 + (-.45 - x) * .225 : .735; for (let i = 0; i < 14; i++) { const x1 = .84 - i * .215, x0 = x1 - .206, L = []; for (const z of [1, -1]) L.push([K.quad([x0, sy(x0)], [x1, sy(x1)], [x1, sy(x1) + .08], [x0, sy(x0) + .08], z, .012, 4, 3), '#1c4fb4'], [K.quad([x0, sy(x0) + .092], [x1, sy(x1) + .092], [x1, sy(x1) + .112], [x0, sy(x0) + .112], z, .013, 4, 1), '#ffd12e']); suit.push({ x: x1, g: merge(L) }); }
+    const dome = lamps(1);
+    geo.jet = { suit, dome, cop: { top: [-.08, 1.142], side: [.2, .455, .46, .2], hood: [1.6, .788, .5, .22, -.27] }, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: HW - .01, b, tail: [-2.2, .82], aero: true, coal: true, plate: [[2.325, .27, .46, .1], [-2.375, .27, .46, .1]] };
   }
   // 연두색 탱크로리: 장난감 사진에서 잰 비율을 실제 트럭 크기로 키웠다. 앞머리와 탱크가 따로 꺾인다
   {

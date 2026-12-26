@@ -275,7 +275,7 @@
 
   document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { open(null); store(); });
   const starsHtml = n => '★'.repeat(n) + '<s>' + '★'.repeat(3 - n) + '</s>';
-  $('mMis').onclick = () => { { const one = (m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`, pick = v => MISSIONS.map((m, i) => (m.bus ? 1 : m.cop ? 2 : 0) === v ? one(m, i) : '').join(''), A = '<h2>자동차 주차</h2>' + pick(0), B = '<h2>굴절버스 노선</h2>' + pick(1), D = '<h2>경찰차 도둑 추격</h2><div id="cops"><span>경찰차 고르기</span>' + ['boxy', 'mini'].map(t => `<button data-cop="${t}" aria-pressed="${copCar() === t}">${CARS[t].name}</button>`).join('') + '</div>' + pick(2); $('list').innerHTML = save.type === 'arti' ? B + D + A : save.type === 'mini' || mission !== null && MISSIONS[mission].cop ? D + B + A : A + B + D; } open('mis'); const nx = [...$('list').querySelectorAll('[data-i]')].find(b => !b.disabled && !save.stars[+b.dataset.i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
+  $('mMis').onclick = () => { { const one = (m, i) => `<button data-i="${i}" ${i && !m.free && !save.stars[i - 1] ? 'disabled' : ''}><span>${i + 1}. ${m.name}</span><span class="st">${starsHtml(save.stars[i] || 0)}</span></button>`, pick = v => MISSIONS.map((m, i) => (m.bus ? 1 : m.cop ? 2 : 0) === v ? one(m, i) : '').join(''), A = '<h2>자동차 주차</h2>' + pick(0), B = '<h2>굴절버스 노선</h2>' + pick(1), D = '<h2>경찰차 도둑 추격</h2><div id="cops"><span>경찰차 고르기</span>' + COPS.map(t => `<button data-cop="${t}" aria-pressed="${copCar() === t}">${CARS[t].name}</button>`).join('') + '</div>' + pick(2); $('list').innerHTML = save.type === 'arti' ? B + D + A : ['mini', 'cab', 'jet'].includes(save.type) || mission !== null && MISSIONS[mission].cop ? D + B + A : A + B + D; } open('mis'); const nx = [...$('list').querySelectorAll('[data-i]')].find(b => !b.disabled && !save.stars[+b.dataset.i]); if (nx) nx.scrollIntoView({ block: 'center' }); };
   // 미션 창과 안내 칸을 작게 또는 크게
   const sizeUI = () => { const s = save.small !== false; $s('small', s); for (const b of document.querySelectorAll('.zoom')) { b.textContent = b.id ? s ? '안내판 크게' : '안내판 작게' : s ? '크게' : '작게'; b.setAttribute('aria-label', s ? '미션 안내 크게 보기' : '미션 안내 작게 보기'); } };
   for (const b of document.querySelectorAll('.zoom')) b.onclick = () => { save.small = save.small === false; sizeUI(); store(); }; sizeUI();
@@ -315,7 +315,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (m.rider) { goal.visible = false; if (!v) { [man.x, man.y] = door(); man.root.visible = true; thud(); } man.mode = v ? 'in' : 'out'; return; }
     if (!v) return finish(true); leg++; mark1(); tone(784, .2, .1, 'triangle'); toast(v.ok);
   }
-  const copCar = () => save.cop === 'mini' ? 'mini' : 'boxy';
+  const COPS = ['boxy', 'mini', 'cab', 'jet'], copCar = () => COPS.includes(save.cop) ? save.cop : 'boxy';
   function begin(i) {
     if (wide) go(-1);                                     // 미션은 주차 도시에서 한다
     const mb = MISSIONS[i].bus, need = mb ? 'arti' : MISSIONS[i].cop ? copCar() : ''; if (need ? save.type !== need : save.was) { const w = save.was || save.type; delete save.was; if (need && need !== w) save.was = w; swap(need || w); }
@@ -442,7 +442,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (kw && !robo() && !onFoot()) turn = Math.max(-LOCK(), Math.min(LOCK(), turn + kw * (K.lock && !robo() ? 13 : 5) * dt));
     else if (grab === null) turn *= Math.exp(-(K.lock && !robo() ? Math.min(3, Math.abs(P.v) * .4) : 5) * dt);   // 트럭 핸들은 실제처럼 굴러갈 때만 저절로 풀린다
     const x0 = P.x, y0 = P.y, a0 = P.a, I = { gas: busy() || onFoot() ? 0 : robo() ? inp.gas : gasOn(), brake: busy() || onFoot() ? 1 : robo() ? inp.brake : brakeOn(), hand: 0, wheel: turn / LOCK(), gear }; ta0 = P.ta;
-    P.up = K.fly && !busy() && !robo() && !onFoot() ? (inp.up || keys.KeyT ? 1 : 0) - (inp.dn || keys.KeyG ? 1 : 0) : 0; if (P.up > 0 && !P.air) { if (hp() <= 0) { if (edgeT <= 0) { edgeT = 2; toast('차가 고장나 날 수 없어요. 차고에서 수리하세요'); } } else { P.air = 1; if (P.vh < 0) P.vh = 0; } }
+    P.up = K.fly && !busy() && !robo() && !onFoot() ? (inp.up || keys.KeyT ? 1 : 0) - (inp.dn || keys.KeyG ? 1 : 0) : cop.on && busy() && P.air ? -1 : 0; if (P.up > 0 && !P.air) { if (hp() <= 0) { if (edgeT <= 0) { edgeT = 2; toast('차가 고장나 날 수 없어요. 차고에서 수리하세요'); } } else { P.air = 1; if (P.vh < 0) P.vh = 0; } }
     const wheels = !robo() && !onFoot() && !busy() && !P.air && !(P.h > .1) && !K.tr; nitro.tick(dt, P, I.wheel, gear, inp.drift || keys.Space, inp.boost || keys.ShiftLeft || keys.ShiftRight, wheels); if (nitro.dr) { I.hand = 1; I.gas = 1; if (!inp.brake && !keys.ArrowDown && !keys.KeyS) I.brake = 0; } I.boost = nitro.on; if (nitro.on) I.gas = 1;
     if (robo()) stomp(dt, I.gas, I.brake || I.hand, I.wheel); else if (P.air) fly(P, KD, { ...I, up: P.up }, dt); else step(P, KD, I, dt); if (K.tr && !robo()) trail(P, K);
     if (K.hy && !robo()) hybrid(P, K, onFoot() ? 0 : gasOn(), gear, dt);

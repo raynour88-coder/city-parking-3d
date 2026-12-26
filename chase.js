@@ -1,4 +1,4 @@
-// 도둑 추격: 꼬마 경차나 네모 SUV가 경찰차로 변신해 달아나는 차를 쫓는다. 도둑은 막히면 비켜 가고, 많이 벌어지면 느려진다
+// 도둑 추격: 꼬마 경차, 네모 SUV, 금빛 로보캡, 하늘 로드스터가 경찰차로 변신해 달아나는 차를 쫓는다. 도둑은 막히면 비켜 가고, 많이 벌어지면 느려진다
 (function () {
   const T = THREE, H = Math.PI / 2, DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t), ang = a => Math.atan2(Math.sin(a), Math.cos(a));
   function make(X) {
@@ -28,7 +28,7 @@
     }
     function tick(dt, me, P, obs, list, now) {              // 잡아서 다 끝나면 true
       if (!m) return false; C.t += dt; was = { x: t.x, y: t.y, a: t.a }; bumpT -= dt;
-      const d = C.d = Math.hypot(me.x - t.x, me.y - t.y); let want = 0;
+      const d = C.d = Math.hypot(me.x - t.x, me.y - t.y, P.h || 0); let want = 0;
       if ((C.ph === 'run' || C.ph === 'stop' || C.ph === 'change' && C.t > 2.2) && (wail -= dt) <= 0) { wail = 1.1; C.hi = !C.hi; X.siren(C.hi, 1.16); }   // 웨에엥 하고 오르내린다
       if (C.ph === 'change') {
         const q = C.t / 2.4; X.dress(q); if (q > .08 && !C.a) { C.a = 1; X.tone(300, .5, .06, 'sawtooth'); } if (q > .62 && C.a === 1) { C.a = 2; X.tone(140, .2, .2, 'sine'); X.tone(1200, .3, .06, 'sine'); }
@@ -41,7 +41,8 @@
         if (C.g >= 1) { C.ph = 'stop'; C.t = 0; X.toast('잡았어요! 도둑 차가 멈춥니다', 2600); X.tone(1040, .3, .1, 'triangle'); }
       } else if (C.ph === 'stop') {
         want = t.c.turn ? 5 : 0; if (!t.c.turn) t.c.off += (Math.min(2.6, 2.6) - t.c.off) * Math.min(1, dt * t.v * .3);
-        if (!want && t.v < .05 && C.t > .8) { C.ph = 'arrest'; C.t = 0; const L = [t.x + Math.sin(t.a) * 1.3, t.y - Math.cos(t.a) * 1.3]; Object.assign(thug, { x: L[0], y: L[1], a: t.a + Math.PI, on: true, sit: 0, wave: 0, amp: 0 }); const b = me, l = b.a - H; Object.assign(cop, { x: b.x + Math.cos(l) * 1.3, y: b.y + Math.sin(l) * 1.3, a: b.a, on: true, sit: 0, wave: 0, amp: 0 }); X.tone(95, .16, .3, 'sine'); }
+        if (!want && t.v < .05 && C.t > .8 && (!P.air && !(P.h > .5) || C.t > 9)) {   // 하늘을 날던 경찰차는 내려앉을 때까지 기다린다. 옥상이나 물 위라 못 내리면 도둑 옆에서 나타난다
+          C.ph = 'arrest'; C.t = 0; const L = [t.x + Math.sin(t.a) * 1.3, t.y - Math.cos(t.a) * 1.3]; Object.assign(thug, { x: L[0], y: L[1], a: t.a + Math.PI, on: true, sit: 0, wave: 0, amp: 0 }); const b = me, l = b.a - H; Object.assign(cop, { x: b.x + Math.cos(l) * 1.3, y: b.y + Math.sin(l) * 1.3, a: b.a, on: true, sit: 0, wave: 0, amp: 0 }); if (P.h > .5) { cop.x = t.x - Math.cos(t.a) * 6; cop.y = t.y - Math.sin(t.a) * 6; } X.tone(95, .16, .3, 'sine'); }
       } else if (C.ph === 'arrest') {
         const bx = thug.x - Math.cos(t.a) * 1.15, by = thug.y - Math.sin(t.a) * 1.15, dx = bx - cop.x, dy = by - cop.y, q = Math.hypot(dx, dy), go = q > .08; if (go) { const s = Math.min(q, (q > 6 ? 4.6 : 2.8) * dt); cop.x += dx / q * s; cop.y += dy / q * s; cop.a += ang(Math.atan2(dy, dx) - cop.a) * Math.min(1, 9 * dt); } else cop.a += ang(t.a - cop.a) * Math.min(1, 9 * dt);
         cop.run = q > 6 ? 1 : .3; cop.amp += ((go ? 1 : 0) - cop.amp) * Math.min(1, 8 * dt); cop.ph += (go ? 9 : 0) * dt; thug.wave += (1 - thug.wave) * Math.min(1, 5 * dt); if (!go && !C.e) { C.e = C.t; X.toast('도둑을 체포했어요', 2200); X.tone(784, .2, .1, 'triangle'); } if (C.e && C.t > C.e + 1.9 || C.t > 12) { C.e = 0; if (C.n < C.of) { next(me); return false; } C.ph = 'end'; return true; }
@@ -51,7 +52,7 @@
     }
     // 도둑 차에 살짝 부딪히면 접촉으로 세지 않고 더 빨리 잡힌다
     function touch(b, P) {
-      if (!m || C.ph === 'change') return; const h = X.push(b, { x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W }); if (!h) return; P.x += h[0] * h[2]; P.y += h[1] * h[2]; if (bumpT < 0 && C.ph === 'run') { bumpT = 1.2; C.g = Math.min(1, C.g + .22); t.v *= .72; X.jolt(); } P.v = Math.min(P.v, Math.max(0, t.v) + .4);
+      if (!m || C.ph === 'change' || P.h > 1.6) return; const h = X.push(b, { x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W }); if (!h) return; P.x += h[0] * h[2]; P.y += h[1] * h[2]; if (bumpT < 0 && C.ph === 'run') { bumpT = 1.2; C.g = Math.min(1, C.g + .22); t.v *= .72; X.jolt(); } P.v = Math.min(P.v, Math.max(0, t.v) + .4);
     }
     function draw(al, now, night) {
       if (!m) return; const k = was.x === undefined || Math.hypot(t.x - was.x, t.y - was.y) > 2 ? 1 : al, x = was.x === undefined ? t.x : was.x + (t.x - was.x) * k, y = was.y === undefined ? t.y : was.y + (t.y - was.y) * k, a = was.a === undefined ? t.a : was.a + ang(t.a - was.a) * k;
