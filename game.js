@@ -246,6 +246,11 @@
 
   let camN = 0; const CAMS = ['뒤에서', '위에서', '운전석'], nextCam = () => { camN = (camN + 1) % 3; orb = tilt = 0; toast('시점: ' + CAMS[camN]); };
   $('bot').onclick = morph; $('mCam').onclick = nextCam; $('mTime').onclick = () => { setTime(myTime = (save.time + 1) % 3); toast(TIMES[save.time].n); store(); };
+  // 가로 전체 화면: 자동 회전이 꺼져 있어도 옆으로 눕힌다. 안 되는 브라우저에서는 방법을 알려준다
+  const APP = window.CityApp, wideB = $('mWide'); let laid = false; const isWide = () => APP ? laid : !!document.fullscreenElement, wideT = () => { wideB.textContent = isWide() ? '원래대로' : innerWidth > innerHeight ? '전체 화면' : '가로로'; };
+  wideB.onclick = async () => { $s('mo', false); if (APP) { laid = !laid; APP.wide(laid); return wideT(); } if (isWide()) return document.exitFullscreen(); const say = () => { if (innerWidth < innerHeight) toast('휴대폰의 자동 회전을 켜고 옆으로 돌려 주세요'); }; try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { return say(); } try { await screen.orientation.lock('landscape'); } catch (e) { say(); } };
+  document.addEventListener('fullscreenchange', wideT); addEventListener('resize', wideT); wideT();
+  $('more').onclick = () => $s('mo', !document.body.classList.contains('mo')); addEventListener('pointerdown', e => { if (document.body.classList.contains('mo') && !e.target.closest('#menu,#side,#more')) $s('mo', false); }); $('menu').addEventListener('click', () => $s('mo', false));
   $('lamp').onclick = () => { lampOn = !lampOn; $('lamp').setAttribute('aria-pressed', lampOn); }; $('mSnd').onclick = () => { sound(!save.snd); store(); };
   let tt; function toast(s, ms = 1500) { const e = $('toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, ms); }
   if (kb) toast('키보드로 운전하세요. 전체 조작키는 숫자 7', 5000);
@@ -475,6 +480,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   // 계산은 1초에 90번, 화면은 60번이나 120번이라 그대로 그리면 차가 떨린다. 직전 위치와 현재 위치 사이를 이어 그린다
   const was = {}, mark = () => { was.x = P.x; was.y = P.y; was.a = P.a; was.h = P.h || 0; bot.was = bot.t; bot.pph = bot.ph; was.r = P.ta - P.a; for (const t of traffic) { t.px = t.x; t.py = t.y; t.pa = t.a; } };
   const mix = (x0, y0, a0, o, k) => x0 === undefined || Math.hypot(o.x - x0, o.y - y0) > 1.5 ? o : { x: x0 + (o.x - x0) * k, y: y0 + (o.y - y0) * k, a: a0 + Math.atan2(Math.sin(o.a - a0), Math.cos(o.a - a0)) * k };
+  const low = () => innerHeight < 521 && innerWidth > innerHeight;
   const pit = COCKPIT.make({ ren, scene, spec: t => CARS[t], card: () => $('card').getBoundingClientRect(), menu: () => $('menu').getBoundingClientRect(), side: () => $('side').getBoundingClientRect(), get fly() { return !!K.fly; }, mode: v => $s('cock', v), label: b => { $('rcam').hidden = !b; if (b) $('rcam').style.cssText = `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`; $('sense').style.top = b ? b[1] + b[3] + 6 + 'px' : ''; } });
   let swing = 0, tiltF = 0, tiltR = 0, cine = 1, cineK = 0;
   function draw(dt, now) {
@@ -505,7 +511,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (garageOn) { const g = now / 4000 + orb, gr = K.cam ? 21 : K.tr ? 17 : save.type === 'truck' ? 7.2 : 6.2, m = K.cam ? 4.2 : K.tr ? 3.6 : 0; e2.set(c.x - f[0] * m + Math.cos(g) * gr, K.tr ? 5.5 : 3.1, c.y - f[1] * m + Math.sin(g) * gr); a2.set(c.x - f[0] * m, K.tr ? 1.6 : .6, c.y - f[1] * m); }
     else if (camN === 0) { const a = camA + orb, r = K.cam ? K.cam[p ? 0 : 1][0] : K.tr ? (p ? 21 : 18) : p ? 9 : 7.4, h = (K.cam ? K.cam[p ? 0 : 1][1] : K.tr ? (p ? 9.5 : 7.5) : p ? 4.6 : 3.1) + tilt * 7; e2.set(c.x - Math.cos(a) * r, h, c.y - Math.sin(a) * r); a2.set(c.x + Math.cos(a) * 2.5, p ? .1 : .8, c.y + Math.sin(a) * 2.5); }
     else if (camN === 1) { const m = K.tr ? 4 : 0; e2.set(c.x - f[0] * (.1 + m), (p ? 21 : 17) + m * 3.5, c.y - f[1] * (.1 + m)); a2.set(c.x - f[0] * ((p ? 1.2 : .5) + m), 0, c.y - f[1] * ((p ? 1.2 : .5) + m)); up = 1; }
-    else { const a = c.a + orb, [h, fx] = pit.eye(save.type); e2.set(c.x - f[1] * -.35 + f[0] * fx, h, c.y + f[0] * -.35 + f[1] * fx); a2.set(e2.x + Math.cos(a) * 10, h - (p ? 1.5 : 1.15) - tilt * 5, e2.z + Math.sin(a) * 10); }
+    else { const a = c.a + orb, [h, fx] = pit.eye(save.type); e2.set(c.x - f[1] * -.35 + f[0] * fx, h, c.y + f[0] * -.35 + f[1] * fx); a2.set(e2.x + Math.cos(a) * 10, h - (p ? 1.5 : low() ? 1.3 : 1.15) - tilt * 5, e2.z + Math.sin(a) * 10); }
     if (fk) { const a = camA + orb; if (camN === 0) { a3.set(c.x - Math.cos(a) * (p ? 5.2 : 4.6), (p ? 2.7 : 2.2) + tilt * 5, c.y - Math.sin(a) * (p ? 5.2 : 4.6)); e2.lerp(a3, fk); a3.set(c.x + Math.cos(a), p ? .75 : 1.1, c.y + Math.sin(a)); a2.lerp(a3, fk); } else if (camN === 1) e2.y -= 6 * fk; else { a3.set(c.x + Math.cos(c.a) * .16, 1.62, c.y + Math.sin(c.a) * .16); e2.lerp(a3, fk); a3.set(c.x + Math.cos(a) * 10, .9, c.y + Math.sin(a) * 10); a2.lerp(a3, fk); } }
     // 긴 차 옆에 서 있을 때는 카메라가 차 속으로 들어가지 않게 사람이 있는 쪽으로 비켜난다
     if (fk && K.tr && camN === 0 && !garageOn) for (const b of [trailBody(P, K), body(P, K)]) { const ca = Math.cos(b.a), sa = Math.sin(b.a), u = (e2.x - b.x) * ca + (e2.z - b.y) * sa, v = (e2.z - b.y) * ca - (e2.x - b.x) * sa, q = (fp.y - b.y) * ca - (fp.x - b.x) * sa < 0 ? -1 : 1, m = (b.h / 2 + 1) * Math.min(1, fk * 2.5); if (Math.abs(u) < b.w / 2 + 1 && v * q < m) { const k = m - v * q; e2.x -= sa * k * q; e2.z += ca * k * q; if (foot.F.ph === 'walk') { e2.y += k * .45; a3.set(c.x, a2.y + .25, c.y); a2.lerp(a3, Math.min(1, k)); } } }
@@ -522,7 +528,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (garageOn !== shifted) { shifted = garageOn; if (shifted) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (p ? .29 : .33), innerWidth, innerHeight); else { cam.clearViewOffset(); snapCam = true; } }
     // 속도감: 빨라질수록 시야가 넓어진다
     const inCar = camN === 2 && !garageOn && !fk && !fp && !(bt > 0) && !robo() && cineK < .002;
-    const sp0 = Math.abs(P.v), fovT = inCar ? (p ? 78 : 64) + (css.matches ? 0 : Math.min(4, sp0 * .12) + nitro.k * 6) : (p ? 66 : 55) + (garageOn || camN === 1 || css.matches ? 0 : Math.min(17, sp0 * .55) + nitro.k * 11); if (Math.abs(fovT - cam.fov) > .02) { cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+    const sp0 = Math.abs(P.v), fovT = inCar ? (p ? 78 : low() ? 70 : 64) + (css.matches ? 0 : Math.min(4, sp0 * .12) + nitro.k * 6) : (p ? 66 : 55) + (garageOn || camN === 1 || css.matches ? 0 : Math.min(17, sp0 * .55) + nitro.k * 11); if (Math.abs(fovT - cam.fov) > .02) { cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     const t = TIMES[save.time].p; sun.position.set(c.x + t[0], t[1], c.y + t[2]); sun.target.position.set(c.x, 0, c.y); sky.position.set(c.x, 0, c.y); city.sky.position.set(c.x, 0, c.y);
     $('rim').setAttribute('transform', `rotate(${turn * 57.3})`); const rev = Math.abs(turn) / 6.283, tell = K.lock && rev > .1; $('rev').style.display = tell ? '' : 'none'; if (tell) $('revT').textContent = (turn < 0 ? '◀' : '') + rev.toFixed(1) + (turn > 0 ? '▶' : '');
     if (frame++ % 4 === 0) {
@@ -554,7 +560,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
       if (live && gear < 0 && now > nextRev) { nextRev = now + 1000; tone(880, .28, .07, 'sine'); }   // 후진 알림
     }
     if (region) region.root.visible = wide; city.tuft(c.x, c.y, wide ? region.bare : city.lawn, wide !== tuftW); tuftW = wide; if (!wide) city.cars(c.x, c.y); crowd.sync(c.x, c.y); if (!wide) props.lights(cityT);
-    if (inCar) pit.render({ type: save.type, c, K, H, cam, dt, turn, steer: P.steer, gear, v: P.v, rpm: rpmOf(P.v, gasOn()), load: P.load, hp: hp(), sig, haz, lit: sigLit, root: car.root, paint: car.coat.color, tr: K.tr ? trailBody(P, K) : null, hemi, sun, map: $('map'), place: wide ? '강서구 강동동' : '주차 도시', fast: slow < .019, slow: slow > .03 }); else { pit.off(); ren.render(scene, cam); }
+    if (inCar) pit.render({ wide: low(), type: save.type, c, K, H, cam, dt, turn, steer: P.steer, gear, v: P.v, rpm: rpmOf(P.v, gasOn()), load: P.load, hp: hp(), sig, haz, lit: sigLit, root: car.root, paint: car.coat.color, tr: K.tr ? trailBody(P, K) : null, hemi, sun, map: $('map'), place: wide ? '강서구 강동동' : '주차 도시', fast: slow < .019, slow: slow > .03 }); else { pit.off(); ren.render(scene, cam); }
   }
   function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now; slow = slow * .97 + dt * .03; if (slow > .034 && ratio > 1 && frame > 90) { ratio = Math.max(1, ratio - .4); ren.setPixelRatio(ratio); size(); slow = 0; frame = 0; } /* 느린 폰은 해상도를 낮춤 */ if (!paused) for (acc += dt; acc >= 1 / 90 && !paused; acc -= 1 / 90) { mark(); tick(1 / 90); } draw(dt, now); }
   const size = () => { const w = innerWidth, h = innerHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 55; cam.updateProjectionMatrix(); }; addEventListener('resize', size);
