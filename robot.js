@@ -191,7 +191,7 @@
   const duty = run => .62 - run * .29;                    // 한 걸음 중 발이 땅에 닿아 있는 비율
   // o: 눈빛과 쇠의 색을 바꿀 때 { eye, metal }
   function make(car, type, o = {}) {
-    const K = CARS[type], hw = K.W / 2, box = new T.Box3(); for (const m of car.hull.children) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
+    const K = CARS[type], hw = K.W / 2, box = new T.Box3(); for (const m of car.hull.children.filter(m => m.geometry)) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
     const H = Math.min(box.max.y, 2.6), S = Math.max(.82, Math.min(1.3, Math.cbrt(K.L * K.W * H / 13))), tree = plan(type, hw, H), off = car.hull.position.y, kit = kits[type] = kits[type] || mech(type), st = STYLE[type], TARGET = targets(st), steelM = steel.clone(), glowM = glow.clone(), WX = [st.wide, st.arm, st.leg], thick = kit.map(e => e.j >= TH ? st.leg : e.j >= UA ? st.arm : 1); steelM.color.set(o.metal || st.metal); glowM.color.set(o.eye || st.eye);
     const grp = new T.Group(), nP = NAMES.length, bones = [], N = nP + kit.length; for (let i = 0; i < N; i++) { const b = new T.Bone(); b.matrixAutoUpdate = false; bones.push(b); }
     const skel = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), bb = NAMES.map(() => new T.Box3()), own = [];
@@ -199,7 +199,7 @@
     const skin = (g, idx) => { const I = new Uint16Array(idx.length * 4), w = new Float32Array(idx.length * 4); idx.forEach((b, i) => { I[i * 4] = b; w[i * 4] = 1; }); g.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); return g; };
     // 차 조각
     const v = V();
-    for (const m of car.hull.children) {
+    for (const m of car.hull.children.filter(m => m.geometry)) {
       const lists = NAMES.map(() => []), { A, sz } = slice(m.geometry, tree, off, lists), n = lists.reduce((s, l) => s + l.length, 0); if (!n) continue;
       const out = A.map(a => new Float32Array(n * a[2])), idx = []; let i = 0;
       lists.forEach((l, b) => { for (const p of l) { let k = 0; A.forEach((a, q) => { for (let j = 0; j < a[2]; j++) out[q][i * a[2] + j] = p[k++]; }); if (Math.abs(p[2]) < hw * 1.05) bb[b].expandByPoint(v.set(p[0], p[1], p[2])); idx.push(b); i++; } });
