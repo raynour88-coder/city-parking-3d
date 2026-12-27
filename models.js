@@ -1,4 +1,4 @@
-// 3D 모델: 자동차 네 종류와 도시. 정적인 것은 합쳐서 그리기 횟수를 줄인다.
+// 3D 모델: 자동차와 도시. 정적인 것은 합쳐서 그리기 횟수를 줄인다.
 (function () {
   THREE.ColorManagement.legacyMode = false; // 색 문자열을 sRGB로 해석
   const T = THREE, C = c => new T.Color(c), { CARS, TYPES } = RULES;
@@ -308,6 +308,81 @@
     d.push([seam(r0, [[-.74, 1.135], [.74, 1.135]], .012, .006), '#0c0d0f'], [box(.02, .014, .34, r0(0, 1.18)[0] - .004, 1.185, 0), '#7d1420']);
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .22, x, wr, z * (HW - .12), 24), '#17191c'], [disc(wr * .7, .23, x, wr, z * (HW - .12), 24), '#8f959b']);
     geo.coupe = { paint: merge(p), detail: merge(d), glass: merge(G), chrome: merge(C1), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...G, ...C1, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .05, b, tail: [-2.25, 1.1], twin: true, plate: [[f0(0, .56)[0] + .025, .56, .52, .11], [r0(0, .66)[0] - .03, .66, .52, .11]] };
+  }
+  // 개인택시: 사용자가 꾸민 장난감 택시의 사진에서 잰 비율. 흰 차체와 검은 아랫단, 탄소 무늬 보닛, 튀어나오는 전조등, 노란 택시 딱지, 지붕의 마름모 표시등
+  {
+    const b = CARS.taxi.base / 2, wr = .3, R = .345, HW = .81, d = [], p = [], G = [], C1 = [], front = [], rear = [], bl = [[], []], BK = '#101113', CL = '#1b1c1f', GL = '#4d3a37', CU = '#a8573a', X0 = -2.05, X1 = 2.04, low = .21;
+    const K = shell({ HW, X0, X1, low, DF: .3, DR: .24, NF: 4.2, NR: 5, soft: .12, eave: .88, bulge: 1.05,
+      top: [[X0, .885], [-1.9, .93], [-1.02, 1.235], [-.75, 1.3], [-.4, 1.335], [-.02, 1.32], [.16, 1.27], [.84, .945], [1.4, .865], [1.8, .765], [X1, .69]],
+      belt: [[X0, .84], [-1.6, .865], [.75, .855], [1.4, .79], [1.8, .705], [X1, .62]], roof: [[X0, .73], [-1.8, .69], [-1, .6], [0, .565], [.2, .575], [.82, .69], [1.5, .71], [X1, .71]],
+      lean: (x, y) => x > 1.7 ? -Math.max(0, y - .57) * .55 * Math.min(1, (x - 1.7) / .3) : 0,
+      mod: (x, y, a) => { let X = x, A = a; X += ss(1.8, 1.98, x) * .06 * (1 - ss(.5, .63, y)) - (1 - ss(-1.98, -1.84, x)) * .05 * (1 - ss(.515, .54, y)); if (a > .3) for (const c of [b, -b]) A += .02 * hump(Math.hypot(x - c, Math.max(0, y - wr)) - R - .02, .07) * (1 - ss(.6, .8, y)); return [X, y, A]; } });
+    const D = decals(K, [[b, wr, R], [-b, wr, R]]), { patch, seam, S, F, U, sym } = D, f0 = F(1), r0 = F(-1);
+    p.push([D.body(), '#fff']); for (const g of D.liner(low)) d.push([g, '#08090a']); d.push([box(1.6, .06, 1.35, 0, .225, 0), '#111316'], [box(3.8, .06, .85, 0, .235, 0), '#111316']);
+    for (const z of [1, -1]) {
+      const Sd = S(z), P = (L, c, off = .006, h) => d.push([patch(Sd, L, off, h), c]), J = '#0c0d0f', w = .012;
+      for (const c of [b, -b]) P(D.ring(c, wr, R, .055, low), CL, .004, .014);
+      P([[.81, low], [.79, .43], [-.79, .43], [-.81, low]], CL, .004, .008); P([[.82, .505], [.8, .55], [-.8, .55], [-.82, .505]], BK, .005, .01);   // 검은 아랫단과 옆 몰딩
+      P([[-1.6, .505], [-1.6, .545], [-1.84, .545], [-1.84, .505]], BK, .005, .008); P([[-1.6, low], [-1.58, .36], [-1.84, .36], [-1.84, low]], CL, .004, .006); P([[1.58, low], [1.5, .575], [1.8, .575], [1.8, low]], CL, .004, .004);
+      // 창 둘: 흰 기둥이 사이에 있고 테두리만 검다
+      P([[.66, .87], [.13, 1.215], [-.47, 1.25], [-.55, .87]], BK); P([[-.63, .875], [-.63, 1.24], [-.92, 1.2], [-1.6, .935], [-1.62, .89]], BK);
+      G.push([patch(Sd, [[.55, .892], [.11, 1.187], [-.44, 1.22], [-.5, .892]], .011), GL], [patch(Sd, [[-.68, .9], [-.68, 1.208], [-.9, 1.176], [-1.53, .93], [-1.53, .91]], .011), GL]);
+      P([[.72, .826], [.7, .868], [-.58, .868], [-.58, .826]], BK, .008);
+      d.push([seam(Sd, [[.72, .85], [.74, .7], [.72, .3]], w), J], [seam(Sd, [[-.59, 1.24], [-.59, .3]], w), J], [seam(Sd, [[1.75, .69], [.84, .845]], .008), J], [seam(Sd, [[-1.62, .8], [-1.78, .8], [-1.78, .66], [-1.62, .66], [-1.62, .8]], .006), '#5d6166']);
+      P(oval(-.47, .8, .07, .02, 14), BK, .012);
+      d.push([pod(.09, .12, .2, .57, .95, z * .96, .5), BK], [box(.06, .04, .16, .57, .9, z * .82), BK], [pod(.02, .09, .16, .525, .95, z * .96, .5), '#5d6a75']);
+      for (const c of [b, -b]) d.push([box(.02, .22, .2, c - R - .03, .245, z * (HW - .12)), '#0d0e10']);   // 흙받기
+      bl[z > 0 ? 1 : 0].push([patch(Sd, [[1.62, .6], [1.62, .635], [1.82, .625], [1.82, .592]], .012), '#fff']);
+    }
+    // 앞유리, 검은 해치와 열선이 있는 뒷유리
+    d.push([patch(U, [[.86, -.99], [.9, 0, 1], [.86, .99], [.5, .97], [.17, .93], [.12, 0, 1], [.17, -.93], [.5, -.97]], .006, 0, .09), BK]); G.push([patch(U, [[.8, -.9], [.84, 0, 1], [.8, .9], [.5, .88], [.23, .85], [.18, 0, 1], [.23, -.85], [.5, -.88]], .012, 0, .09), GL]);
+    for (const w0 of [-.62, .04]) d.push([seam(U, [[.84, w0], [.76, w0 + .62]], .014, .02), '#050607']);
+    d.push([patch(U, [[-1.0, -.99], [-1.0, .99], [-1.5, .99], [-2.03, .99], [-2.03, -.99], [-1.5, -.99]], .006, 0, .09), BK], [patch(U, [[-1.12, -.8], [-1.12, .8], [-1.8, .82], [-1.8, -.82]], .009, 0, .09), '#2a2c30']); G.push([patch(U, [[-1.15, -.75], [-1.15, .75], [-1.77, .77], [-1.77, -.77]], .013, 0, .09), GL]);
+    for (let i = 0; i < 11; i++) { const x = -1.19 - i * .053; d.push([seam(U, [[x, -.7], [x, 0], [x, .7]], .007, .016), CU]); }
+    // 앞: 가로 줄 그릴, 검은 범퍼, 주황 등
+    d.push([patch(f0, sym([[0, .575], [1.0, .575], [1.0, .6], [.78, .69], [0, .69]]), .008), BK]); for (const y of [.598, .622, .646]) d.push([seam(f0, [[-.38, y], [0, y], [.38, y]], .007, .016), '#4a4e54']);
+    d.push([patch(f0, sym([[0, low], [1.06, low], [1.06, .57], [0, .57]]), .014, .006), CL], [patch(f0, sym([[0, .55], [1.06, .55], [1.06, .572], [0, .572]]), .022, .014), '#26282c'], [patch(f0, sym([[0, .455], [.7, .455], [.7, .515], [0, .515]]), .022), '#08090a']);
+    for (let i = -4; i <= 4; i++) d.push([seam(f0, [[i * .105, .46], [i * .105, .51]], .01, .027), '#33363b']);
+    d.push([pod(.12, .075, 1.44, f0(0, .69)[0] - .015, .685, 0, .3), BK]);
+    // 뒤: 검은 판, 붉은 등, 흰 범퍼
+    d.push([patch(r0, sym([[0, .54], [.98, .54], [.98, .74], [.85, .77], [.84, .85], [.8, .884], [0, .884]]), .012), BK], [patch(r0, sym([[0, low], [1.02, low], [1.02, .345], [0, .345]]), .005, .006), CL], [seam(r0, [[-1.0, .5], [0, .5], [1.0, .5]], .008, .006), '#8d9196'], [pod(.09, .035, 1.46, -2.025, .9, 0, .3), BK], [disc(.028, .14, 0, 0, 0, 12).rotateY(Math.PI / 2).translate(-2.1, .23, -.42), '#777c82']);
+    [-1, 1].forEach((z, i) => {
+      const f = F(1, z), r = F(-1, z);
+      front.push([patch(f, [[.4, .3], [.6, .3], [.6, .355], [.4, .355]], .027), '#fff']);
+      bl[i].push([patch(f, [[.52, .462], [.73, .462], [.73, .508], [.52, .508]], .03), '#fff'], [patch(r, [[.82, .6], [.94, .6], [.94, .71], [.82, .71]], .024), '#fff']);
+      d.push([patch(r, [[.36, .58], [.96, .58], [.96, .73], [.36, .73]], .016), '#3a0c10']); rear.push([patch(r, [[.6, .6], [.8, .6], [.8, .71], [.6, .71]], .024), '#fff'], [patch(r, [[.4, .6], [.58, .6], [.58, .71], [.4, .71]], .022), '#fff']);
+    });
+    // 딱지: 표면을 따라 붙이고 그림 좌표를 단다. q(점) → [가로, 세로] 0~1
+    const uv = (g, q) => { const P = g.attributes.position, L = []; for (let i = 0; i < P.count; i++) L.push(...q(P.getX(i), P.getY(i), P.getZ(i))); g.setAttribute('uv', new T.Float32BufferAttribute(L, 2)); return g; };
+    const hood = uv(patch(U, [[.93, -.97], [.95, 0], [.93, .97], [1.4, .97], [1.64, .97], [2.02, .97], [2.02, -.97], [1.64, -.97], [1.4, -.97]], .007, 0, .08), (x, y, z) => [z * 9, x * 9]);
+    const note = uv(patch(U, [[1.06, -.33], [1.06, .33], [1.6, .33], [1.6, -.33]], .013, 0, .08), (x, y, z) => [.5 - z / .7, 1 - (x - 1.055) / .55]);
+    const sign = [1, -1].map(z => uv(patch(S(z), [[.66, .565], [.66, .815], [-.54, .815], [-.54, .565]], .02, 0, .08), (x, y) => [z > 0 ? (x + .54) / 1.2 : (.66 - x) / 1.2, (y - .565) / .25]));
+    const back = uv(patch(r0, sym([[0, .765], [.4, .765], [.4, .87], [0, .87]]), .02, 0, .08), (x, y, z) => [(z + .4) / .8, (y - .765) / .105]);
+    for (const s of [-.5, .5]) d.push([seam(U, [[.95, s], [1.98, s]], .01, .01), '#050607'], [disc(.018, .012, 0, 0, 0, 10).rotateX(Math.PI / 2).translate(1.0, .945, s * .55), '#c9ced3']);
+    const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .2, x, wr, z * (HW - .1), 24), '#17191c'], [disc(wr * .66, .21, x, wr, z * (HW - .1), 24), '#2c2e31']);
+    // 그림. 글꼴이 늦게 도착하면 다시 그린다
+    let art; const paint = () => {
+      if (art) return art; const Y = '#f6dc1d', ink = '#23251f', mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const go = () => { x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineCap = x.lineJoin = 'round'; f(x, w, h); t.needsUpdate = true; }; go(); if (document.fonts) document.fonts.load('80px "Do Hyeon"', '개인경남').then(go, () => 0); return t; }, M = (map, o) => new T.MeshStandardMaterial({ map, roughness: .6, envMapIntensity: .5, ...o }), font = s => `${s}px "Do Hyeon","Noto Sans KR","Noto Sans CJK KR",sans-serif`;
+      const weave = mk(64, 64, (x, w) => { x.fillStyle = '#131417'; x.fillRect(0, 0, w, w); x.strokeStyle = '#4c4f55'; x.lineWidth = 5; for (let i = -64; i < 128; i += 16) { x.beginPath(); x.moveTo(i - 8, 72); x.lineTo(i + 72, -8); x.stroke(); } }); weave.wrapS = weave.wrapT = T.RepeatWrapping;
+      art = {
+        hood: M(weave, { roughness: .32, metalness: .35, envMapIntensity: 1 }),
+        note: M(mk(256, 256, x => { x.fillStyle = Y; x.fillRect(0, 0, 256, 256); x.fillStyle = x.strokeStyle = ink; x.font = font(74); x.fillText('TAXI', 128, 56); x.lineWidth = 7; x.strokeRect(112, 92, 32, 24); x.strokeRect(82, 116, 92, 42); x.strokeRect(48, 158, 160, 44); for (const q of [76, 180]) { x.beginPath(); x.arc(q, 180, 12, 0, 7); x.stroke(); } x.strokeRect(54, 202, 18, 34); x.strokeRect(184, 202, 18, 34); })),
+        sign: M(mk(768, 160, (x, w, h) => { x.fillStyle = Y; x.fillRect(0, 0, w, h); x.strokeStyle = x.fillStyle = ink; x.lineWidth = 8; x.strokeRect(5, 5, w - 10, h - 10); x.font = font(128); x.fillText('경남 00-000', w / 2, h / 2 + 6, w - 60); })),   // 실제 번호 대신 0
+        back: M(mk(768, 100, (x, w, h) => { x.fillStyle = Y; x.fillRect(0, 0, w, h); x.fillStyle = ink; x.font = font(92); [...'TAXI'].forEach((c, i) => x.fillText(c, 120 + i * 176, h / 2 + 4)); })),
+        lamp: M(mk(256, 160, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.strokeStyle = x.fillStyle = '#16181b'; x.lineWidth = 9; x.beginPath(); x.moveTo(128, 9); x.lineTo(245, 80); x.lineTo(128, 151); x.lineTo(11, 80); x.closePath(); x.stroke(); x.font = font(66); x.fillText('개인', 128, 84); }), { emissive: '#fff', emissiveIntensity: .12 })
+      }; art.lamp.emissiveMap = art.lamp.map; return art;
+    };
+    const lid = merge([[box(.27, .035, .29, -.135, .012, 0), '#17181b'], [box(.2, .12, .015, -.11, -.05, .137), '#17181b'], [box(.2, .12, .015, -.11, -.05, -.137), '#17181b'], [box(.02, .125, .27, -.03, -.055, 0), '#17181b']]), lens = merge([[box(.015, .095, .225, -.012, -.055, 0), '#fff']]), sg = [];
+    { const s = new T.Shape([[0, .2], [.31, .0], [0, -.2], [-.31, 0]].map(q => new T.Vector2(...q))), g = new T.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-.025, 0, 0); sg.push(g.translate(0, .27, 0)); }
+    const lampF = [1, -1].map(e => { const g = new T.BufferGeometry(), a = [[0, .2, .5, 1], [.31, 0, 1, .5], [0, -.2, .5, 0], [-.31, 0, 0, .5]]; g.setAttribute('position', new T.Float32BufferAttribute(a.flatMap(q => [e * .027, q[1] + .27, -e * q[0]]), 3)); g.setAttribute('normal', new T.Float32BufferAttribute(a.flatMap(() => [e, 0, 0]), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(a.flatMap(q => [q[2], q[3]]), 2)); g.setIndex([0, 2, 1, 0, 3, 2]); return g; });
+    // 차마다 붙이는 것. pop(k): 0이면 전조등을 눕히고 1이면 세운다
+    const extra = (hull, head) => {
+      const A = paint(); for (const [g, m] of [[hood, A.hood], [note, A.note], [sign[0], A.sign], [sign[1], A.sign], [back, A.back]]) hull.add(new T.Mesh(g, m));
+      const top = new T.Group(); top.position.set(-.22, 1.322, 0); top.scale.setScalar(.84); top.add(new T.Mesh(merge([...sg.map(g => [g, '#f4f5f6']), [box(.05, .1, .2, 0, .05, 0), '#f4f5f6'], [box(.22, .02, .34, 0, .01, 0), '#e8eaec'], [box(.23, .006, .35, 0, .003, 0), '#16181b']]), partMat)); for (const g of lampF) top.add(new T.Mesh(g, A.lamp)); hull.add(top);
+      const L = [1, -1].map(z => { const o = new T.Group(), q = new T.Group(), y = K.Q(1.66, 2.4, 1)[1]; o.position.set(1.65, y, z * .54); o.rotation.z = -.27; q.position.x = 0; const a = new T.Mesh(lid, partMat); a.castShadow = true; q.add(a, new T.Mesh(lens, head)); q.children.forEach(m => m.position.x = .27); o.add(q); hull.add(o); return o; });
+      const pop = k => { for (const o of L) o.rotation.z = -.27 + k * .52; A.lamp.emissiveIntensity = .12 + k * .5; }; pop(0); return { pop };
+    };
+    geo.taxi = { paint: merge(p), detail: merge(d), glass: merge(G), chrome: merge([[box(.01, .01, .01, 0, .3, 0), '#888']]), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...G, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .02, b, tail: [-1.95, .9], eight: true, amber: true, extra, plate: [[f0(0, .33)[0] + .035, .33, .4, .1], [r0(0, .64)[0] - .025, .645, .36, .1]] };
   }
   // 경광등: 받침, 빨간 등, 파란 등
   const lamps = w => [[[box(.24, .05, w, 0, .025, 0), '#22262b'], [box(.18, .09, .16 * w, 0, .09, 0), '#e9edf0']], [[box(.2, .12, .38 * w, 0, .11, .29 * w), '#fff']], [[box(.2, .12, .38 * w, 0, .11, -.29 * w), '#fff']]].map(merge);
@@ -650,6 +725,12 @@
     sp.push([new T.TorusGeometry(R * .97, R * .035, 6, 40).translate(0, 0, f + .012 * z), '#fff'], [disc(R * .21, .04, 0, 0, f, 20), '#fff'], [disc(R * .13, .05, 0, 0, f, 16), '#5a6066']);
     rim.vertexColors = true; g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), new T.Mesh(merge(sp), rim)); return g;
   }
+  function eightWheel(r, rim, z) {                       // 15인치 여덟 살 휠: 깊은 테와 곧은 살
+    const g = new T.Group(), f = .1 * z, R = r * .72, dark = [[disc(r, .2, 0, 0, 0, 36), '#121315'], [disc(R, .02, 0, 0, f - .012 * z, 36), '#060607']], sp = [];
+    for (let i = 0; i < 8; i++) sp.push([box(R * .8, R * .17, .025, R * .55, 0, f).rotateZ(i * Math.PI / 4), '#fff']);
+    sp.push([new T.TorusGeometry(R * .97, R * .05, 6, 40).translate(0, 0, f + .008 * z), '#fff'], [disc(R * .26, .035, 0, 0, f, 20), '#fff'], [disc(R * .13, .06, 0, 0, f, 16), '#fff']);
+    g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), new T.Mesh(merge(sp), rim)); return g;
+  }
   function fanWheel(r, rim, z) {                         // 19인치 휠: 넓은 살 열 개와 그 사이 가는 살
     const g = new T.Group(), f = .115 * z, R = r * .74, dark = [[disc(r, .225, 0, 0, 0, 36), '#141518'], [disc(R, .02, 0, 0, f, 36), '#17191c']], sp = [];
     for (let i = 0; i < 10; i++) { const s = new T.Shape([[.16, -.05], [.95, -.15], [.97, .1], [.16, .05]].map(q => new T.Vector2(q[0] * R, q[1] * R))); sp.push([new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }).translate(0, 0, f - .01 + .012 * z).rotateZ(i * Math.PI / 5), i % 2 ? '#8b9198' : '#fff'], [box(R * .72, R * .025, .02, R * .58, 0, f + .008 * z).rotateZ((i + .5) * Math.PI / 5), '#aab0b6']); }
@@ -662,6 +743,7 @@
     for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; dark.push([disc(r * .05, .04, Math.cos(a) * r * .39, Math.sin(a) * r * .39, q + .003 * z, 10), '#1a1c1f']); }
     g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 })), new T.Mesh(merge(sp), rim)); rim.vertexColors = true; return g;
   }
+  const ironMat = new T.MeshStandardMaterial({ color: '#34373c', roughness: .42, metalness: .55 });
   const coalMat = new T.MeshStandardMaterial({ color: '#1b1c1e', roughness: .6, metalness: .2 });
   function aeroWheel(r, rim, z) {                         // 차체색 원판 덮개. 가운데 작은 단추와 옅은 동심원
     const g = new T.Group(), f = .1 * z, dark = [[disc(r, .2, 0, 0, 0, 40), '#121315'], [new T.TorusGeometry(r * .68, .004, 5, 48).translate(0, 0, f + .014 * z), '#4a3f28'], [disc(r * .035, .03, 0, 0, f + .01 * z, 12), '#4a3f28'], [box(r * .16, .006, .004, r * .72, 0, f + .013 * z), '#4a3f28']];
@@ -671,12 +753,12 @@
   function makeCar(t, o = {}) {
     const g = geo[t], root = new T.Group(), hull = new T.Group(); root.add(hull);
     const paint = paintMat(o.paint || '#e23b2e'), rim = new T.MeshStandardMaterial({ color: o.rim || '#cfd5dc', metalness: .6, roughness: .3 });
-    const head = new T.MeshStandardMaterial({ color: g.steel ? '#9db0bd' : '#eef5fb', emissive: '#fff3d0', emissiveIntensity: 0 }), tail = new T.MeshStandardMaterial({ color: '#b01818', emissive: '#ff2010', emissiveIntensity: .1 });
+    const head = new T.MeshStandardMaterial({ color: g.steel ? '#9db0bd' : g.amber ? '#f3e6c4' : '#eef5fb', emissive: g.amber ? '#ffa62b' : '#fff3d0', emissiveIntensity: 0 }), tail = new T.MeshStandardMaterial({ color: '#b01818', emissive: '#ff2010', emissiveIntensity: .1 });
     for (const [a, m] of [[g.paint, paint], [g.detail, partMat], [g.front, head], [g.rear, tail]]) { const x = new T.Mesh(a, m); x.castShadow = true; hull.add(x); }
     if (g.glass) hull.add(new T.Mesh(g.glass, glassMat), new T.Mesh(g.chrome, chromeMat));
-    const blink = g.blink.map(b => { const m = new T.MeshStandardMaterial({ color: g.glass ? '#d3cdbf' : '#b5600f', emissive: '#ff8a00', emissiveIntensity: 0 }); hull.add(new T.Mesh(b, m)); return m; });
+    const blink = g.blink.map(b => { const m = new T.MeshStandardMaterial({ color: g.glass && !g.amber ? '#d3cdbf' : '#b5600f', emissive: '#ff8a00', emissiveIntensity: 0 }); hull.add(new T.Mesh(b, m)); return m; });
     const wheels = [];
-    for (const x of g.axles || [g.b, -g.b]) for (const z of [1, -1]) { const h = new T.Group(), r = x < 0 && g.wr2 || g.wr, w = g.big ? bigWheel(r, rim, z, x < 0) : g.steel ? steelWheel(r, rim, z, x < 0) : g.aero ? aeroWheel(r, g.coal && (!o.rim || o.rim === '#cfd5dc') ? coalMat : !o.rim || o.rim === '#cfd5dc' ? paint : rim, z) : g.twin ? twinWheel(r, rim, z) : g.fan ? fanWheel(r, rim, z) : g.spokes ? spokeWheel(r, rim, z) : g.tin ? tinWheel(r, rim, z) : wheelMesh(r, rim); h.userData.r = r; h.position.set(x, r, z * (g.hw - .08)); h.add(w); root.add(h); wheels.push(h); }
+    for (const x of g.axles || [g.b, -g.b]) for (const z of [1, -1]) { const h = new T.Group(), r = x < 0 && g.wr2 || g.wr, w = g.big ? bigWheel(r, rim, z, x < 0) : g.steel ? steelWheel(r, rim, z, x < 0) : g.aero ? aeroWheel(r, g.coal && (!o.rim || o.rim === '#cfd5dc') ? coalMat : !o.rim || o.rim === '#cfd5dc' ? paint : rim, z) : g.eight ? eightWheel(r, !o.rim || o.rim === '#cfd5dc' ? ironMat : rim, z) : g.twin ? twinWheel(r, rim, z) : g.fan ? fanWheel(r, rim, z) : g.spokes ? spokeWheel(r, rim, z) : g.tin ? tinWheel(r, rim, z) : wheelMesh(r, rim); h.userData.r = r; h.position.set(x, r, z * (g.hw - .08)); h.add(w); root.add(h); wheels.push(h); }
     let trailer; if (g.trailer) {
       const t = g.trailer, a = t.make(); trailer = new T.Group(); trailer.position.x = t.x === undefined ? -g.b : t.x; root.add(trailer);
       for (const [q, m] of [[t.paint, paint], [t.detail, partMat], [t.tail, tail]]) { const x = new T.Mesh(q, m); x.castShadow = true; trailer.add(x); } t.blink.forEach((q, i) => trailer.add(new T.Mesh(q, blink[i])));
@@ -705,8 +787,9 @@
     else if (o.wing && !g.trailer) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
     if (o.taxi) { const y = geo[t].roofY || (geo[t].paint.computeBoundingBox(), geo[t].roofY = geo[t].paint.boundingBox.max.y), m = new T.Mesh(merge([[box(.22, .13, .62, -.1, y + .06, 0), '#f6f1df'], [box(.225, .05, .4, -.1, y + .065, 0), '#d8701a']]), new T.MeshStandardMaterial({ vertexColors: true, emissive: '#c79a4a', emissiveIntensity: .35 })); hull.add(m); }
+    const more = g.extra ? g.extra(hull, head) : {};
     hull.position.y = (o.lift || 0) / 100;
-    return { root, hull, coat: paint, wheels, trailer, doors, police, blink, head, tail, wr: g.wr };
+    return { root, hull, coat: paint, wheels, trailer, doors, police, pop: more.pop, blink, head, tail, wr: g.wr };
   }
   const plates = {}; function plateMat(text, ev) {       // 번호판. 전기차는 하늘색, 나머지는 흰색
     const k = text + ev; if (plates[k]) return plates[k];

@@ -52,8 +52,12 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     };
     const cut = (r, a, b) => { const o = []; const at = s => pose(r, s); o.push(at(a)); for (let i = 0; i < r.p.length; i++) if (r.s[i] > a && r.s[i] < b) o.push(r.p[i]); o.push(at(b)); return o.map(q => Array.isArray(q) ? q : [q.x, q.y]); };
     const pose = (r, s) => { s = Math.max(0, Math.min(r.L, s)); let i = 1; while (i < r.p.length - 1 && r.s[i] < s) i++; const a = r.p[i - 1], b = r.p[i], k = (s - r.s[i - 1]) / (r.s[i] - r.s[i - 1] || 1); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, a: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+    // near1은 가장 가까운 포장도로와 그 위의 자리
+    const paved = r => r.c >= 3 && r.w >= 5, near1 = (x, y, ok = paved) => { let b = null, bd = 1e9; roads.forEach((r, i) => { if (!ok(r)) return; for (let k = 1; k < r.p.length; k++) { const p = r.p[k - 1], q = r.p[k], dx = q[0] - p[0], dy = q[1] - p[1], f = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - p[0] - dx * f, y - p[1] - dy * f); if (d < bd) { bd = d; b = { i, r, s: r.s[k - 1] + f * (r.s[k] - r.s[k - 1]) }; } } }); return b; };
+    // 주유소: 실제 주소의 자리(낙동북로 65, 142). u는 길을 따라 앞, v는 길 가운데에서 오른쪽으로 잰 거리
+    const PUMP = [['낙동북로 65 주유소', 1537.2, -4242.7, 16.4, 0], ['낙동북로 142 주유소', 2229, -3946.4, 25, 1]].map(([name, x, y, deep, office]) => { const n = near1(x, y, r => r.c === 7), q = pose(n.r, n.s), c = Math.cos(q.a), s = Math.sin(q.a), at = (u, v) => [q.x + c * u - s * v, q.y + s * u + c * v], [gx, gy] = at(0, 9.8); return { name, a: q.a, at, deep, office, x: gx, y: gy, l: 12, w: 4, in: (X, Y, m = 0) => { const u = (X - q.x) * c + (Y - q.y) * s, v = (Y - q.y) * c - (X - q.x) * s; return Math.abs(u) < 21 + m && v > 4 - m && v < deep + m; } }; }), pumpAt = (x, y, m) => PUMP.some(p => p.in(x, y, m));
     const disc = (n, d) => new T.CircleGeometry(d / 2, 14).rotateX(-Math.PI / 2).translate(n.x, 0, n.y);
-    const bare = (x, y) => ground(x, y) === 1 && ground(x + 2.6, y) !== 3 && ground(x - 2.6, y) !== 3 && ground(x, y + 2.6) !== 3 && ground(x, y - 2.6) !== 3;
+    const bare = (x, y) => ground(x, y) === 1 && !pumpAt(x, y, 1) && ground(x + 2.6, y) !== 3 && ground(x - 2.6, y) !== 3 && ground(x, y + 2.6) !== 3 && ground(x, y - 2.6) !== 3;
     const near = {}; for (const [, , d] of D.blds) { const p = undo(d)[0], i = Math.floor(p[0] / 50), j = Math.floor(p[1] / 50); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (i + a) + ',' + (j + b); near[k] = (near[k] || 0) + 1; } }
     for (const r of roads) for (let s = 0; s < r.L - .01; s += 200) {     // 긴 길은 200m씩
       const q = cut(r, s, Math.min(r.L, s + 200)), m = q[q.length >> 1], dirt = r.c === 0, col = dirt ? '#fff' : r.c === 4 ? '#e9e7e2' : r.c < 4 ? '#fff' : '#d2d5da', town = !dirt && r.w >= 5.5 && (near[Math.floor(m[0] / 50) + ',' + Math.floor(m[1] / 50)] || 0) > 1;
@@ -97,6 +101,25 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     const seen = {}; for (const r of [...roads].sort((a, b) => b.L - a.L)) { if (!r.n || r.c < 2 || r.L < 60) continue; const m = pose(r, 14), L = seen[r.n] || (seen[r.n] = []); if (L.length > 4 || L.some(q => Math.hypot(q.x - m.x, q.y - m.y) < 500)) continue; for (const z of [1, -1]) { const q = beside(r, 14, z); if (ground(q.x, q.y) !== 2) { L.push(m); stand(q.x, q.y, q.a, r.n, '#1668b3', 3); break; } } }
     for (const [n, x, y, go, sx, sy, a] of D.marks) if (n !== '조정경기장길') { const q = { x: sx + Math.cos(a) * 22 - Math.sin(a) * 4.6, y: sy + Math.sin(a) * 22 + Math.cos(a) * 4.6 }; stand(q.x, q.y, a, n, '#1d7a46', 3.6); }
 
+    // 주유소: 바닥, 지붕, 주유기, 사무실, 가격 간판
+    const board = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return new T.MeshBasicMaterial({ map: t }); }, KR = '"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
+    const band = board(512, 64, x => { x.fillStyle = '#e8702a'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#fff'; x.fillRect(0, 52, 512, 5); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 40px ${KR}`; x.fillText('주유소', 256, 28); });
+    const price = board(256, 512, x => { x.fillStyle = '#12355b'; x.fillRect(0, 0, 256, 512); x.fillStyle = '#e8702a'; x.fillRect(0, 0, 256, 150); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 68px ${KR}`; x.fillText('주유소', 128, 78); x.font = `700 50px ${KR}`; x.fillText('휘발유', 128, 215); x.fillStyle = '#0a1420'; x.fillRect(18, 258, 220, 100); x.fillStyle = '#ffd12e'; x.font = `800 82px ${KR}`; x.fillText('1780', 128, 311); x.fillStyle = '#fff'; x.font = `600 34px ${KR}`; x.fillText('원 / L', 128, 395); x.fillText('24시간', 128, 460); });
+    const floor = [], paint = [];
+    for (const p of PUMP) {
+      const tilt = (g, u, v) => { const [x, y] = p.at(u, v); return g.rotateY(-p.a).translate(x, 0, y); }, L = slot(p.x, p.y, 'solid'), add = (w, h, d, u, y, v, c) => L.push([tilt(new T.BoxGeometry(w, h, d).translate(0, y, 0), u, v), c]), hard = (w, d, u, v, tall) => { const [x, y] = p.at(u, v); solid({ x, y, w, h: d, a: p.a, kind: 'post', tall }); };
+      const sheet = (w, d, u, v, c, to) => to.push([tilt(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), u, v), c]), face = (m, w, h, u, y, v, turn) => { const q = new T.Mesh(new T.PlaneGeometry(w, h), m), [x, z] = p.at(u, v); q.position.set(x, y, z); q.rotation.y = -p.a + turn; root.add(q); };
+      sheet(40, p.deep - 4.5, 0, (p.deep + 4.5) / 2, '#aeb2b3', floor);
+      for (const v of [-2, 2]) sheet(12, .16, 0, 9.8 + v, '#ffd12e', paint); for (const u of [-6, 6]) sheet(.16, 4.16, u, 9.8, '#ffd12e', paint);
+      add(9, .18, 1.3, 0, .09, 13, '#c4c8c8'); for (const u of [-3.6, 3.6]) { add(.42, 6.2, .42, u, 3.1, 13, '#eef0f0'); hard(.5, .5, u, 13, 6.5); }
+      for (const u of [-1.5, 1.5]) { add(1, 1.75, .62, u, 1.05, 13, '#f4f5f5'); add(1.04, .34, .66, u, 1.84, 13, '#e8702a'); add(.62, .36, .68, u, 1.4, 13, '#17222e'); add(.12, .5, .12, u + .6, 1.1, 12.82, '#1d2329'); add(.09, .16, .3, u + .6, 1.32, 12.66, '#3aa757'); hard(1.1, .8, u, 13, 2); }
+      add(16, .75, 8.4, 0, 6.55, 11.2, '#f3f4f3'); add(15.2, .06, 7.6, 0, 6.15, 11.2, '#ffffff'); for (const u of [-4.5, 0, 4.5]) for (const v of [9, 13.2]) add(1.2, .05, .5, u, 6.11, v, '#fff6d8');
+      face(band, 16, .75, 0, 6.55, 6.98, Math.PI); face(band, 16, .75, 0, 6.55, 15.42, 0); face(band, 8.4, .75, 8.02, 6.55, 11.2, Math.PI / 2); face(band, 8.4, .75, -8.02, 6.55, 11.2, -Math.PI / 2);
+      add(.3, 4, 1.9, 15.5, 2.6, 13.8, '#12355b'); add(.2, .8, .3, 15.5, .4, 13.8, '#8b929b'); for (const s of [1, -1]) face(price, 1.9, 3.8, 15.5 + s * .17, 2.62, 13.8, s * Math.PI / 2); hard(.4, 2, 15.5, 13.8, 5);   // 전철 기둥에 가리지 않게 안쪽에 세운다
+      if (p.office) { add(11, 3.3, 5, 0, 1.65, 21, '#eceae4'); add(11.4, .3, 5.4, 0, 3.45, 21, '#e8702a'); add(7.6, 1.7, .06, -1.2, 1.55, 18.48, '#3d5a6c'); add(1.3, 2.3, .06, 4, 1.15, 18.48, '#2c4454'); hard(11, 5, 0, 21, 3.6); }
+    }
+    flat(merge(floor), lam({ vertexColors: true }), -25); flat(merge(paint), lam({ vertexColors: true }), -21);
+
     // 묶어서 장면에 넣기
     const flatM = () => lam({ vertexColors: true });
     const joinUV = L => { const n = L.reduce((s, g) => s + g.attributes.position.count, 0), out = new T.BufferGeometry(); for (const [k, z] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(n * z); let o = 0; for (const g of L) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new T.BufferAttribute(a, z)); } return out; };
@@ -105,8 +128,8 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
 
     // 나무, 비닐하우스, 세워 둔 차: 수천 개라 가까운 것만 그린다
     const crowd = (geo, mat, items, max, far, shade, tint) => { const m = new T.InstancedMesh(geo, mat, max), M = new T.Matrix4(), S = new T.Vector3(), col = new T.Color(); m.receiveShadow = !!shade; m.frustumCulled = false; m.castShadow = shade; m.count = 0; root.add(m); return (x, y) => { const L = []; for (const o of items) { const d = (o.x - x) ** 2 + (o.y - y) ** 2; if (d < far * far) L.push([d, o]); } if (L.length > max) { L.sort((a, b) => a[0] - b[0]); L.length = max; } L.forEach(([, o], i) => { M.makeRotationY(-o.a).scale(S.set(o.s * (o.l || 1), o.s, o.s)).setPosition(o.x, 0, o.y); m.setMatrixAt(i, M); if (tint) { const v = .82 + (o.a * 7 % 10) * .035; m.setColorAt(i, col.setRGB(v * (.9 + (o.a * 3 % 7) * .035), v, v * .92)); } }); if (tint && L.length) m.instanceColor.needsUpdate = true; m.count = L.length; m.instanceMatrix.needsUpdate = true; }; };
-    const trees = []; for (let i = 0; i < D.trees.length; i += 3) { const t = { x: D.trees[i] / 10, y: D.trees[i + 1] / 10, s: D.trees[i + 2] / 10, a: i }; trees.push(t); solid({ x: t.x, y: t.y, w: .5, h: .5, a: 0, kind: 'tree', tall: t.s * 4.4 }); }
-    const greens = D.green.map(([x, y, a, L]) => { const o = { x: x / 10, y: y / 10, a: a / 1000, s: 1, l: L / 40 }; solid({ x: o.x, y: o.y, w: L, h: 6.6, a: o.a, kind: 'green', tall: 3 }); return o; });
+    const trees = []; for (let i = 0; i < D.trees.length; i += 3) { const t = { x: D.trees[i] / 10, y: D.trees[i + 1] / 10, s: D.trees[i + 2] / 10, a: i }; if (pumpAt(t.x, t.y, 2)) continue; trees.push(t); solid({ x: t.x, y: t.y, w: .5, h: .5, a: 0, kind: 'tree', tall: t.s * 4.4 }); }
+    const greens = D.green.filter(([x, y]) => !pumpAt(x / 10, y / 10, 22)).map(([x, y, a, L]) => { const o = { x: x / 10, y: y / 10, a: a / 1000, s: 1, l: L / 40 }; solid({ x: o.x, y: o.y, w: L, h: 6.6, a: o.a, kind: 'green', tall: 3 }); return o; });
     const arch = new T.CylinderGeometry(3.3, 3.3, 40, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(0), ap = arch.attributes.position; let low = 0; for (let i = 0; i < ap.count; i++) low = Math.min(low, ap.getY(i)); if (low < -1) arch.rotateX(Math.PI / 2); low = 0; for (let i = 0; i < ap.count; i++) low = Math.min(low, ap.getY(i)); if (low < -1) arch.rotateX(Math.PI); arch.scale(1, .95, 1); arch.computeVertexNormals();
     const hoop = [[arch, '#e3ebea']]; for (let i = -18; i <= 18; i += 6) hoop.push([new T.TorusGeometry(3.33, .05, 4, 10, Math.PI).rotateY(Math.PI / 2).scale(1, .95, 1).translate(i, 0, 0), '#9fb0b2']); for (const z of [1, -1]) hoop.push([box(.1, 2.1, 1.8, z * 20.05, 1.05, 0), '#7f9196']);
     const kinds = [trees.filter(t => t.a % 12 < 8), trees.filter(t => t.a % 12 >= 8)], refresh = [...[0, 1].flatMap(k => [crowd(look.woods[k][0], look.wood, kinds[k], 170, 260, true), crowd(look.woods[k][1], look.leaf, kinds[k], 170, 260, true, true)]), crowd(merge(hoop), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), greens, 90, 420, true)];
@@ -126,6 +149,23 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
       let r = roads[t.e]; t.s += t.v * dt; if (t.s > r.L) { const over = t.s - r.L; if (!next(t)) return spawn(t, x, y, 130); t.s = over; }
       const g = spot(t, 0), k = 1 - Math.exp(-4 * dt), ox = t.x, oy = t.y; t.x += (g.x - t.x) * k + Math.cos(g.a) * t.v * dt * (1 - k); t.y += (g.y - t.y) * k + Math.sin(g.a) * t.v * dt * (1 - k);
       const mx = t.x - ox, my = t.y - oy, h = Math.hypot(mx, my) > .02 ? Math.atan2(my, mx) : t.a; t.a += Math.atan2(Math.sin(h - t.a), Math.cos(h - t.a)) * (1 - Math.exp(-7 * dt));
+    };
+
+    // 택시: 길 찾기와 승강장
+    // 길 오른쪽 가장자리의 정차 칸과 손님이 서는 자리. 모퉁이에서 16m는 띄운다. dir은 길을 그은 방향(1) 또는 반대(-1)
+    const curb = (x, y, dir = 1) => { const n = near1(x, y, r => paved(r) && r.w >= 6 && r.L >= 40), q = pose(n.r, Math.max(16, Math.min(n.r.L - 16, n.s))), a = dir > 0 ? q.a : q.a + Math.PI, o = n.r.w / 2 - 1.7, u = n.r.w / 2 + .9; return { x: q.x - Math.sin(a) * o, y: q.y + Math.cos(a) * o, a: Math.atan2(Math.sin(a), Math.cos(a)), l: 12, w: 4, man: [q.x - Math.sin(a) * u, q.y + Math.cos(a) * u], road: n.r.n, ow: n.r.ow, at: [x, y], dir }; };
+    // 찻길을 따라가는 가장 짧은 길. 일방통행을 지키고, 지금 보는 방향과 반대로 떠나거나 교차로에서 되돌아 나오면 멀게 친다
+    const path = (x, y, a, g) => {
+      const A = near1(x, y), B = near1(g.x, g.y), N = nodes.length, D1 = new Float64Array(N).fill(1e12), via = new Array(N).fill(null), done = new Uint8Array(N), H = [];
+      const push = (d, n) => { let i = H.push([d, n]) - 1; while (i) { const p = i - 1 >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, pop = () => { const t = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[c], H[i]] = [H[i], H[c]]; i = c; } } return t; };
+      const qa = pose(A.r, A.s).a, turn = d => Math.cos((d > 0 ? qa : qa + Math.PI) - a) < -.2 ? 90 : 0, seg = (r, s, e) => { const o = [pose(r, s)].map(q => [q.x, q.y]); if (e > s) { for (let k = 0; k < r.p.length; k++) if (r.s[k] > s && r.s[k] < e) o.push(r.p[k]); } else for (let k = r.p.length; k--;) if (r.s[k] < s && r.s[k] > e) o.push(r.p[k]); const q = pose(r, e); o.push([q.x, q.y]); return o; };
+      let best = 1e12, end = null; const gd = Math.cos(pose(B.r, B.s).a - g.a) > 0 ? 1 : -1;   // 승강장이 있는 쪽 차로로 다가간다
+      if (A.i === B.i) { const d = B.s >= A.s ? 1 : -1; if (!(A.r.ow && d < 0)) { best = Math.abs(B.s - A.s) + turn(d) + (d !== gd ? 60 : 0); end = -1; } }
+      const start = (n, d, c) => { if (c < D1[n]) { D1[n] = c; via[n] = [-1, d]; push(c, n); } }; start(A.r.b, 1, A.r.L - A.s + turn(1)); if (!A.r.ow) start(A.r.a, -1, A.s + turn(-1));
+      while (H.length) { const [d, n] = pop(); if (done[n] || d > best) continue; done[n] = 1; const last = via[n][0] < 0 ? A.i : via[n][0];
+        for (const [e, z] of nodes[n].e) { const r = roads[e], back = e === last ? 120 : 0; if (r.ow && z < 0 || !paved(r)) continue; if (e === B.i) { const c = d + back + (z > 0 ? B.s : r.L - B.s) + (z !== gd ? 60 : 0); if (c < best) { best = c; end = [n, z]; } } const m = z > 0 ? r.b : r.a, c = d + r.L + back + (r.w < 6 ? r.L * .5 : 0); if (c < D1[m]) { D1[m] = c; via[m] = [e, z, n]; push(c, m); } } }
+      if (end === null) return null; if (end === -1) return seg(A.r, A.s, B.s); const parts = [seg(B.r, end[1] > 0 ? 0 : B.r.L, B.s)]; let n = end[0]; while (via[n][0] >= 0) { const [e, z, m] = via[n], r = roads[e]; parts.push(seg(r, z > 0 ? 0 : r.L, z > 0 ? r.L : 0)); n = m; } parts.push(seg(A.r, A.s, via[n][1] > 0 ? A.r.L : 0));
+      const o = []; for (const s of parts.reverse()) for (const q of s) if (!o.length || Math.hypot(q[0] - o[o.length - 1][0], q[1] - o[o.length - 1][1]) > .3) o.push(q); return o;
     };
 
     // 걷는 사람: 길 가장자리를 따라간다. stroll은 새 자리, pace는 v미터 나아가고 향한 방향을 돌려준다(끝이거나 멀면 null)
@@ -149,7 +189,7 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     const none = [];
     return {
       root, obs: (x, y) => { const c = cell(x, y); return c ? c.obs : none; }, slabs: (x, y) => { const c = cell(x, y); return c ? c.slab : none; },
-      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, ground, bare, road, focus, drive, spawn, stroll, pace, coins, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
+      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, ground, bare, road, curb, path, focus, drive, spawn, stroll, pace, coins, pumps: PUMP, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
       night() {}
     };
   }
