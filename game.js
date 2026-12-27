@@ -210,7 +210,7 @@
   gearE.addEventListener('click', e => e.detail === 0 && e.target.dataset.g && setGear(+e.target.dataset.g));   // 화면 읽기 프로그램용
   // 키보드: 운전 중에는 KEYS, 메뉴가 열리면 화살표로 고르고 Enter로 누르고 Esc로 닫는다. e.code를 쓰므로 한글 입력 상태에서도 된다
   let kb = false; const keyMode = v => { if (kb !== v) document.body.classList.toggle('kb', kb = v); };
-  const KEYS = { KeyR: () => setGear(-1), KeyN: () => setGear(0), KeyF: () => setGear(1), KeyQ: () => signal(-1), KeyE: () => signal(1), KeyH: () => hazard(), KeyC: () => nextCam(), KeyV: () => morph(), KeyO: () => foot.toggle(), KeyL: () => $('lamp').click(), KeyB: () => { $('horn').classList.add('on'); honk(); }, KeyW: () => noGear(), ArrowUp: () => noGear() };
+  const KEYS = { KeyR: () => setGear(-1), KeyN: () => setGear(0), KeyF: () => setGear(1), KeyQ: () => signal(-1), KeyE: () => signal(1), KeyH: () => hazard(), KeyC: () => nextCam(), KeyV: () => morph(), KeyL: () => $('lamp').click(), KeyB: () => { $('horn').classList.add('on'); honk(); }, KeyW: () => noGear(), ArrowUp: () => noGear() };
   const MENU = { Digit1: 'mReg', Digit2: 'mMis', Digit3: 'mCam', Digit4: 'mGar', Digit5: 'mTime', Digit6: 'mSnd', Digit7: 'mKey', Escape: 'mMis' }, DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const items = s => [...s.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent);
   const focusIn = id => { const s = $(id), L = items(s), n = id === 'mis' ? L.find(b => +b.dataset.i === (mission === null ? Math.min(MISSIONS.length - 1, save.stars.filter(Boolean).length) : mission)) : id === 'gar' ? s.querySelector('#gCar [aria-pressed=true]') : id === 'reg' ? s.querySelector('#regs [aria-pressed=true]') : s.querySelector('.go:not([hidden])'); (n || L[0]).focus(); };
@@ -479,9 +479,9 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
 
   foot = DRIVER.make({ add: crowd.P.add, push, toast, body: () => body(P, K), car: () => K, model: () => car, type: () => save.type, click: thud,
     solid: (x, y) => [...(wide ? region.obs(x, y) : OBS), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W, tall: 2 }))], land: (x, y) => !wide || ![0, 2].includes(region.ground(x, y)),
-    mine: () => [body(P, K), ...(K.tr ? [trailBody(P, K)] : [])], mode(v) { $s('foot', v); joy.x = joy.y = 0; joy.id = null; stickUI(); inp.gas = inp.brake = 0; $('door').firstChild.data = v ? '타기' : '내리기'; $('stick').setAttribute('aria-label', v ? '걸어서 움직이기' : '로봇 움직이기'); if (v && sig) signal(sig); },
+    mine: () => [body(P, K), ...(K.tr ? [trailBody(P, K)] : [])], mode(v) { $s('foot', v); joy.x = joy.y = 0; joy.id = null; stickUI(); inp.gas = inp.brake = 0; $('stick').setAttribute('aria-label', v ? '걸어서 움직이기' : '로봇 움직이기'); if (v && sig) signal(sig); },
     cannot: () => mission !== null ? '미션 중에는 내릴 수 없어요' : robo() ? '자동차로 돌아온 뒤에 내리세요' : P.air || P.h > .1 ? '땅에 내린 뒤에 내리세요' : Math.abs(P.v) > 2.5 ? '차를 세운 뒤에 내리세요' : '' });
-  $('door').onclick = () => foot.toggle();
+  // 차에서 내리기는 뺐다 (0.41). 걷는 코드(driver.js)는 남아 있지만 부르는 곳이 없다
 
   // 많이 망가지면(30% 아래) 앞쪽에서 연기가 난다
   const puffC = document.createElement('canvas'); puffC.width = puffC.height = 64; { const x = puffC.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, '#fff'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
