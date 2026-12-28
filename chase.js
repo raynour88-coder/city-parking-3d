@@ -1,6 +1,6 @@
-// 도둑 추격: 경찰차로 변신해 미로 골목에서 달아나는 차를 쫓는다. 도둑은 내 자리를 보고 갈림길을 고르고, 막히면 비켜 간다. 오래 멀어지면 놓친다
+// 도둑 추격: 경찰차로 변신해 미로 골목에서 달아나는 차를 쫓는다. 도둑은 내 자리를 보고 갈림길을 고르고, 막히면 비켜 간다. 많이 멀어지면 도둑이 느려져 다시 따라잡을 수 있고, 제한 시간이 지나면 놓친다
 (function () {
-  const T = THREE, H = Math.PI / 2, ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t), ang = a => Math.atan2(Math.sin(a), Math.cos(a)), LOSE = 16, FAR = 100;   // FAR미터 넘게 벌어진 채 LOSE초가 지나면 놓친다
+  const T = THREE, H = Math.PI / 2, ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t), ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   // ── 미로 골목: 좁은 골목, 막다른 길, 물길과 다리로 된 도둑잡기 전용 도시. region.js가 읽는 모양으로 만든다 ──
   function town() {
@@ -48,7 +48,7 @@
   }
 
   function make(X) {
-    const goal = { x: 0, y: 0, a: 0, l: 1, w: 1 }, seen = { x: 0, y: 0, live: true }, C = { on: false, ph: '', t: 0, g: 0, d: 0, k: 0, far: 0, thief: null, goal, seen }; let m = null, all = null, t = null, was = {}, wail = 0, bumpT = 0, lookT = 0, told = 0;
+    const goal = { x: 0, y: 0, a: 0, l: 1, w: 1 }, C = { on: false, ph: '', t: 0, g: 0, d: 0, k: 0, thief: null, goal }; let m = null, all = null, t = null, was = {}, wail = 0, bumpT = 0;
     const thug = X.add('hood', { top: '#1b1c20', bot: '#17181b' }), cop = X.add('suit', { top: '#1d3f78', bot: '#18243c' }); thug.on = cop.on = false;
     const pin = new T.Group(), pm = new T.MeshBasicMaterial({ color: '#ff3b2f' }); pin.add(new T.Mesh(new T.ConeGeometry(.55, 1, 4).rotateX(Math.PI), pm)); pin.visible = false; X.scene.add(pin);
 
@@ -74,8 +74,8 @@
     const spotAt = (s, o = 0) => { const L = t.P; let i = t.i; while (i < L.length - 1 && L[i].s < s) i++; while (i > 1 && L[i - 1].s > s) i--; const a = L[i - 1], b = L[i], k = (s - a.s) / (b.s - a.s || 1), h = Math.atan2(b.y - a.y, b.x - a.x); return { i, x: a.x + (b.x - a.x) * k - Math.sin(h) * o, y: a.y + (b.y - a.y) * k + Math.cos(h) * o, a: h, w: b.w, k: b.k || 0 }; };
 
     function set(mm) {
-      m = all = mm; C.n = 1; C.of = mm ? 1 + (mm.gang || []).length : 0; C.on = !!m; C.ph = ''; C.g = C.k = C.far = 0; C.slip = C.late = false; thug.on = cop.on = false; pin.visible = false; if (t) t.m.root.visible = false; if (!m) { C.thief = null; return; }
-      map(); const [e, d] = D.from[m.at], f = lane(e, d, 7); ride(e, d, 36, { x: f[0], y: f[1] }); t.m.root.visible = true; was = {}; aim(); see(f, true); C.ph = 'change'; C.t = 0; C.a = C.e = 0; wail = 0; X.dress(0);
+      m = all = mm; C.n = 1; C.of = mm ? 1 + (mm.gang || []).length : 0; C.on = !!m; C.ph = ''; C.g = C.k = 0; C.late = C.away = false; thug.on = cop.on = false; pin.visible = false; if (t) t.m.root.visible = false; if (!m) { C.thief = null; return; }
+      map(); const [e, d] = D.from[m.at], f = lane(e, d, 7); ride(e, d, 36, { x: f[0], y: f[1] }); t.m.root.visible = true; was = {}; aim(); C.ph = 'change'; C.t = 0; C.a = C.e = 0; wail = 0; X.dress(0);
     }
     // up: 빠른 경찰차를 고르면 도둑도 그만큼 잘 돌고 빨리 달린다
     function ride(e, d, s, me) {
@@ -87,12 +87,9 @@
     // 공범은 두세 구역 떨어진 길에서 나타난다
     function next(me) {
       const g = all.gang[C.n - 1]; if (t) t.m.root.visible = false; m = { ...all, dash: 0, ...g }; C.n++; let best = null, bs = 1e9; G.roads.forEach((r, e) => { if (!alive[e] || r.L < 38) return; for (const d of [1, -1]) { const q = lane(e, d, 12), l = Math.hypot(q[0] - me.x, q[1] - me.y), away = Math.cos(Math.atan2(q[1] - me.y, q[0] - me.x) - q[2]), s = Math.abs(l - 62) - away * 12 + Math.random() * 14; if (s < bs) { bs = s; best = [e, d]; } } });
-      ride(best[0], best[1], 12, me); t.m.root.visible = true; was = {}; aim(); see(me, true); C.g = C.far = 0; C.ph = 'run'; C.t = 0; thug.on = cop.on = false; X.toast(C.n === C.of ? '마지막 도둑이 달아나요!' : `${C.n}번째 도둑이 달아나요!`, 3000); X.tone(880, .25, .1, 'triangle');
+      ride(best[0], best[1], 12, me); t.m.root.visible = true; was = {}; aim(); C.g = 0; C.ph = 'run'; C.t = 0; thug.on = cop.on = false; X.toast(C.n === C.of ? '마지막 도둑이 달아나요!' : `${C.n}번째 도둑이 달아나요!`, 3000); X.tone(880, .25, .1, 'triangle');
     }
     const aim = () => { goal.x = t.x; goal.y = t.y; goal.a = t.a; };
-    // 건물에 가리면 지도에 바로 나오지 않는다. 2.5초마다 들어오는 제보 자리만 안다
-    const sight = (x, y) => { const R = X.land(), d = Math.hypot(t.x - x, t.y - y); if (d > 120) return false; for (let s = 3; s < d - 2; s += 3) if (R.roof(x + (t.x - x) * s / d, y + (t.y - y) * s / d, 99) > 0) return false; return true; };
-    const see = (me, now) => { seen.live = now || sight(me.x, me.y); if (seen.live || C.t > told) { seen.x = t.x; seen.y = t.y; told = C.t + 2.5; } };
     // 앞이 막혔으면 비켜 갈 자리를 고른다. 골목에는 다른 차가 없다
     function dodge(obs, len) {
       const near = obs.filter(o => Math.hypot(o.x - t.x, o.y - t.y) < len + 12), free = o => { for (let s = t.k.L * .5; s < len; s += 2.5) { const p = spotAt(t.s + s, o); if (p.w < 6 && o) break; if (near.some(b => X.push({ x: p.x, y: p.y, a: p.a, w: 3, h: t.k.W + .5 }, b))) return s; } return 1e3; };
@@ -112,13 +109,12 @@
       if ((C.ph === 'run' || C.ph === 'stop' || C.ph === 'change' && C.t > 2.2) && (wail -= dt) <= 0) { wail = 1.1; C.hi = !C.hi; X.siren(C.hi, 1.16); }   // 웨에엥 하고 오르내린다
       if (C.ph === 'change') {
         const q = C.t / 2.4; X.dress(q); if (q > .08 && !C.a) { C.a = 1; X.tone(300, .5, .06, 'sawtooth'); } if (q > .62 && C.a === 1) { C.a = 2; X.tone(140, .2, .2, 'sine'); X.tone(1200, .3, .06, 'sine'); }
-        if (C.t > 3) { C.a = 0; C.ph = 'run'; C.t = 0; told = 0; X.toast(`${m.lim}초 안에 잡으세요! 바짝 붙어야 잡혀요`, 3000); }
+        if (C.t > 3) { C.a = 0; C.ph = 'run'; C.t = 0; X.toast(`${m.lim}초 안에 잡으세요! 바짝 붙어야 잡혀요`, 3000); }
       } else if (C.ph === 'run') {
         const fast = m.dash && C.t % 9 > 5.5; if (fast && !C.f && d < 45) X.toast('도둑이 속도를 높여요!', 1400); C.f = fast; const alley = spotAt(t.s).w < 6;
-        want = m.top * (1 + (t.up - 1) * .6) * (fast ? 1.2 : 1) * (alley ? .8 : 1); if (d > 75) want *= .5; else if (d > 45) want *= .74;   // 따돌렸다 싶으면 조금 늦춘다
+        want = m.top * (1 + (t.up - 1) * .6) * (fast ? 1.2 : 1) * (alley ? .8 : 1); if (d > 120) want *= .32; else if (d > 75) want *= .5; else if (d > 45) want *= .74;   // 따돌렸다 싶으면 조금 늦춘다
         const up = P.h > 2, near = d < m.reach && !up; C.g = Math.max(0, Math.min(1, C.g + dt * (near ? 1 / m.need : d > m.reach * 2.5 ? -.12 : -.05)));   // 하늘에서는 도둑을 볼 수만 있고 잡을 수는 없다
-        if ((lookT -= dt) <= 0) { lookT = .2; see(me); }
-        C.far = d > FAR ? C.far + dt : Math.max(0, C.far - dt * 3); if (C.far > LOSE) return '너무 멀어져서 도둑을 놓쳤습니다. 도둑이 꺾는 골목을 놓치지 마세요.'; const slip = C.far > 3, late = m.lim - clock < 30; if (slip && !C.slip) X.toast(`도둑을 놓치기 직전이에요! ${Math.ceil(LOSE - C.far)}초 안에 따라붙으세요`, 2600); else if (late && !C.late) X.toast('30초 남았어요!', 2200); C.slip = slip; C.late = late; pm.color.set(near ? '#ffd12e' : '#ff3b2f'); if (clock > m.lim) return `${m.lim}초 안에 잡지 못해 도둑이 달아났습니다.`;
+        const away = d > 90, late = m.lim - clock < 30; if (late && !C.late) X.toast('30초 남았어요!', 2200); else if (away && !C.away) X.toast('도둑이 멀어졌어요. 지도의 빨간 점을 따라가세요', 2400); C.away = away; C.late = late; pm.color.set(near ? '#ffd12e' : '#ff3b2f'); if (clock > m.lim) return `${m.lim}초 안에 잡지 못해 도둑이 달아났습니다.`;
         if (C.g >= 1) { C.ph = 'stop'; C.t = 0; X.toast('잡았어요! 도둑 차가 멈춥니다', 2600); X.tone(1040, .3, .1, 'triangle'); }
       } else if (C.ph === 'stop') {
         want = C.bend > .05 ? 4 : 0;
@@ -129,7 +125,7 @@
         cop.run = q > 6 ? 1 : .3; cop.amp += ((go ? 1 : 0) - cop.amp) * Math.min(1, 8 * dt); cop.ph += (go ? 9 : 0) * dt; thug.wave += (1 - thug.wave) * Math.min(1, 5 * dt); if (!go && !C.e) { C.e = C.t; X.toast('도둑을 체포했어요', 2200); X.tone(784, .2, .1, 'triangle'); } if (C.e && C.t > C.e + 1.9 || C.t > 12) { C.e = 0; if (C.n < C.of) { next(me); return false; } C.ph = 'end'; return true; }
       }
       C.k += ((C.ph === 'change' && C.t < 2.7 ? 1 : 0) - C.k) * Math.min(1, 5 * dt);
-      if (C.ph === 'run' || C.ph === 'stop') run(dt, want, me, C.ph === 'run' ? obs : null); aim(); if (C.ph === 'stop') see(me, true); return false;
+      if (C.ph === 'run' || C.ph === 'stop') run(dt, want, me, C.ph === 'run' ? obs : null); aim(); return false;
     }
     // 도둑 차에 살짝 부딪히면 접촉으로 세지 않고 조금 더 빨리 잡힌다
     function touch(b, P) {
@@ -142,5 +138,5 @@
     }
     return Object.assign(C, { from, set, tick, touch, draw, box: () => t && m && { x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W }, busy: () => C.on && C.ph !== 'run' });
   }
-  window.CHASE = { make, town, LOSE };
+  window.CHASE = { make, town };
 })();

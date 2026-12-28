@@ -42,14 +42,15 @@
     lampOn = t.night > .5; $('lamp').setAttribute('aria-pressed', lampOn);
   }
 
+  // 도둑잡기에서는 부딪혀도 망가지지 않고, 이미 망가진 차도 멀쩡하게 달린다 (tough)
   // 내구도: 40 아래로 내려가면 힘이 떨어지고, 0이면 자유주행에서 시속 15km로만 움직인다
-  let KD = CARS[save.type]; const hp = () => { const v = save.hp[save.type]; return v === undefined ? 100 : v; };
+  let KD = CARS[save.type]; const tough = () => mission !== null && !!MISSIONS[mission].cop, hp = () => { if (tough()) return 100; const v = save.hp[save.type]; return v === undefined ? 100 : v; };
   function health() {
     const h = hp(), f = h >= 40 ? 1 : h > 0 ? .5 + h / 80 : .3; KD = f === 1 ? K : { ...K, acc: K.acc * f, pw: K.pw * f, max: h > 0 ? K.max * f : 4.2, ev: K.ev && { ...K.ev, pw: K.ev.pw * f } };
     $('hpN').textContent = h + '%'; const b = $('hpB').firstChild; b.style.width = h + '%'; b.style.background = h >= 60 ? '#2fe07c' : h >= 30 ? '#ffd12e' : '#ff5a4a';
   }
   // 부딪힌 속도(m/s)로 깎이는 양: 시속 5km 3, 30km 23, 60km 58
-  const hurt = v => { const d = Math.min(70, Math.round((1 + 1.1 * Math.pow(v, 1.4)) * (mission !== null && (MISSIONS[mission].cop || MISSIONS[mission].taxi) ? .5 : 1))); save.hp[save.type] = Math.max(0, hp() - d); health(); store(); return d; };
+  const hurt = v => { if (tough()) return 0; const d = Math.min(70, Math.round((1 + 1.1 * Math.pow(v, 1.4)) * (mission !== null && MISSIONS[mission].taxi ? .5 : 1))); save.hp[save.type] = Math.max(0, hp() - d); health(); store(); return d; };
   // 수리: 1%에 동전 1개. 동전이 모자라면 있는 만큼, 그래도 50% 아래면 50%까지는 무료
   const cost = () => Math.min(100 - hp(), Math.max(0, save.coins));
   function repair() {
@@ -375,9 +376,9 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   function begin(i) {
     if (wide && !MISSIONS[i].taxi && !MISSIONS[i].cop) go(-1);   // 택시와 도둑잡기 말고는 주차 도시에서 한다
     const mb = MISSIONS[i].bus, need = MISSIONS[i].taxi ? 'taxi' : mb ? 'arti' : MISSIONS[i].cop ? copCar() : ''; if (need ? save.type !== need : save.was) { const w = save.was || save.type; delete save.was; if (need && need !== w) save.was = w; swap(need || w); }
-    if (hp() <= 0) { free(); garage(); open('gar'); return toast('차가 멈췄어요. 먼저 수리하세요'); }
+    mission = null; health(); if (hp() <= 0 && !MISSIONS[i].cop) { free(); garage(); open('gar'); return toast('차가 멈췄어요. 먼저 수리하세요'); }
     if (K.tr && !mb) { free(); garage(); open('gar'); return toast(K.name + (save.type === 'arti' ? '는 버스 미션만 돼요. 다른 차를 고르세요' : '는 자유주행만 돼요'), 3000); }
-    morph0(); leg = 0; const m = MISSIONS[i]; if (m.taxi) { load(); plan(m); go(m.start); Object.assign(TX, { key: '', pts: null, fear: 0, fare: 0, run: 0, warn: 0, hits: 0, gas: false, used: 0, dry: 0 }); } if (m.cop) { load(1); m.start = cop.from(m.at); go(m.start, 1); } mission = i; Object.assign(P, place(m.start, K)); riderSet(m); line.set(m.bus && m); undress(); cop.set(m.cop && m); clock = hitN = hold = turn = orb = tilt = 0; const tm = m.time === undefined ? myTime : m.time; if (tm !== save.time) setTime(tm); if (sig) signal(sig); setGear(1); snapCam = true;
+    morph0(); leg = 0; const m = MISSIONS[i]; if (m.taxi) { load(); plan(m); go(m.start); Object.assign(TX, { key: '', pts: null, fear: 0, fare: 0, run: 0, warn: 0, hits: 0, gas: false, used: 0, dry: 0 }); } if (m.cop) { load(1); m.start = cop.from(m.at); go(m.start, 1); } mission = i; health(); Object.assign(P, place(m.start, K)); riderSet(m); line.set(m.bus && m); undress(); cop.set(m.cop && m); clock = hitN = hold = turn = orb = tilt = 0; const tm = m.time === undefined ? myTime : m.time; if (tm !== save.time) setTime(tm); if (sig) signal(sig); setGear(1); snapCam = true;
     mark1(); open(null); if (m.bus) chime(); if (m.cop) return toast('경찰차로 변신!', 2200); if (m.taxi) return toast(`손님이 ${m.rides[0][1][2]}에서 불러요. 노란 화살표를 따라가세요`, 3200);
     STREET.clear(traffic, m.start[0], m.start[1], m.bus ? 20 : 14);
   }
@@ -411,7 +412,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
       if (P.h <= fl && P.vh <= 0) { P.h = fl; P.vh = 0; P.air = 0; P.yaw = 0; if (Math.abs(P.v) > 1) crash(.12); toast(fl > 5 ? '옥상에 내렸어요' : '착륙'); }
     } else if (P.h > fl + .02) {                            // 옥상이나 고가에서 굴러떨어질 때
       if (K.fly && hp() > 0 && (w.wet || P.h > fl + .6 && P.vh === 0)) { P.air = 1; return; } P.vh -= 9.8 * dt; P.h += P.vh * dt;
-      if (P.h <= fl) { P.h = fl; if (P.vh < -7) { crash(.5); toast(`내구도 -${hurt(-P.vh * .6)}%`); } P.vh = 0; }
+      if (P.h <= fl) { P.h = fl; if (P.vh < -7) { crash(.5); const d = hurt(-P.vh * .6); if (d) toast(`내구도 -${d}%`); } P.vh = 0; }
     } else { P.h = fl; P.vh = 0; }
   }
   const maze = () => wide && region === lands[1], outside = () => `여기부터는 ${maze() ? '미로 골목' : '강동동'} 바깥이에요`;
@@ -420,19 +421,20 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (K.tr && !robo()) { const t = trailBody(P, K), c = Math.cos(t.a), s = Math.sin(t.a); for (const u of [-4.6, 0]) for (const v of [-1, 1]) q.push(region.ground(t.x + c * u - s * v, t.y + s * u + c * v)); }
     if (P.h > .4) { if (q.includes(0)) { P.x = x; P.y = y; P.v *= -.2; P.u *= -.2; if (edgeT <= 0) { edgeT = 1.5; toast(outside()); } } return; }
     const stop = q.find(k => k === 0 || k === 2);
-    if (stop !== undefined) { P.x = x; P.y = y; P.a = a; if (K.tr && !robo()) { P.ta = ta0; P.tx = undefined; } const v = Math.abs(P.v); P.v *= -.15; P.u = 0; if (edgeT <= 0) { edgeT = 1.5; toast(stop ? '물가입니다. 더 갈 수 없어요' : outside()); if (v > 1.5) crash(.3); } }
+    if (stop !== undefined && cop.on) { const e = Math.cos(P.a) < 0 ? Math.PI : 0, d = Math.atan2(Math.sin(e - a), Math.cos(e - a)); P.x = x + Math.cos(e) * Math.abs(P.v) * dt * .6 * Math.sign(P.v || 1); P.y = y; P.a = a + Math.max(-4 * dt, Math.min(4 * dt, d)); }   // 다리는 모두 동서로 놓여 있다. 난간에 스치듯 다리를 따라 돌린다
+    else if (stop !== undefined) { P.x = x; P.y = y; P.a = a; if (K.tr && !robo()) { P.ta = ta0; P.tx = undefined; } const v = Math.abs(P.v); P.v *= -.15; P.u = 0; if (edgeT <= 0) { edgeT = 1.5; toast(stop ? '물가입니다. 더 갈 수 없어요' : outside()); if (v > 1.5) crash(.3); } }
     else if (q.every(k => k === 1) && Math.abs(P.v) > 11) P.v -= Math.sign(P.v) * (Math.abs(P.v) - 11) * .16 * dt;   // 들판과 숲: 시속 40km까지는 그대로, 그 위로 조금씩 무겁게
   }
   $('mReg').onclick = () => { if (mission !== null) free(); $('regs').innerHTML = `<button data-n="-1" aria-pressed="${!wide}"><b>주차 도시</b><span>미션을 하는 작은 도시</span></button>` + GANGDONG.marks.map((m, i) => m[3] ? `<button data-n="${i}" aria-pressed="${wide && save.at === i}"><b>${m[0]}</b><span>${m[0] === '에코델타시티' ? '남쪽 새 도시' : '강동동'}</span></button>` : '').join(''); open('reg'); };
   $('regs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; b.lastChild.textContent = '이동 중…'; setTimeout(() => { go(n); open(null); store(); toast(n < 0 ? '주차 도시' : '강동동: ' + region.marks[n][0]); }, 30); };
   $('mGas').onclick = () => { if (TX.gas) { TX.gas = false; return toast('주유소 안내를 껐어요'); } if (!wide) { go(1); store(); } TX.gas = true; toast(`${station().name}로 안내해요. 노란 칸에 멈추면 기름이 들어가요`, 3600); };
   const undress = () => { if (car.police) { car.police(0); car.police.flash(false, 0); } };
-  function free() { mission = null; TX.gas = false; chev.visible = false; riderSet(); line.set(); cop.set(); undress(); if (car.doors) car.doors(0); if (save.was) { const w = save.was; delete save.was; swap(w); if (K.tr) go(-1); store(); } if (maze()) go(-1); if (save.time !== myTime) setTime(myTime); goal.visible = false; open(null); }
+  function free() { mission = null; health(); TX.gas = false; chev.visible = false; riderSet(); line.set(); cop.set(); undress(); if (car.doors) car.doors(0); if (save.was) { const w = save.was; delete save.was; swap(w); if (K.tr) go(-1); store(); } if (maze()) go(-1); if (save.time !== myTime) setTime(myTime); goal.visible = false; open(null); }
   function finish(ok, why) {
     const m = MISSIONS[mission], sad = m.taxi && m.calm && TX.fear >= .5, s = ok ? Math.max(1, 3 - (hitN > 0) - (clock > parOf(m)) - (sad ? 1 : 0)) : 0, first = Math.max(0, s - (save.stars[mission] || 0)), pay = ok ? Math.round(m.pay * (.25 + first / 3) / 5) * 5 : 0;
     if (ok) { save.stars[mission] = Math.max(s, save.stars[mission] || 0); save.coins += pay; store(); [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .25, .1, 'triangle'), i * 120)); }
     $('eT').textContent = ok ? (m.done || '주차 성공') : '다시 해볼까요'; $('eS').innerHTML = starsHtml(s);
-    $('eP').textContent = ok ? `${clock.toFixed(1)}초 (기준 ${parOf(m)}초), 접촉 ${hitN}회, ${m.taxi ? `수입 ${won(TX.fare)}, 쓴 기름 ${liter(TX.used)}(${won(Math.round(TX.used * GAS.won))}), ` : ''}${m.calm ? sad ? '손님이 조금 무서워했어요, ' : '손님이 편안해했어요, ' : ''}동전 ${pay}개` : hp() <= 0 ? '내구도가 0%가 되어 차가 멈췄습니다. 수리한 뒤 다시 도전하세요.' : why ? why : `${MAX_HIT}번 부딪혀 미션이 끝났습니다.`; fixes(); $('eN').hidden = !ok || mission === MISSIONS.length - 1; open('end');
+    $('eP').textContent = ok ? `${clock.toFixed(1)}초 (기준 ${parOf(m)}초), ${m.cop ? '' : `접촉 ${hitN}회, `}${m.taxi ? `수입 ${won(TX.fare)}, 쓴 기름 ${liter(TX.used)}(${won(Math.round(TX.used * GAS.won))}), ` : ''}${m.calm ? sad ? '손님이 조금 무서워했어요, ' : '손님이 편안해했어요, ' : ''}동전 ${pay}개` : hp() <= 0 ? '내구도가 0%가 되어 차가 멈췄습니다. 수리한 뒤 다시 도전하세요.' : why ? why : `${MAX_HIT}번 부딪혀 미션이 끝났습니다.`; fixes(); $('eN').hidden = !ok || mission === MISSIONS.length - 1; open('end');
   }
   $('eR').onclick = () => begin(mission); $('eF').onclick = free; $('eN').onclick = () => begin(mission + 1);
 
@@ -452,22 +454,25 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   $('mGar').onclick = () => { if (mission !== null) free(); P.v = P.u = 0; garage(); open('gar'); };
 
   // 지도
-  const mc = $('map').getContext('2d'), base = document.createElement('canvas'); base.width = base.height = 640; {
+  const MQ = $('map').width / 208, mc = $('map').getContext('2d'), base = document.createElement('canvas'); base.width = base.height = 640; {
     const x = base.getContext('2d'); x.scale(3, 3); x.translate(320 / 3, 320 / 3); x.fillStyle = '#86b562'; x.fillRect(-107, -107, 214, 214); x.fillStyle = '#c9c5bb'; x.fillRect(7, -83, 76, 76); x.fillRect(7, 7, 76, 76); x.fillRect(-83, -83, 76, 76); x.fillStyle = '#7b828c'; x.fillRect(11, -79, 68, 68);
     x.fillStyle = '#454a52'; for (const r of RULES.ROADS) { x.fillRect(r - 7, -97, 14, 194); x.fillRect(-97, r - 7, 194, 14); }
     for (const o of OBS) { if (o.kind === 'edge') continue; x.save(); x.translate(o.x, o.y); x.rotate(o.a); x.fillStyle = { car: '#dfe4ea', tree: '#4d8f3a', pond: '#4fa9cf' }[o.kind] || '#e9dfcf'; x.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); x.restore(); } }
   function map() {
     const c0 = body(P, K), c = onFoot() ? foot.F : c0;
     if (wide) {
-      const m = region.map, z = .75; mc.setTransform(1, 0, 0, 1, 0, 0); mc.fillStyle = '#9fae95'; mc.fillRect(0, 0, 208, 208); mc.translate(104, 124); mc.rotate(-c.a - Math.PI / 2); mc.scale(z, z); mc.translate(-c.x, -c.y);
+      const m = region.map, z = .75; mc.setTransform(MQ, 0, 0, MQ, 0, 0); mc.fillStyle = '#9fae95'; mc.fillRect(0, 0, 208, 208); mc.translate(104, 124); mc.rotate(-c.a - Math.PI / 2); mc.scale(z, z); mc.translate(-c.x, -c.y);
       const R = 190, sx = Math.max(0, (c.x - R - m.x) / m.px), sy = Math.max(0, (c.y - R - m.y) / m.px), sw = Math.min(m.canvas.width - sx, R * 2 / m.px), sh = Math.min(m.canvas.height - sy, R * 2 / m.px); if (sw > 0 && sh > 0) mc.drawImage(m.canvas, sx, sy, sw, sh, m.x + sx * m.px, m.y + sy * m.px, sw * m.px, sh * m.px);
       const dot = (x, y, col, r) => { if (Math.hypot(x - c.x, y - c.y) > 200) return; mc.fillStyle = col; mc.strokeStyle = '#1b1b1b'; mc.lineWidth = 2; mc.beginPath(); mc.arc(x, y, r, 0, 7); mc.fill(); mc.stroke(); };
       if (onFoot()) dot(c0.x, c0.y, '#1d6fe0', 9); for (const t of traffic) dot(t.x, t.y, '#fff', 6); for (const o of coins) if (o.w && !o.off) dot(o.x, o.y, '#ffc91f', 6); for (const k of region.marks) dot(k[1], k[2], '#2fe07c', 9); for (const p of region.pumps) dot(p.x, p.y, '#ff7a1a', 11);
       if (isTaxi() || TX.gas && chev.visible) { const L = TX.rest, g = aimAt(), d = Math.hypot(g.x - c.x, g.y - c.y), f = Math.min(1, 108 / (d || 1)); if (L && chev.visible) for (const [w, col] of [[11, '#1b1b1b'], [7, '#ffd12e']]) { mc.strokeStyle = col; mc.lineWidth = w; mc.lineJoin = mc.lineCap = 'round'; mc.beginPath(); let far = 0; L.forEach(([x, y], i) => { if (far > 1) return; if (Math.hypot(x - c.x, y - c.y) > 260) far++; i ? mc.lineTo(x, y) : mc.moveTo(x, y); }); mc.stroke(); } dot(c.x + (g.x - c.x) * f, c.y + (g.y - c.y) * f, TX.gas ? '#ff7a1a' : leg % 2 ? '#ff3b2f' : '#ffd12e', 12); }
-      if (cop.on) { const s = cop.seen, d = Math.hypot(s.x - c.x, s.y - c.y), f = Math.min(1, 112 / (d || 1)); dot(c.x + (s.x - c.x) * f, c.y + (s.y - c.y) * f, s.live ? '#ff3b2f' : '#ffb3ab', s.live ? 12 : 10); }   // 안 보일 때는 마지막 제보 자리를 흐리게
+      if (cop.on) {                                        // 도둑: 크게 깜박이는 빨간 점. 지도 밖이면 그 방향 가장자리에 붙는다
+        const u = c.a + Math.PI / 2, dx = (cop.goal.x - c.x) * z, dy = (cop.goal.y - c.y) * z, X = dx * Math.cos(u) + dy * Math.sin(u), Y = dy * Math.cos(u) - dx * Math.sin(u), f = Math.min(1, 86 / (Math.abs(X) || 1), (Y < 0 ? 104 : 66) / (Math.abs(Y) || 1)), beat = performance.now() / 700 % 1;
+        mc.setTransform(MQ, 0, 0, MQ, (104 + X * f) * MQ, (124 + Y * f) * MQ); mc.beginPath(); mc.arc(0, 0, 14 + beat * 14, 0, 7); mc.strokeStyle = `rgba(255,40,30,${1 - beat})`; mc.lineWidth = 4; mc.stroke(); mc.beginPath(); mc.arc(0, 0, 13, 0, 7); mc.fillStyle = '#ff2a1c'; mc.fill(); mc.strokeStyle = '#fff'; mc.lineWidth = 4; mc.stroke();
+      }
       return arrowOn();
     }
-    const z = 1.1; mc.setTransform(1, 0, 0, 1, 0, 0); mc.fillStyle = '#86b562'; mc.fillRect(0, 0, 208, 208); mc.translate(104, 124); mc.rotate(-c.a - Math.PI / 2); mc.scale(z, z); mc.drawImage(base, -c.x * 3 - 320, -c.y * 3 - 320);
+    const z = 1.1; mc.setTransform(MQ, 0, 0, MQ, 0, 0); mc.fillStyle = '#86b562'; mc.fillRect(0, 0, 208, 208); mc.translate(104, 124); mc.rotate(-c.a - Math.PI / 2); mc.scale(z, z); mc.drawImage(base, -c.x * 3 - 320, -c.y * 3 - 320);
     const dot = (x, y, col, r) => { mc.fillStyle = col; mc.strokeStyle = '#1b1b1b'; mc.lineWidth = 1.5; mc.beginPath(); mc.arc((x - c.x) * 3, (y - c.y) * 3, r, 0, 7); mc.fill(); mc.stroke(); };
     if (onFoot()) { const d = Math.hypot(c0.x - c.x, c0.y - c.y), q = Math.min(1, 27 / (d || 1)); dot(c.x + (c0.x - c.x) * q, c.y + (c0.y - c.y) * q, '#1d6fe0', 8); } for (const t of traffic) dot(t.x, t.y, '#fff', 5); if (mission === null) for (const o of coins) if (!o.w && !o.off) dot(o.x, o.y, '#ffc91f', 5);
     if (mission !== null) { const g = cur().goal, d = Math.hypot(g.x - c.x, g.y - c.y), f = Math.min(1, 27 / d); dot(c.x + (g.x - c.x) * f, c.y + (g.y - c.y) * f, '#ffd12e', 10); }
@@ -475,7 +480,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     arrowOn();
   }
   function arrowOn() {
-    mc.setTransform(1, 0, 0, 1, 104, 124); mc.fillStyle = '#e23b2e'; mc.strokeStyle = '#fff'; mc.lineWidth = 3; mc.beginPath(); mc.moveTo(0, -15); mc.lineTo(10, 11); mc.lineTo(0, 5); mc.lineTo(-10, 11); mc.closePath(); mc.fill(); mc.stroke();
+    mc.setTransform(MQ, 0, 0, MQ, 104 * MQ, 124 * MQ); mc.fillStyle = cop.on ? '#1d6fe0' : '#e23b2e'; mc.strokeStyle = '#fff'; mc.lineWidth = 3; mc.beginPath(); mc.moveTo(0, -15); mc.lineTo(10, 11); mc.lineTo(0, 5); mc.lineTo(-10, 11); mc.closePath(); mc.fill(); mc.stroke();
   }
 
   const shot = SHOT.make({ scene, OBS, push, tone, bot, body: () => body(P, K), rig: () => rig });
@@ -517,10 +522,20 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     shyT -= dt; if (crowd.step(dt, cityT, me, traffic) && shyT <= 0) { shyT = 3; toast('사람이 있어요. 천천히 가세요'); tone(720, .12, .06, 'triangle'); }
     if (K.tr && !robo()) crowd.step(0, cityT, { ...trailBody(P, K), v: P.v, up: false }, traffic);
     if (!wide && (mission === null || MISSIONS[mission].bus) && !P.air && P.v > 1.5 && shyT <= 0 && !robo() && STREET.ran(x0, y0, P.x, P.y, P.a, cityT)) { shyT = 3; toast('빨간불이에요. 신호를 지켜 주세요'); }
-    const all = [...(wide ? region.obs(P.x + Math.cos(P.a) * 1.4, P.y + Math.sin(P.a) * 1.4) : OBS), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W, tall: t.k.tall || 1.6 }))];
+    const all = [...(wide ? region.obs(P.x + Math.cos(P.a) * 1.4, P.y + Math.sin(P.a) * 1.4) : OBS), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W, tall: t.k.tall || 1.6, car: t }))];
     if (man.mode === 'wait') all.push({ x: man.x, y: man.y, a: 0, w: .6, h: .6, tall: 1.8 });
     if (robo()) for (const o of wide ? region.slabs(me.x, me.y) : RULES.slabs) if (o.bot > (P.h || 0) + .5 && o.bot < (P.h || 0) + rig.tall * bot.t) all.push({ ...o, tall: 99 });   // 로봇은 키가 커서 낮은 지붕 아래로 못 들어간다
     if (P.air || P.h > 0) lift(dt, all); const hh = P.h + bot.z, near = hh > .05 ? all.filter(o => o.kind === 'edge' || !(o.tall <= hh + .3)) : all;   // 지금 높이보다 낮은 것은 넘어간다
+    // 도둑잡기: 멈추지 않는다. 다른 차는 옆으로 밀어내고, 벽에서는 벽을 따라 차 머리를 돌려 가던 쪽으로 미끄러진다
+    let slid = false; const scrape = v => { if (v > 2 && hitCool <= 0) { hitCool = .7; crash(Math.min(.3, .08 + v * .015)); shake = Math.max(shake, Math.min(.18, v * .015)); } };
+    const slide = (h, o) => {
+      const ca = Math.cos(P.a), sa = Math.sin(P.a), w = P.v < 0 ? -1 : 1, n = -(ca * h[0] + sa * h[1]) * w;
+      if (o.car) { const t = o.car, z = Math.sign((t.x - P.x) * -sa + (t.y - P.y) * ca) || 1, q = n > .5 ? 7 * dt : 0; t.x -= h[0] * h[2] + sa * z * q; t.y -= h[1] * h[2] - ca * z * q; t.v = Math.min(t.v, 1); scrape(Math.abs(P.v) * .6); P.v *= Math.exp(-.5 * dt); return; }
+      P.x += h[0] * h[2]; P.y += h[1] * h[2]; if (n <= .02 || slid) return; slid = true; scrape(Math.abs(P.v) * n);
+      let x = ca * w + h[0] * n, y = sa * w + h[1] * n;
+      if (n > .97) { const T = cop.thief, z = Math.abs(turn) > .3 ? Math.sign((-sa * -h[1] + ca * h[0]) * turn * w) : Math.sign((T.x - P.x) * -h[1] + (T.y - P.y) * h[0]); x = -h[1] * (z || 1); y = h[0] * (z || 1); }   // 정면이면 핸들을 돌린 쪽, 아니면 도둑이 있는 쪽으로
+      const d = Math.atan2(y, x) - Math.atan2(sa * w, ca * w), r = Math.atan2(Math.sin(d), Math.cos(d)); P.a += Math.max(-4.5 * dt, Math.min(4.5 * dt, r)) * Math.min(1, Math.abs(P.v) / 2); P.v *= Math.exp(-1.3 * n * dt);
+    };
     // 부딪힌 만큼 밀려나고 속도를 잃는다. 끝난 미션이면 true
     const bump = (h, a) => {
       P.x += h[0] * h[2]; P.y += h[1] * h[2]; if (K.tr) { P.tx += h[0] * h[2]; P.ty += h[1] * h[2]; }
@@ -528,7 +543,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
       if (into > 0) { const f = 1 - Math.min(1, into / (sp || 1) * 1.15); P.v *= f; if (P.air || Math.abs(P.u) > 1) P.u *= f; }
       if (robo()) { if (hitCool <= 0 && into > 1) { hitCool = .6; thump(.2); } } else if (hitCool <= 0 && into > .15 && (P.air || !(P.h > .05))) { hitCool = 1; crash(Math.min(.8, .25 + into * .08)); shake = Math.min(.5, into * .06); const d = hurt(into), low = hp() <= 0; if (low) P.air = 0; if (mission !== null) { hitN++; toast(`접촉 ${hitN}/${MAX_HIT}, 내구도 -${d}%`); if (hitN >= MAX_HIT || low) return finish(false), true; } else toast(low ? '차가 고장났어요. 차고에서 수리하세요' : `내구도 -${d}%`); }
     };
-    for (let n = 0; n < 2; n++) for (const o of near) { const h = push(body(P, KB()), o); if (h && o.kind === 'edge' && P.air) { P.x += h[0] * h[2]; P.y += h[1] * h[2]; P.v *= .9; P.u *= .9; if (edgeT <= 0) { edgeT = 1.5; toast('여기가 도시 끝이에요'); } } else if (h && bump(h, P.a)) return; }
+    for (let n = 0; n < 2; n++) for (const o of near) { const h = push(body(P, KB()), o); if (h && o.kind === 'edge' && P.air) { P.x += h[0] * h[2]; P.y += h[1] * h[2]; P.v *= .9; P.u *= .9; if (edgeT <= 0) { edgeT = 1.5; toast('여기가 도시 끝이에요'); } } else if (h && cop.on) slide(h, o); else if (h && bump(h, P.a)) return; }
     if (K.tr && !robo()) { const t0 = trailBody(P, K), L = wide ? [...region.obs(t0.x, t0.y), ...near.slice(-traffic.length)] : near; for (const o of L) { const h = push(trailBody(P, K), o); if (h && bump(h, P.ta)) return; } }
     if (cop.on) cop.touch(body(P, K), P);
     shot.tick(dt); if (onFoot()) { let jx = joy.x, jy = joy.y; const ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0); if (kw || ky) { const l = Math.hypot(kw, ky) / (keys.ShiftLeft || keys.ShiftRight ? 1 : .6); jx = kw / l; jy = ky / l; } foot.tick(dt, jx, jy, camA + orb); }
@@ -605,7 +620,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (frame++ % 4 === 0) {
       guide(now); map(); sensor(now); $('gas').classList.toggle('on', !!gasOn()); if (longK !== !!K.tr) $s('long', longK = !!K.tr); $('brake').classList.toggle('on', !!brakeOn()); $('sp').textContent = Math.round((P.air ? Math.hypot(P.v, P.u) : Math.abs(P.v)) * 3.6); $('rp').textContent = robo() ? '로봇' : P.air ? `높이 ${Math.round(P.h)}m` : (Math.round(rpmOf(P.v, gasOn()) / 50) * 50).toLocaleString('en') + ' rpm'; $('evOn').hidden = !K.hy || !!P.eng || robo(); $('pw').hidden = !K.ev; $('pw').firstChild.style.cssText = P.load < 0 ? `right:50%;width:${-P.load * 50}%;background:#2fe07c` : `left:50%;width:${(P.load || 0) * 50}%;background:#ffd12e`; wh.setAttribute('aria-valuenow', Math.round(turn / LOCK() * 100));
       const m = MISSIONS[mission]; $s('police', cop.on); $('hold').hidden = !m; $('hold').firstChild.style.width = Math.min(100, hold * 100) + '%';
-      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (m.cop ? cop.ph === 'change' ? '경찰차로 변신하고 있어요' : cop.ph !== 'run' ? '도둑을 붙잡고 있어요' : `${cop.of > 1 ? `도둑 ${cop.n}/${cop.of}. ` : ''}${cop.far > 0 ? `놓치기 직전! ${Math.ceil(CHASE.LOSE - cop.far)}초` : cop.d < m.reach ? '좋아요, 계속 붙으세요' : cop.seen.live ? `도둑까지 ${Math.round(cop.d)}m` : '도둑이 안 보여요'}. 남은 시간 ${Math.max(0, Math.ceil(m.lim - clock))}초, 접촉 ${hitN}/${MAX_HIT}` : line.busy() ? `승객이 타고 내려요. 버스에 ${line.count()}명` : m.bus && !parked(P, K, cur()) ? `${cur().stop}로, 승객 ${line.count()}명. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : m.taxi ? taxiText(m) : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : TX.gas && wide && save.type === 'taxi' ? `주유소 ${far(TX.left)}${TX.turn ? ', ' + TX.turn : ''}. 기름 ${liter(fuel())}, 번 돈 ${won(Math.round(save.won || 0))}` : save.small !== false ? '' : wide ? where() : '동전을 모으거나 미션을 고르세요';
+      $('ct').textContent = m ? `${mission + 1}. ${m.name}` : wide ? ((region.road(P.x, P.y) || {}).n || '강동동') : '자유주행'; $('cp').textContent = m ? (m.cop ? cop.ph === 'change' ? '경찰차로 변신하고 있어요' : cop.ph !== 'run' ? '도둑을 붙잡고 있어요' : `${cop.of > 1 ? `도둑 ${cop.n}/${cop.of}. ` : ''}${cop.d < m.reach ? '좋아요, 계속 붙으세요' : `도둑까지 ${Math.round(cop.d)}m`}. 남은 시간 ${Math.max(0, Math.ceil(m.lim - clock))}초` : line.busy() ? `승객이 타고 내려요. 버스에 ${line.count()}명` : m.bus && !parked(P, K, cur()) ? `${cur().stop}로, 승객 ${line.count()}명. ${Math.floor(clock)}/${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}` : man.mode === 'in' ? '손님이 타고 있어요' : man.mode === 'out' ? '손님이 내리고 있어요' : parked(P, K, cur()) ? '좋아요. 브레이크를 밟고 1초 멈추세요' : m.taxi ? taxiText(m) : `${save.small !== false ? '' : cur().tip + '. '}${Math.floor(clock)}초 / ${parOf(m)}초, 접촉 ${hitN}/${MAX_HIT}`) : onFoot() ? foot.F.ph !== 'walk' ? foot.F.ph === 'out' ? '차에서 내리고 있어요' : '차에 타고 있어요' : foot.near() ? '걸어 다니세요. 타기를 누르면 차에 타요' : '파란 점이 내 차예요. 가까이 가면 탈 수 있어요' : robo() ? '왼쪽 조이스틱으로 움직이세요. 끝까지 밀면 뜁니다' : TX.gas && wide && save.type === 'taxi' ? `주유소 ${far(TX.left)}${TX.turn ? ', ' + TX.turn : ''}. 기름 ${liter(fuel())}, 번 돈 ${won(Math.round(save.won || 0))}` : save.small !== false ? '' : wide ? where() : '동전을 모으거나 미션을 고르세요';
     }
     if (on()) {
       const sp = Math.abs(P.v), t = ac.currentTime, gas = gasOn();
