@@ -58,13 +58,12 @@
     toast(to === 100 ? '수리 완료' : `내구도 ${to}%까지 수리했어요`); [520, 700].forEach((f, i) => setTimeout(() => tone(f, .12, .08, 'triangle'), i * 110));
   }
   function fixes() { const h = hp(), c = cost(), free = h + c < 50; for (const id of ['gFix', 'eFix']) { $(id).hidden = h >= 100; $(id).textContent = free ? '무료 응급 수리 (50%까지)' : h + c < 100 ? `수리 ${h + c}%까지 (동전 ${c})` : `수리 (동전 ${c})`; } $('gHp').textContent = `내구도 ${h}%, 동전 ${save.coins}개` + (save.type === 'taxi' ? `, 기름 ${liter(fuel())}, 번 돈 ${won(Math.round(save.won || 0))}` : ''); }
-  const PLATE = '00가0000';   // 내 차 번호판
   const parOf = m => Math.round(m.par * (K.lock ? 1.3 : 1));   // 핸들을 많이 돌려야 하는 트럭은 기준 시간을 늘린다
   const MAX_HIT = 10;   // 미션에서 허용하는 접촉 횟수
   // 플레이어 차
   let K = CARS[save.type], car, P = place([15, -48, 0], K), gear = 1, mission = null, clock = 0, hitN = 0, hold = 0, hitCool = 0, paused = false;
   const beam = new T.SpotLight('#fff1cf', 0, 45, .55, .6, 1.2); scene.add(beam, beam.target);
-  function build() { morph0(); if (rig) { rig.free(); rig = null; } if (car) scene.remove(car.root); const c = body(P, K); K = CARS[save.type]; P = Object.assign(P, { x: c.x - Math.cos(c.a) * K.base / 2, y: c.y - Math.sin(c.a) * K.base / 2 }); car = makeCar(save.type, { ...save, plate: PLATE }); scene.add(car.root); jets(); if (jetD) jetD.userData.jet = jetB.userData.jet = 1; $('fly').hidden = !K.fly || !$('mis').hidden; health(); }
+  function build() { morph0(); if (rig) { rig.free(); rig = null; } if (car) scene.remove(car.root); const c = body(P, K); K = CARS[save.type]; P = Object.assign(P, { x: c.x - Math.cos(c.a) * K.base / 2, y: c.y - Math.sin(c.a) * K.base / 2 }); car = makeCar(save.type, { ...save }); scene.add(car.root); jets(); if (jetD) jetD.userData.jet = jetB.userData.jet = 1; $('fly').hidden = !K.fly || !$('mis').hidden; health(); }
 
   // 변신: bot.t가 0이면 자동차, 1이면 로봇. 사이에서는 MORPH초 동안 움직인다
   let rig = null; const MORPH = 3.6, bot = { t: 0, was: 0, dir: 0, ph: 0, A: 0, step: 0, yaw: 0, lean: 0, roll: 0, run: 0, foot: 0, z: 0, vz: 0, hit: -1, arm: 0, did: 0, aim: 0, gun: 0, dash: 0, rest: 0 };

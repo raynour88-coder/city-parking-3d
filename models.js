@@ -712,7 +712,7 @@
     // 경찰차 옷: 문에서는 낮게 가다가 뒷바퀴 앞에서 옆유리를 따라 치켜 올라가는 띠
     const suit = [], sy = x => x > -.45 ? .6 : x > -1.05 ? .6 + (-.45 - x) * .225 : .735; for (let i = 0; i < 14; i++) { const x1 = .84 - i * .215, x0 = x1 - .206, L = []; for (const z of [1, -1]) L.push([K.quad([x0, sy(x0)], [x1, sy(x1)], [x1, sy(x1) + .08], [x0, sy(x0) + .08], z, .012, 4, 3), '#1c4fb4'], [K.quad([x0, sy(x0) + .092], [x1, sy(x1) + .092], [x1, sy(x1) + .112], [x0, sy(x0) + .112], z, .013, 4, 1), '#ffd12e']); suit.push({ x: x1, g: merge(L) }); }
     const dome = lamps(1);
-    geo.jet = { suit, dome, cop: { top: [-.08, 1.142], side: [.2, .455, .46, .2], hood: [1.6, .788, .5, .22, -.27] }, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: HW - .01, b, tail: [-2.2, .82], aero: true, coal: true, plate: [[2.325, .27, .46, .1], [-2.375, .27, .46, .1]] };
+    geo.jet = { suit, dome, cop: { top: [-.08, 1.142], side: [.2, .455, .46, .2], hood: [1.6, .788, .5, .22, -.27] }, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: HW - .01, b, tail: [-2.2, .82], aero: true, coal: true, plate: [[2.337, .27, .46, .1], [-2.383, .255, .46, .1]] };
   }
   // 연두색 탱크로리: 장난감 사진에서 잰 비율을 실제 트럭 크기로 키웠다. 앞머리와 탱크가 따로 꺾인다
   {
@@ -922,7 +922,7 @@
       const o = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide })); o.castShadow = true; o.frustumCulled = false;
       return { o, set(r) { if (Math.abs(r - last) < .002) return; last = r; const E = .84, hx = Math.cos(r) * E, hz = Math.sin(r) * E; for (let i = 0; i < RN; i++) { const t = i / (RN - 1), s = (1 - t) * (1 - t), x = hx * s - E * t * t, z = hz * s, a = -r * (1 - t), k = i % 2 ? 1 : .925, ca = Math.cos(a), sa = Math.sin(a); for (let j = 0; j < m; j++) { const y = (loop[j][0] - 1.83) * (i % 2 ? 1 : .96) + 1.83, q = loop[j][1] * k; v.set([x + q * sa, y, z + q * ca], (i * m + j) * 3); } } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); } };
     };
-    geo.arti = { doors: [[4.12, 1.24], [-.15, 1.36], [-2.7, 1.36, 1]], paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge([[box(.02, .05, .2, -3.79, 3.0, 0), '#fff']]), still: merge([...p, ...d]), wr, hw: 1.13, b, tail: [0, 0], big: true, plate: [[5.262, .46, .52, .11]],
+    geo.arti = { doors: [[4.12, 1.24], [-.15, 1.36], [-2.7, 1.36, 1]], paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge([[box(.02, .05, .2, -3.79, 3.0, 0), '#fff']]), still: merge([...p, ...d]), wr, hw: 1.13, b, tail: [0, 0], big: true, plate: [[5.303, .46, .52, .11]],
       trailer: { x: -b - K.tr.h, paint: merge(tp), detail: merge(td), tail: merge(rear), blink: tb.map(merge), axles: [-K.tr.D], wz: 1.05, plate: [-8.275, .47, .52, .11], make, bellows } };
   }
   // 거리의 차: 시내버스와 배달 오토바이
@@ -938,12 +938,12 @@
   {
     const p = [], d = [], BK = '#16181a', wheel = x => { d.push([new T.TorusGeometry(.21, .06, 8, 20).translate(x, .27, 0), BK], [disc(.15, .05, x, .27, 0, 14), '#9aa0a5']); };
     wheel(.65); wheel(-.62); d.push([side([[-.62, .3], [-.2, .28], [.25, .3], [.3, .42], [-.15, .5], [-.62, .52]], .26, .04), '#2c3033'], [cyl(.03, .8, .55, .62, 0, 8), '#8f959a'], [box(.03, .03, .62, .44, 1.0, 0), BK], [side([[-.72, .66], [.1, .66], [.12, .76], [-.72, .8]], .26, .04), BK]);
-    p.push([side([[.38, .36], [.5, .36], [.58, .98], [.44, 1.02]], .36, .05), '#fff'], [side([[-.8, .5], [-.12, .5], [-.05, .66], [-.78, .7]], .3, .05), '#fff'], [side([[.45, .44], [.9, .48], [.82, .56], [.5, .54]], .13, .03), '#fff'], [box(.5, .46, .5, -.72, 1.06, 0), '#fff']); d.push([box(.52, .05, .52, -.72, 1.3, 0), BK]);
+    p.push([side([[.38, .36], [.5, .36], [.58, .98], [.44, 1.02]], .36, .05), '#fff'], [side([[-.8, .5], [-.12, .5], [-.05, .66], [-.78, .7]], .3, .05), '#fff'], [side([[.45, .44], [.9, .48], [.82, .56], [.5, .54]], .13, .03), '#fff'], [box(.5, .46, .5, -.72, 1.06, 0), '#fff']); d.push([box(.52, .05, .52, -.72, 1.3, 0), BK], [box(.02, .1, .36, -.985, .655, 0), BK], [box(.2, .03, .06, -.88, .665, 0), BK]);
     // 타고 있는 사람: 헬멧과 조끼
     const cap = (r, l, x, y, z, rz, rx, c) => d.push([new T.CapsuleGeometry(r, l, 4, 10).rotateZ(rz).rotateX(rx).translate(x, y, z), c]);
     cap(.16, .34, -.14, 1.12, 0, -.12, 0, '#30363d'); for (const z of [1, -1]) { cap(.072, .34, .1, .82, z * .14, 1.4, 0, '#22262e'); cap(.06, .34, .3, .6, z * .15, -.1, 0, '#22262e'); cap(.05, .2, .38, .4, z * .15, 1.57, 0, '#e2e0dc'); cap(.052, .2, .02, 1.24, z * .22, .95, 0, '#30363d'); cap(.043, .24, .27, 1.09, z * .25, 1.2, 0, '#30363d'); }
     d.push([new T.SphereGeometry(.155, 14, 10).scale(1.08, 1, .95).translate(-.06, 1.6, 0), '#e9ebec'], [new T.SphereGeometry(.13, 12, 8).scale(.9, .7, .95).translate(.0, 1.59, 0), '#11161b']);
-    geo.moto = { paint: merge(p), detail: merge(d), blink: [-1, 1].map(z => merge([[box(.05, .05, .08, .62, .86, z * .2), '#fff'], [box(.05, .05, .08, -.98, .74, z * .16), '#fff']])), front: merge([[disc(.07, .1, 0, 0, 0).rotateY(Math.PI / 2).translate(.62, .86, 0), '#fff']]), rear: merge([[box(.05, .08, .2, -.98, .84, 0), '#fff']]), still: merge([...p, ...d]), wr: .27, hw: .1, b: .65, axles: [], tail: [0, 0], plate: [] };
+    geo.moto = { paint: merge(p), detail: merge(d), blink: [-1, 1].map(z => merge([[box(.05, .05, .08, .62, .86, z * .2), '#fff'], [box(.05, .05, .08, -.98, .74, z * .16), '#fff']])), front: merge([[disc(.07, .1, 0, 0, 0).rotateY(Math.PI / 2).translate(.62, .86, 0), '#fff']]), rear: merge([[box(.05, .08, .2, -.98, .84, 0), '#fff']]), still: merge([...p, ...d]), wr: .27, hw: .1, b: .65, axles: [], tail: [0, 0], plate: [[-1.0, .655, .34, .08]] };
   }
   function cargo() {                                     // 짐칸에 실은 상자
     const a = []; let k = 0;
@@ -1049,8 +1049,10 @@
     rim.vertexColors = true; rim.side = T.DoubleSide; g.add(new T.Mesh(merge(dark), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), new T.Mesh(merge(sp), rim)); return g;
   }
   // 플레이어와 교통 차량. 원점은 차체 중심 바닥
+  const PLATE = '22가7983';                              // 모든 차의 번호판
   function makeCar(t, o = {}) {
-    const g = geo[t], root = new T.Group(), hull = new T.Group(); root.add(hull);
+    o = { plate: PLATE, ...o };
+    const g = geo[t], ev = plateKind(t), root = new T.Group(), hull = new T.Group(); root.add(hull);
     const paint = paintMat(o.paint || '#e23b2e'), rim = new T.MeshStandardMaterial({ color: o.rim || '#cfd5dc', metalness: .6, roughness: .3 });
     if (g.raw) { paint.metalness = .62; paint.roughness = .4; }
     const head = new T.MeshStandardMaterial({ color: g.steel ? '#9db0bd' : g.amber ? '#f3e6c4' : '#eef5fb', emissive: g.amber && !g.white ? '#ffa62b' : '#fff3d0', emissiveIntensity: 0 }), tail = new T.MeshStandardMaterial({ color: '#b01818', emissive: '#ff2010', emissiveIntensity: .1 });
@@ -1066,7 +1068,7 @@
       for (const [q, m] of a.hull || []) hull.add(new T.Mesh(q, m)); if (t.bellows) { const w = t.bellows(); w.set(0); trailer.add(w.o); trailer.userData.bend = w.set; }
       if (a.warn) for (const z of [1, -1]) { const w = new T.Mesh(new T.PlaneGeometry(.68, .35), a.warn), n = new T.Mesh(new T.PlaneGeometry(.5, .15), a.name); w.position.set(-5.3, 1.6, z * 1.23); n.position.set(2.4, 1.2, z * 1.168); if (z < 0) w.rotation.y = n.rotation.y = Math.PI; trailer.add(w); hull.add(n); }
       for (const x of t.axles) for (const z of [1, -1]) { const h = new T.Group(); h.userData.r = .48; h.position.set(x, .48, z * (t.wz || .93)); h.add(bigWheel(.48, rim, z, true)); trailer.add(h); wheels.push(h); }
-      if (o.plate) { const [x, y, w, h] = t.plate; trailer.add(new T.Mesh(new T.PlaneGeometry(w, h).rotateY(-Math.PI / 2).translate(x, y, 0), plateMat(o.plate, false))); }
+      if (o.plate) { const [x, y, w, h] = t.plate; trailer.add(new T.Mesh(new T.PlaneGeometry(w, h).rotateY(-Math.PI / 2).translate(x, y, 0), plateMat(o.plate, !!ev))); }
     }
     // 버스 문: 열리면 두 짝이 바깥으로 접히고 밝은 안쪽이 보인다
     let doors; if (g.doors) {
@@ -1083,7 +1085,7 @@
       const W = new T.Color(g.cop.paint || '#f7f8fa'); police = q => { if (!G) { if (!q) return; build(); } G.visible = q > 0; paint.color.copy(col0).lerp(W, e(q * 1.8)); L.forEach((l, i) => { const k = e((q * 1.75 - .25 - l.t) / .28); l.m.visible = k > .01; l.m.scale.set(1, 1, 1); l.m.position.y = (1 - k) * .3; l.m.scale.y = Math.max(.01, k); }); const b = e((q - .55) / .3); B.visible = b > .01; B.scale.set(1, b, .2 + .8 * b); B.rotation.x = (1 - b) * Math.PI; if (txt) txt.opacity = e((q - .7) / .25); };
       police.flash = (on, now) => { if (!G) return; const k = Math.floor(now / 90) % 8; red.emissiveIntensity = on && (k === 0 || k === 2) ? 5 : on ? .5 : 0; blue.emissiveIntensity = on && (k === 4 || k === 6) ? 5 : on ? .5 : 0; };
     }
-    if (o.plate) for (const [x, y, w, h, z = 0] of g.plate) { const m = new T.Mesh(new T.PlaneGeometry(w, h).rotateY(x > 0 ? Math.PI / 2 : -Math.PI / 2).translate(x, y, z), plateMat(o.plate, g.old ? 2 : !!CARS[t].ev && !CARS[t].hy)); hull.add(m); }
+    if (o.plate) for (const q of g.plate) { const m = new T.Mesh(plateGeo(q), plateMat(o.plate, ev)); hull.add(m); }
     if (o.wing && t === 'truck') { const m = new T.Mesh(cargo(), partMat); m.castShadow = true; hull.add(m); }
     else if (o.wing && !g.trailer && !g.wing) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
@@ -1092,6 +1094,8 @@
     hull.position.y = (o.lift || 0) / 100;
     return { root, hull, coat: paint, wheels, trailer, doors, police, pop: more.pop, arms: more.arms, blink, head, tail, wr: g.wr };
   }
+  const plateKind = t => geo[t].old ? 2 : !!(CARS[t] || {}).ev && !CARS[t].hy;
+  const plateGeo = ([x, y, w, h, z = 0]) => new T.PlaneGeometry(w, h).rotateY(x > 0 ? Math.PI / 2 : -Math.PI / 2).translate(x, y, z);
   const plates = {}; function plateMat(text, ev) {       // 번호판. 전기차는 하늘색, 나머지는 흰색
     const k = text + ev; if (plates[k]) return plates[k];
     const c = document.createElement('canvas'); c.width = 512; c.height = 112; const x = c.getContext('2d');
@@ -1118,6 +1122,7 @@
       const L = RULES.cars.filter(c => c.type === t), A = new T.InstancedMesh(geo[t].paint, paintMat(), L.length), B = new T.InstancedMesh(geo[t].still, partMat, L.length);
       L.forEach((c, i) => { M.makeRotationY(-c.a).setPosition(c.x, 0, c.y); A.setMatrixAt(i, M); B.setMatrixAt(i, M); A.setColorAt(i, C(PAINTS[[1, 3, 5, 1, 2, 0, 6, 5][c.c]])); });
       A.castShadow = B.castShadow = true; A.frustumCulled = B.frustumCulled = false; scene.add(A, B);
+      for (const q of geo[t].plate) { const N = new T.InstancedMesh(plateGeo(q), plateMat(PLATE, plateKind(t)), L.length); L.forEach((c, i) => N.setMatrixAt(i, M.makeRotationY(-c.a).setPosition(c.x, 0, c.y))); N.frustumCulled = false; scene.add(N); }
       if (geo[t].paint.attributes.position.count > 12000) {   // 정교한 차는 멀리 있을 때 상자 몇 개로 바꿔 그린다
         const bb = new T.Box3().setFromBufferAttribute(geo[t].paint.attributes.position), x1 = bb.max.x, x0 = bb.min.x, h = bb.max.y, w = (bb.max.z - bb.min.z) * .94, W = 1.62, dark = '#15191d', wh = [];
         for (const x of [x1 - .75, x0 + 1.15]) for (const z of [-1, 1]) wh.push([cyl(.32, .22, 0, 0, 0, 10).rotateX(Math.PI / 2).translate(x, .32, z * .68), dark]);
