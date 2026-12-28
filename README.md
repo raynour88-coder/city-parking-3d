@@ -8,6 +8,10 @@
 
 강동동 지도(`gangdong.js`): Overture Maps Foundation, © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). 도로 폭은 양방향 통행이 편하도록 실제보다 넓혔고, 건물 높이와 겉모습, 비닐하우스, 나무는 꾸민 것입니다.
 
+## 미로 골목
+
+도둑잡기 미션이 벌어지는 도시(`chase.js`의 `town`)는 실제 장소가 아니라 꾸며 만든 곳입니다.
+
 ## 주유소
 
 강동동 주유소 두 곳은 실제 주소(낙동북로 65, 낙동북로 142)의 자리에 두었고, 이름과 모양은 꾸민 것입니다. 142번지 자리는 주소로 어림했습니다.

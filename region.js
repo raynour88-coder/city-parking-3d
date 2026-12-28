@@ -1,4 +1,4 @@
-// 실제 지도를 바탕으로 한 넓은 지역(강동동). gangdong.js의 도로, 건물, 물길을 3D로 만들고, 가까운 장애물만 골라 준다
+// 길 그물로 된 넓은 지역(강동동, 도둑잡기의 미로 골목). 도로, 건물, 물길을 3D로 만들고, 가까운 장애물만 골라 준다
 (function () {
   const T = THREE, { TYPES } = RULES, CELL = 40, CHUNK = 420;
   function makeRegion(D, kit) {
@@ -25,7 +25,7 @@
     base(); g.fillStyle = '#000'; g.fillRect(x0 - 99, y0 - 99, 9e4, 9e4); ring(zone, '#0f0'); ring(water, '#00f'); lines(() => 1, '#f00', 3);
     const px = g.getImageData(0, 0, W, H).data, kind = new Uint8Array(W * H); for (let i = 0; i < kind.length; i++) { const a = px[i * 4], b = px[i * 4 + 1], c = px[i * 4 + 2]; kind[i] = a > 90 ? 3 : c > 127 ? 2 : b > 127 ? 1 : 0; }
     const ground = (x, y) => { const i = Math.round((x - x0) / PX + 1.5), j = Math.round((y - y0) / PX + 1.5); return i < 0 || j < 0 || i >= W || j >= H ? 0 : kind[j * W + i]; };   // 0 바깥, 1 땅, 2 물, 3 도로
-    g.fillStyle = '#9fae95'; g.fillRect(x0 - 99, y0 - 99, 9e4, 9e4); ring(dong, '#86b562'); ring(water, '#4fa9cf');
+    g.fillStyle = '#9fae95'; g.fillRect(x0 - 99, y0 - 99, 9e4, 9e4); ring(dong, D.pave ? '#b7b1a4' : '#86b562'); ring(water, '#4fa9cf');
     lines(r => r.c < 4, '#6b7179', 1); lines(r => r.c >= 4, '#3f444c', 2);
 
     // 바닥은 모두 높이 0에 두고 그리는 순서로 겹친다. 멀리서도 깜빡이지 않는다
@@ -41,6 +41,7 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     // 논과 밭: 풀 무늬 위에 논배미 색을 곱한다
     const plane = (y0, y1, map, fs, o) => { const geo = new T.PlaneGeometry(18000, y1 - y0, 60, 40).rotateX(-Math.PI / 2).translate(0, 0, (y0 + y1) / 2); flat(white(uvw(geo, 3)), look.grass(map, fs), o); };
     plane(-12000, D.south, paddy, new T.Vector2(3 / 120, 3 / 160), -30); plane(D.south, 12000, soil, new T.Vector2(3 / 110, 3 / 110), -30);
+    if (D.pave) flat(area(dong), lam({ color: '#a39d92' }), -29);   // 도시 바닥
     flat(area(water.map(p => p)), new T.MeshStandardMaterial({ color: '#3b5a5c', roughness: .09, metalness: .3, envMapIntensity: 1.3, normalMap: look.bumps(look.noise(256, 8, 4), 256, 6), normalScale: new T.Vector2(.18, .18) }), -28);
 
     // 도로 리본. 구역별로 묶어 보이는 곳만 그린다
@@ -55,9 +56,9 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     // near1은 가장 가까운 포장도로와 그 위의 자리
     const paved = r => r.c >= 3 && r.w >= 5, near1 = (x, y, ok = paved) => { let b = null, bd = 1e9; roads.forEach((r, i) => { if (!ok(r)) return; for (let k = 1; k < r.p.length; k++) { const p = r.p[k - 1], q = r.p[k], dx = q[0] - p[0], dy = q[1] - p[1], f = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - p[0] - dx * f, y - p[1] - dy * f); if (d < bd) { bd = d; b = { i, r, s: r.s[k - 1] + f * (r.s[k] - r.s[k - 1]) }; } } }); return b; };
     // 주유소: 실제 주소의 자리(낙동북로 65, 142). u는 길을 따라 앞, v는 길 가운데에서 오른쪽으로 잰 거리
-    const PUMP = [['낙동북로 65 주유소', 1537.2, -4242.7, 16.4, 0], ['낙동북로 142 주유소', 2229, -3946.4, 25, 1]].map(([name, x, y, deep, office]) => { const n = near1(x, y, r => r.c === 7), q = pose(n.r, n.s), c = Math.cos(q.a), s = Math.sin(q.a), at = (u, v) => [q.x + c * u - s * v, q.y + s * u + c * v], [gx, gy] = at(0, 9.8); return { name, a: q.a, at, deep, office, x: gx, y: gy, l: 12, w: 4, in: (X, Y, m = 0) => { const u = (X - q.x) * c + (Y - q.y) * s, v = (Y - q.y) * c - (X - q.x) * s; return Math.abs(u) < 21 + m && v > 4 - m && v < deep + m; } }; }), pumpAt = (x, y, m) => PUMP.some(p => p.in(x, y, m));
+    const PUMP = (D.pave ? [] : [['낙동북로 65 주유소', 1537.2, -4242.7, 16.4, 0], ['낙동북로 142 주유소', 2229, -3946.4, 25, 1]]).map(([name, x, y, deep, office]) => { const n = near1(x, y, r => r.c === 7), q = pose(n.r, n.s), c = Math.cos(q.a), s = Math.sin(q.a), at = (u, v) => [q.x + c * u - s * v, q.y + s * u + c * v], [gx, gy] = at(0, 9.8); return { name, a: q.a, at, deep, office, x: gx, y: gy, l: 12, w: 4, in: (X, Y, m = 0) => { const u = (X - q.x) * c + (Y - q.y) * s, v = (Y - q.y) * c - (X - q.x) * s; return Math.abs(u) < 21 + m && v > 4 - m && v < deep + m; } }; }), pumpAt = (x, y, m) => PUMP.some(p => p.in(x, y, m));
     const disc = (n, d) => new T.CircleGeometry(d / 2, 14).rotateX(-Math.PI / 2).translate(n.x, 0, n.y);
-    const bare = (x, y) => ground(x, y) === 1 && !pumpAt(x, y, 1) && ground(x + 2.6, y) !== 3 && ground(x - 2.6, y) !== 3 && ground(x, y + 2.6) !== 3 && ground(x, y - 2.6) !== 3;
+    const bare = (x, y) => !D.pave && ground(x, y) === 1 && !pumpAt(x, y, 1) && ground(x + 2.6, y) !== 3 && ground(x - 2.6, y) !== 3 && ground(x, y + 2.6) !== 3 && ground(x, y - 2.6) !== 3;
     const near = {}; for (const [, , d] of D.blds) { const p = undo(d)[0], i = Math.floor(p[0] / 50), j = Math.floor(p[1] / 50); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (i + a) + ',' + (j + b); near[k] = (near[k] || 0) + 1; } }
     for (const r of roads) for (let s = 0; s < r.L - .01; s += 200) {     // 긴 길은 200m씩
       const q = cut(r, s, Math.min(r.L, s + 200)), m = q[q.length >> 1], dirt = r.c === 0, col = dirt ? '#fff' : r.c === 4 ? '#e9e7e2' : r.c < 4 ? '#fff' : '#d2d5da', town = !dirt && r.w >= 5.5 && (near[Math.floor(m[0] / 50) + ',' + Math.floor(m[1] / 50)] || 0) > 1;
@@ -118,7 +119,9 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
       add(.3, 4, 1.9, 15.5, 2.6, 13.8, '#12355b'); add(.2, .8, .3, 15.5, .4, 13.8, '#8b929b'); for (const s of [1, -1]) face(price, 1.9, 3.8, 15.5 + s * .17, 2.62, 13.8, s * Math.PI / 2); hard(.4, 2, 15.5, 13.8, 5);   // 전철 기둥에 가리지 않게 안쪽에 세운다
       if (p.office) { add(11, 3.3, 5, 0, 1.65, 21, '#eceae4'); add(11.4, .3, 5.4, 0, 3.45, 21, '#e8702a'); add(7.6, 1.7, .06, -1.2, 1.55, 18.48, '#3d5a6c'); add(1.3, 2.3, .06, 4, 1.15, 18.48, '#2c4454'); hard(11, 5, 0, 21, 3.6); }
     }
-    flat(merge(floor), lam({ vertexColors: true }), -25); flat(merge(paint), lam({ vertexColors: true }), -21);
+    if (floor.length) { flat(merge(floor), lam({ vertexColors: true }), -25); flat(merge(paint), lam({ vertexColors: true }), -21); }
+    // 골목을 반쯤 막은 물건: [x, y, 각도, 길이, 폭, 높이, 색, 띠 색]
+    for (const [x, y, a, w, h, tall, col, band2] of D.blocks || []) { const L = slot(x, y, 'solid'), put1 = (w, y0, t, h, c) => L.push([new T.BoxGeometry(w, t, h).rotateY(-a).translate(x, y0 + t / 2, y), c]); put1(w, 0, tall, h, col); put1(w + .04, tall * .62, tall * .2, h + .04, band2); solid({ x, y, w, h, a, kind: 'post', tall }); }
 
     // 묶어서 장면에 넣기
     const flatM = () => lam({ vertexColors: true });
@@ -141,7 +144,7 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     // 교통: 길을 따라 오른쪽으로 달리다가 교차로에서 아무 길이나 고른다
     const wide = roads.map((r, i) => i).filter(i => roads[i].w >= 6.2 && roads[i].c >= 3 && roads[i].L > 25);
     const spot = (t, look) => { const r = roads[t.e], s = Math.max(0, Math.min(r.L, t.s + look)), q = pose(r, t.d > 0 ? s : r.L - s), a = t.d > 0 ? q.a : q.a + Math.PI, o = r.ow ? 0 : r.w / 4; return { x: q.x - Math.sin(a) * o, y: q.y + Math.cos(a) * o, a }; };
-    const spawn = (t, x, y, near) => { for (let n = 0; n < 400; n++) { const e = wide[Math.floor(Math.random() * wide.length)], r = roads[e], s = Math.random() * r.L, q = pose(r, s), d = Math.hypot(q.x - x, q.y - y); if (d > near && d < 330) { t.e = e; t.d = r.ow || Math.random() < .5 ? 1 : -1; t.s = t.d > 0 ? s : r.L - s; Object.assign(t, spot(t, 0), { v: 8, stuck: 0, off: false }); return; } } t.off = true; t.x = t.y = 1e6; };
+    const spawn = (t, x, y, near) => { if (!(D.pave && t.k.L > 6)) for (let n = 0; n < 400; n++) { const e = wide[Math.floor(Math.random() * wide.length)], r = roads[e], s = Math.random() * r.L, q = pose(r, s), d = Math.hypot(q.x - x, q.y - y); if (d > near && d < 330) { t.e = e; t.d = r.ow || Math.random() < .5 ? 1 : -1; t.s = t.d > 0 ? s : r.L - s; Object.assign(t, spot(t, 0), { v: 8, stuck: 0, off: false }); return; } } t.off = true; t.x = t.y = 1e6; };
     const next = t => { const r = roads[t.e], n = nodes[t.d > 0 ? r.b : r.a], c = n.e.filter(([i, d]) => i !== t.e && roads[i].w >= 6 && roads[i].c >= 3 && !(roads[i].ow && d < 0)); const pick = c[Math.floor(Math.random() * c.length)]; if (pick) [t.e, t.d] = pick; else if (r.ow) return false; else t.d *= -1; t.s = 0; return true; };
     const drive = (t, dt, x, y) => {
       if (t.off) { if (Math.random() < .01) spawn(t, x, y, 130); return; }
@@ -174,7 +177,7 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     const free = (p, x, y) => { const g = ground(x, y), c = cell(x, y); if (g % 2 === 0 || !c) return false; for (const { a, b, r } of c.seg) { if (r === roads[p.re] || r.w < 5.5) continue; const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(x - a[0] - dx * k, y - a[1] - dy * k) < r.w / 2 + .3) return false; } return true; };
     const stroll = (p, x, y, min) => {
       p.on = false; for (let n = 0; n < 24; n++) {
-        const a = Math.random() * 6.283, d = min + Math.random() * 95, c = cell(x + Math.cos(a) * d, y + Math.sin(a) * d); if (!c || !c.seg.length) continue; const e = roads.indexOf(c.seg[Math.floor(Math.random() * c.seg.length)].r), r = roads[e]; if (r.L < 20) continue;
+        const a = Math.random() * 6.283, d = min + Math.random() * 95, c = cell(x + Math.cos(a) * d, y + Math.sin(a) * d); if (!c || !c.seg.length) continue; const e = roads.indexOf(c.seg[Math.floor(Math.random() * c.seg.length)].r), r = roads[e]; if (r.L < 20 || D.pave && r.w < 6) continue;
         p.re = e; p.rz = Math.random() < .5 ? 1 : -1; p.rd = Math.random() < .5 ? 1 : -1; p.ro = Math.random() * .7; let best = 1e9; for (let s = 5; s < r.L; s += 12) { const q = pose(r, s), m = Math.hypot(q.x - x, q.y - y); if (m > min && m < 130 && Math.random() < .5 && Math.abs(m - d) < best) { best = Math.abs(m - d); p.rs = s; } } if (best > 60) continue;
         const q = edge(p, p.rs); if (!free(p, q.x, q.y) || c.obs.some(o => Math.hypot(o.x - q.x, o.y - q.y) < Math.max(o.w, o.h) / 2 + .5)) continue; p.bx = q.x; p.by = q.y; p.a = q.a; p.on = true; return;
       }
@@ -189,7 +192,7 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     const none = [];
     return {
       root, obs: (x, y) => { const c = cell(x, y); return c ? c.obs : none; }, slabs: (x, y) => { const c = cell(x, y); return c ? c.slab : none; },
-      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, ground, bare, road, curb, path, focus, drive, spawn, stroll, pace, coins, pumps: PUMP, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
+      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, net: { roads, nodes, pose }, ground, bare, road, curb, path, focus, drive, spawn, stroll, pace, coins, pumps: PUMP, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
       night() {}
     };
   }
