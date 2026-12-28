@@ -772,6 +772,101 @@
     geo.tank = { paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: 1.08, b, tail: [0, 0], big: true, axles: [b, -1.12, -2.13], plate: [[3.03, .45, .52, .11]],
       trailer: { paint: merge(tp), detail: merge(td), tail: merge(tl), blink: tb.map(merge), axles: [-4.94, -5.92, -6.89], plate: [-8.49, .72, .52, .11], make } };
   }
+  // 초록 쓰레기 수거차: 모형 사진에서 잰 비율을 실제 크기로(1m = 사진 200점). 앞에 집게 팔, 가운데는 위가 열린 통, 뒤는 둥근 문
+  {
+    const wr = .5, F = 2.58, R1 = -.75, R2 = -1.95, p = [], d = [], front = [], rear = [], bl = [[], []], BK = '#17191c', DK = '#0c0d0f', IR = '#4a4846', GY = '#8b9095', SV = '#c6cacd', WT = '#f1f2f1', GR = '#2a9d4c', RD = '#cf2a27', GL = '#10161b';
+    const slab = (pts, z, th = .02) => new T.ExtrudeGeometry(new T.Shape(pts.map(q => new T.Vector2(...q))), { depth: th, bevelEnabled: false }).translate(0, 0, z - th / 2);
+    const rod = (r, a, c, z, s = 12) => { const L = Math.hypot(c[0] - a[0], c[1] - a[1]); return new T.CylinderGeometry(r, r, L, s).rotateZ(Math.atan2(c[1] - a[1], c[0] - a[0]) - Math.PI / 2).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, z); };
+    const bar = (a, c, z, h, w) => box(Math.hypot(c[0] - a[0], c[1] - a[1]), h, w, 0, 0, 0).rotateZ(Math.atan2(c[1] - a[1], c[0] - a[0])).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, z);
+    const hood = (x, R, z, w, a0, a1) => sheet((u, v) => { const a = a0 + (a1 - a0) * u; return [x + Math.cos(a) * R, wr + Math.sin(a) * R, z + (v - .5) * w]; }, 18, 1, 0, x, wr - 3);
+    const lamp = (r, x, y, z) => disc(r, .05, 0, 0, 0, 16).rotateY(Math.PI / 2).translate(x, y, z), bulge = y => -3.98 - .72 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 2) / 1.02, 2)));
+    // 차대
+    d.push([box(6.2, .34, .95, -.95, .76, 0), BK], [box(1.6, .5, 1.7, 1.15, .7, 0), BK], [box(.06, .5, 1.75, -4.08, .62, 0), BK], [box(.05, .07, 1.7, -4.2, .42, 0), GY]); for (let i = 0; i < 8; i++) d.push([box(.012, .06, .2, -4.23, .42, -.74 + i * .211), i % 2 ? RD : WT]); for (const z of [-.36, .36]) d.push([box(.12, .3, .05, -4.14, .55, z), GY]);
+    // 짐칸 뒤쪽(닫힌 부분)과 앞쪽(위가 열린 통)
+    p.push([box(3.66, 2.2, 2.36, -2.17, 2.08, 0), '#fff'], [box(3.4, .05, 2.1, -2.1, 3.2, 0), '#eef4ef'], [box(2.1, .06, 2.3, .72, 1.02, 0), '#c8d2ca'], [slab([[-.36, 1.05], [1.0, 1.05], [1.7, 1.75], [1.7, 1.82], [.9, 1.3], [-.36, 1.3]], 0, 2.3), '#cfd9d1'], [box(.05, 1.3, 2.3, 1.74, 2.38, 0), '#fff']);
+    d.push([box(.02, 1.6, 2.1, -.325, 2.26, 0), '#10271a']);
+    p.push([new T.ExtrudeGeometry(new T.Shape([[1.72, -1.16], [1.95, -1.16], [2.62, -.74], [2.62, .74], [1.95, 1.16], [1.72, 1.16]].map(q => new T.Vector2(...q))), { depth: .05, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 3.02, 0), '#fff']);
+    for (const x of [-3.1, -2.1, -1.2, -.42]) p.push([box(.06, .06, 2.2, x, 3.24, 0), '#fff']); p.push([rod(.035, [-3.5, 3.29], [-.8, 3.29], 0), '#fff'], [box(.1, .1, .2, -3.45, 3.27, 0), '#fff'], [box(.1, .1, .2, -2.4, 3.27, 0), '#fff']);
+    // 둥근 뒷문
+    const curve = []; for (let i = 0; i <= 28; i++) { const a = Math.PI / 2 + Math.PI * i / 28; curve.push([-3.98 + Math.cos(a) * .69, 2 + Math.sin(a) * .99]); }
+    p.push([side(curve, 2.3, .03), '#fff'], [box(.34, .2, 2.44, -4.1, 1.0, 0), '#fff'], [box(.16, .14, 2.36, -4.02, 3.06, 0), '#fff']);
+    for (let i = 0; i < 10; i++) d.push([box(.02, .11, .23, bulge(2.25) - .012, 2.25, -1.035 + i * .23), i % 2 ? WT : RD]);
+    d.push([new T.CylinderGeometry(.022, .022, .62, 8).translate(bulge(2.6) - .13, 2.6, -.42), GY], [box(.05, .04, .42, bulge(2.3) - .09, 2.3, -.22), GY], [box(.14, .16, .3, bulge(2.25) - .09, 2.27, .04), GY], [box(.1, .1, .1, bulge(2.25) - .08, 2.4, .04), '#6a6e72'], [lamp(.06, bulge(2.25) - .14, 2.24, -.16), '#6a6e72'], [lamp(.06, bulge(2.25) - .14, 2.24, .24), '#6a6e72'], [box(.02, .05, .16, bulge(2.25) - .165, 2.27, .04), DK]);
+    for (const z of [1, -1]) {
+      const Z = z * 1.2, at = y => -.29 + (3.3 - y) * .59;
+      // 옆벽: 앞은 비스듬히 잘리고 흰색에서 초록으로 사선으로 나뉜다
+      p.push([slab([[-.36, .98], [1.5, .98], [1.78, 1.75], [1.8, 3.0], [1.7, 3.04], [1.09, 3.32], [-.36, 3.32]], z * 1.185, .05), '#fff'], [box(3.5, .16, .05, -2.05, 3.24, z * 1.185), '#fff']);
+      d.push([slab([[at(3.32), 3.32], [1.09, 3.32], [1.7, 3.04], [1.8, 3.0], [1.78, 1.75], [1.5, .98], [at(.98), .98]], z * 1.215, .015), WT]);
+      for (let i = 0; i < 7; i++) { const y = 3.08 - i * .29, x1 = y < 1.75 ? 1.5 + (y - .98) * .36 : 1.76, m = at(y); p.push([box(m + .33, .07, .035, (m - .33) / 2, y, z * 1.225), '#fff']); d.push([box(x1 - m, .07, .035, (x1 + m) / 2, y, z * 1.23), '#fafbfa']); }
+      if (z > 0) { p.push([box(.05, .82, .035, .32, 1.68, 1.228), '#fff']); d.push([box(.05, .82, .035, 1.05, 1.68, 1.232), '#fafbfa']); }
+      p.push([box(.1, 2.36, .09, -.36, 2.14, Z), '#fff'], [box(.1, 2.3, .09, -3.72, 2.13, Z), '#fff'], [box(3.4, .09, .07, -2.04, 3.02, Z), '#fff'], [box(3.4, .05, .06, -2.04, 3.13, Z), '#fff'], [box(3.4, .06, .07, -2.04, 1.12, Z), '#fff'], [box(.22, 2.05, .07, -3.92, 2.1, z * 1.19), '#fff']);
+      p.push([slab([[-4.14, 2.95], [-3.7, 2.95], [-3.3, 3.24], [-3.7, 3.42], [-4.02, 3.42]], z * 1.17, .1), '#fff'], [box(.14, .16, .1, -.18, 1.95, z * 1.25), '#fff'], [box(.26, .24, .1, -3.72, 1.28, z * 1.22), '#fff'], [box(.36, .2, .42, -4.42, 2.78, z * .94), '#fff']);
+      for (let i = 0; i < 11; i++) d.push([box(.285, .13, .015, -3.52 + i * .3, 1.02, z * 1.222), i % 2 ? RD : WT]);
+      // 뒷문 여닫는 실린더와 볼트
+      d.push([rod(.075, [-4.05, 2.6], [-3.97, 1.45], z * 1.27), GY], [rod(.045, [-4.07, 2.8], [-3.95, 1.25], z * 1.27), SV], [box(.2, .24, .1, -4.06, 2.78, z * 1.25), GY], [box(.2, .16, .1, -3.95, 1.24, z * 1.25), GY]); for (const [x, y] of [[-3.86, 3.3], [-4.06, 2.78], [-3.95, 1.24], [-3.62, 1.2]]) d.push([disc(.055, .12, x, y, z * 1.26, 8), SV]);
+      for (let i = 0; i < 4; i++) d.push([box(.012 + .1, .11, .012, bulge(2.25) + .13 + i * .11, 2.25, z * 1.156), i % 2 ? WT : RD]);
+      d.push([new T.CapsuleGeometry(.09, .3, 4, 10).translate(-2.95, 1.42, z * 1.25), SV], [box(.2, .06, .12, -2.95, 1.18, z * 1.25), GY]);
+      // 바퀴 덮개와 흙받이
+      d.push([hood(F, .64, z * 1.06, .22, -.15, Math.PI - .1), BK], [disc(.62, .05, F, wr + .02, z * 1.0, 28), DK]); for (const x of [-2.7, -3.35]) d.push([box(.05, .5, .52, x, .6, z * .88), DK]); d.push([box(.35, .3, .3, -2.98, .72, z * .85), BK]); for (const x of [R1, R2]) d.push([disc(.56, .05, x, wr, z * .7, 24), DK]);
+      // 집게 팔: 회전축에서 올라가 운전석 위를 넘어 앞으로 내려온다
+      const A = z * 1.3, J = [[1.74, 1.06], [1.98, 1.42], [2.16, 1.75], [2.3, 2.42], [2.52, 2.62], [3.95, 2.78], [4.2, 2.64], [4.43, 1.85], [4.34, .68]];
+      J.forEach((q, i) => { d.push([disc(i ? .085 : .17, .09, q[0], q[1], A, i ? 14 : 6), IR]); if (i) d.push([bar(J[i - 1], q, A, .17, .09), IR], [bar(J[i - 1], q, z * 1.33, .06, .05), '#5b5856']); });
+      d.push([disc(.075, .12, 1.74, 1.06, A, 12), DK], [disc(.11, .13, 1.93, 1.55, z * 1.27, 12), IR], [disc(.06, .17, 1.93, 1.55, A, 10), SV]);
+      d.push([rod(.075, [-.06, 1.1], [1.05, 1.36], z * 1.29), GY], [rod(.035, [1.0, 1.35], [1.93, 1.55], z * 1.29), '#6c6a68'], [disc(.06, .14, -.08, 1.1, z * 1.29, 10), SV]);
+      d.push([rod(.075, [4.6, 1.62], [4.53, .95], z * 1.27), GY], [rod(.035, [4.61, 1.7], [4.52, .78], z * 1.27), SV], [bar([4.43, 1.72], [4.62, 1.68], z * 1.27, .12, .12), IR], [bar([4.36, .72], [4.54, .74], z * 1.27, .13, .12), IR]); for (const [x, y] of [[4.61, 1.68], [4.52, .74], [4.36, .7]]) d.push([disc(.055, .18, x, y, z * 1.28, 10), SV]);
+      // 앞 갈퀴
+      d.push([bar([4.52, .66], [4.56, 1.36], z * .8, .1, .09), IR], [bar([4.56, 1.36], [4.62, 1.46], z * .8, .09, .09), IR], [box(.16, .17, .5, 4.52, .7, z * 1.0), IR]);
+      // 운전석 옆
+      const C = z * 1.062; d.push([slab([[2.8, 1.86], [3.63, 1.86], [3.5, 2.5], [2.8, 2.5]], C), GL], [slab([[3.02, 1.68], [3.67, 1.5], [3.69, 1.3], [3.14, 1.5]], C), GR], [slab([[2.8, 1.74], [2.93, 1.705], [3.03, 1.535], [2.91, 1.58]], C), GR], [slab([[2.66, 1.775], [2.73, 1.755], [2.82, 1.605], [2.75, 1.63]], C), GR]);
+      d.push([box(.012, 1.45, .012, 2.7, 1.98, C), '#9fa3a5'], [box(.24, .07, .03, 2.86, 1.38, C), '#d9dbda'], [slab([[2.25, 2.68], [3.42, 2.68], [3.42, 2.72], [2.25, 2.72]], C), GR], [box(.13, .52, .2, 3.62, 2.08, z * 1.17), BK], [box(.05, .05, .2, 3.58, 2.36, z * 1.12), WT], [box(.02, .42, .15, 3.553, 2.08, z * 1.17), '#8d9ea8']);
+      d.push([box(.3, .28, .12, 3.42, .58, z * 1.02), DK], [box(.3, .05, .2, 3.42, .5, z * 1.05), '#33373b']);
+    }
+    d.push([new T.CylinderGeometry(.045, .045, 1.7, 14).rotateX(Math.PI / 2).translate(4.52, .7, 0), SV]);
+    // 오른쪽 은색 공구함과 검은 흡기통, 왼쪽 흰 탱크와 사다리
+    d.push([box(1.0, .5, .3, .66, .74, 1.05), SV]); for (const x of [.38, .92]) d.push([box(.05, .53, .33, x, .74, 1.05), '#e4e7e8']); d.push([side([[2.16, 1.7], [2.16, 2.98], [2.3, 3.06], [2.62, 3.02], [2.72, 2.86], [2.72, 2.72], [2.4, 2.66], [2.4, 1.7]], .3, .04).translate(0, 0, 1.0), '#131417']);
+    d.push([box(.75, .4, .26, .5, .76, -1.05), '#e9ebea'], [box(.26, .46, .28, 1.08, .76, -1.05), WT]); for (const x of [.24, .76]) d.push([disc(.12, .05, x, .8, -1.19, 18), DK]); d.push([disc(.13, .05, .5, .8, -1.19, 18), WT]);
+    for (const x of [-.52, -.84]) d.push([box(.05, 2.62, .05, x, 2.12, -1.33), GY], [box(.05, .05, .2, x, 3.42, -1.24), GY]); for (let i = 0; i < 10; i++) d.push([box(.32, .035, .035, -.68, .9 + i * .27, -1.33), GY]);
+    // 운전석: 위는 흰색, 아래는 검정
+    d.push([side([[2.26, 1.24], [2.26, 2.7], [2.34, 2.81], [3.14, 2.81], [3.46, 2.74], [3.585, 2.6], [3.72, 1.86], [3.76, 1.24]], 2.1, .06), WT]);
+    const ar = []; for (let i = 0; i <= 14; i++) { const a = -.12 + (Math.PI + .2) * i / 14; ar.push([F + Math.cos(a) * .62, wr + Math.sin(a) * .62]); } d.push([side([[3.8, .36], ...ar, [1.94, .5], [1.94, 1.14], [3.79, 1.18], [3.83, .8]], 2.08, .04), BK]);
+    d.push([side([[3.655, 2.56], [3.68, 2.56], [3.83, 1.86], [3.79, 1.86]], 1.8, .01), GL], [side([[3.5, 2.8], [3.76, 2.56], [3.79, 2.66], [3.54, 2.9]], 2.16, .02), BK], [box(.05, .03, .7, 3.845, 1.87, .3), DK], [box(.05, .03, .7, 3.845, 1.87, -.3), DK]);
+    d.push([side([[3.84, .72], [3.92, .72], [3.89, 1.42], [3.82, 1.42]], 1.62, .02), DK]); for (let i = 0; i < 5; i++) for (let k = 0; k < 9; k++) d.push([box(.02, .05, .13, 3.925 - i * .006, .8 + i * .125, (k - 4 + (i % 2) * .5 - .25) * .175), '#3b3f43']); d.push([lamp(.12, 3.93, 1.12, 0), '#b9bdc0'], [lamp(.095, 3.936, 1.12, 0), DK]);
+    d.push([box(.1, .22, 1.9, 3.86, .5, 0), BK], [box(.02, .07, 1.0, 3.915, .62, 0), SV], [box(.5, .03, .5, 3.1, 2.885, 0), WT], [box(.36, .03, .5, 3.1, 2.895, 0), '#15171a']); for (let i = 0; i < 5; i++) d.push([box(.45, .012, .02, 2.78 - .1, 2.876, -.6 + i * .3), '#c9cbca']);
+    for (const z of [-1, 1]) {
+      const k = z < 0 ? 0 : 1; front.push([box(.06, .15, .32, 3.9, .7, z * .84), '#fff'], [box(.05, .07, .22, 3.91, .45, z * .82), '#fff']); bl[k].push([box(.05, .05, .32, 3.9, .81, z * .84), '#fff'], [box(.1, .06, .02, 3.3, 1.12, z * 1.05), '#fff'], [lamp(.045, -4.28, 1.0, z * 1.14), '#fff']);
+      for (const q of [.84, 1.04]) { d.push([lamp(.082, -4.595, 2.78, z * q), WT]); rear.push([lamp(.062, -4.605, 2.78, z * q), '#fff']); } for (const q of [.6, .78, .96]) { d.push([lamp(.07, -4.265, 1.0, z * q), WT]); rear.push([lamp(.053, -4.275, 1.0, z * q), '#fff']); }
+      d.push([cyl(.075, .05, 3.1, 2.89, z * .56, 16), '#2a2d30']);
+    }
+    // 스티커는 그림 한 장에 모아 한 번에 그린다. [그림 속 자리 x, y, 폭, 높이]
+    let art; const signs = () => {
+      if (art) return art; const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), FN = 'px Arial,Roboto,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+      const say = (s, X, Y, f, col, w, st = '900 ') => { x.font = st + f + FN; x.fillStyle = col; x.fillText(s, X, Y, w); };
+      const loop = (X, Y, r, col) => { x.fillStyle = x.strokeStyle = col; x.lineWidth = r * .36; x.lineJoin = 'bevel'; const s = Math.sin(Math.PI / 6), k = Math.cos(Math.PI / 6), y = -r * .72; for (let i = 0; i < 3; i++) { x.save(); x.translate(X, Y + r * .1); x.rotate(i * Math.PI * 2 / 3); x.beginPath(); x.moveTo(-s * r * .5, y + k * r * .5); x.lineTo(0, y); x.lineTo(s * r * .42, y + k * r * .42); x.stroke(); x.translate(s * r * .4, y + k * r * .4); x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, -r * .34); x.lineTo(r * .38, 0); x.lineTo(0, r * .34); x.fill(); x.restore(); } x.lineJoin = 'round'; };
+      const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+      x.fillStyle = '#f7f8f6'; x.fillRect(0, 0, 1024, 440); x.strokeStyle = '#14171a'; x.lineWidth = 8; rr(12, 12, 1000, 416, 14); x.stroke(); x.strokeStyle = GR; x.lineWidth = 11; rr(48, 52, 348, 336, 44); x.stroke(); loop(222, 236, 158, GR);
+      say('G', 555, 168, 290, '#14171a'); say('O', 800, 168, 290, '#d22a2e'); x.fillStyle = '#d22a2e'; x.fillRect(440, 292, 520, 6); x.font = '900 92' + FN; x.fillStyle = '#14171a'; [...'GREEN'].forEach((s, i) => x.fillText(s, 490 + i * 104, 352));
+      // 뒷문 주의판
+      x.fillStyle = '#f2c81e'; x.fillRect(0, 448, 1024, 236); x.save(); x.beginPath(); x.rect(0, 448, 1024, 34); x.rect(0, 650, 1024, 34); x.rect(0, 448, 40, 236); x.rect(984, 448, 40, 236); x.clip(); x.fillStyle = '#17181a'; for (let i = -4; i < 16; i++) { x.beginPath(); x.moveTo(i * 80, 684); x.lineTo(i * 80 + 40, 684); x.lineTo(i * 80 + 220, 448); x.lineTo(i * 80 + 180, 448); x.fill(); } x.restore();
+      x.fillStyle = '#17181a'; x.beginPath(); x.moveTo(112, 494); x.lineTo(166, 588); x.lineTo(58, 588); x.fill(); say('!', 112, 554, 66, '#f2c81e'); say('CAUTION', 545, 546, 124, '#17181a', 700); say('VEHICLE STOPS AND BACKS FREQUENTLY', 512, 622, 44, '#17181a', 900);
+      say('TRUCK', 256, 756, 120, '#14171a', 500); say('GO', 620, 756, 110, '#3a3e42'); say('POWER', 800, 760, 54, '#d22a2e', 190, 'italic 900 ');
+      x.fillStyle = '#17191c'; x.fillRect(0, 830, 330, 100); say('PLEASE DO', 200, 860, 38, '#fff', 210); say('NOT LITTER', 200, 902, 38, '#fff', 210); x.fillStyle = '#fff'; x.fillRect(34, 862, 40, 50); x.fillRect(28, 850, 52, 7);
+      x.fillStyle = GR; x.fillRect(350, 830, 150, 180); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(425, 846); x.lineTo(486, 958); x.lineTo(364, 958); x.fill(); say('!', 425, 920, 82, '#17191c'); x.fillStyle = '#d22a2e'; x.fillRect(350, 968, 150, 42); say('CAUTION', 425, 990, 31, '#fff');
+      loop(610, 918, 82, GR); say('RECYCLE', 610, 1002, 30, '#14171a'); loop(780, 918, 82, '#d22a2e');
+      x.fillStyle = '#f7f8f6'; x.fillRect(880, 830, 140, 180); x.fillStyle = '#d22a2e'; x.fillRect(880, 830, 140, 46); say('DANGER', 950, 855, 32, '#fff'); x.fillStyle = '#17191c'; x.fillRect(892, 888, 116, 110); say('!', 950, 946, 96, '#fff');
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const P = [], N = [], U = [], quad = (q, n, [X, Y, w, h]) => { const uv = [[X, Y + h], [X + w, Y + h], [X + w, Y], [X, Y]]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...q[i]); N.push(...n); U.push(uv[i][0] / 1024, 1 - uv[i][1] / 1024); } };
+      const wall = (x0, x1, y0, y1, Z, r) => { const z = Math.sign(Z), a = z > 0 ? x0 : x1, b = z > 0 ? x1 : x0; quad([[a, y0, Z], [b, y0, Z], [b, y1, Z], [a, y1, Z]], [0, 0, z], r); };
+      for (const z of [1, -1]) { wall(-3.42, -1.14, 1.79, 2.77, z * 1.186, [0, 0, 1024, 440]); wall(-1.2, -.68 + (z > 0 ? 0 : -.3) + .02, 1.3, 1.45, z * 1.186, [0, 830, 330, 100]); wall(3.14, 3.68, 1.2, 1.35, z * 1.066, [540, 690, 370, 130]); wall(-4.42, -4.16, 1.3, 1.63, z * 1.156, [880, 830, 140, 180]);
+        const v = [[2.36, 2.02], [2.36, 2.58], [2.52, 2.58], [2.52, 2.02]], Z = z * 1.066; quad((z > 0 ? [v[3], v[0], v[1], v[2]] : [v[1], v[2], v[3], v[0]]).map((_, i) => { const q = z > 0 ? [[2.52, 2.02], [2.52, 2.58], [2.36, 2.58], [2.36, 2.02]][i] : [[2.36, 2.02], [2.36, 2.58], [2.52, 2.58], [2.52, 2.02]][i]; return [q[0], q[1], Z]; }), [0, 0, z], [6, 696, 500, 120]); }
+      wall(1.42, 1.68, 2.1, 2.4, -1.25, [350, 830, 150, 180]); wall(1.36, 1.62, 1.66, 1.95, -1.25, [520, 830, 180, 185]); wall(1.12, 1.35, 1.66, 1.95, -1.25, [700, 830, 160, 185]);
+      { const xs = y => 3.832 - (y - 1.18) * .057; quad([[xs(1.5), 1.5, .48], [xs(1.5), 1.5, -.48], [xs(1.72), 1.72, -.48], [xs(1.72), 1.72, .48]], [1, .06, 0], [6, 696, 500, 120]); }
+      for (let i = 0; i < 5; i++) { const y0 = 1.24 + i * .08, y1 = y0 + .08, a = bulge(y0) - .034, b = bulge(y1) - .034, n = Math.hypot(b - a, .08); quad([[a, y0, -.75], [a, y0, .75], [b, y1, .75], [b, y1, -.75]], [-.08 / n, (b - a) / n, 0], [0, 448 + 236 * (4 - i) / 5, 1024, 236 / 5]); }
+      const g = new T.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(k, new T.Float32BufferAttribute(a, s));
+      const glow = (c, e) => new T.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: .35, roughness: .25 });
+      return art = [[g, new T.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .02, roughness: .45, polygonOffset: true, polygonOffsetFactor: -2 })], ...[[-.56, '#1d4fd0', '#1560ff'], [.56, '#d4201c', '#ff1a10']].map(([z, c, e]) => [merge([[cyl(.09, .17, 3.1, 2.98, z, 16, .08), '#fff']]), glow(c, e)])];
+    };
+    const extra = hull => { for (const [g, m] of signs()) hull.add(new T.Mesh(g, m)); return {}; };
+    geo.trash = { extra, wing: true, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: 1.08, b: CARS.trash.base / 2, tail: [0, 0], big: true, axles: [F, R1, R2], plate: [[3.93, .5, .52, .11], [-4.115, .7, .52, .11]] };
+  }
   // 전기 굴절버스: 앞칸과 뒤칸이 주름 통로로 이어진 18m 버스. 앞칸 원점은 앞축과 가운데 축의 중간, 뒤칸 원점은 연결 핀
   {
     const K = CARS.arti, b = K.base / 2, wr = .48, GL = '#10161c', GL2 = '#1d2831', BK = '#15181b', GY = '#6d767d', BL = '#1f6fd6', p = [], d = [], tp = [], td = [], front = [], rear = [], bl = [], tb = [], LO = .34, HI = 3.2;
@@ -1002,7 +1097,7 @@
     if (gt) return gt; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 8, 32, 32, 32);
     g.addColorStop(0, '#fff'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return gt = new T.CanvasTexture(c);
   }
-  const PAINTS = ['#e23b2e', '#f4f5f6', '#1f5fd6', '#22262c', '#ffc928', '#9aa4ae', '#0d8f86', '#e87a1c', '#7a2fc4', '#e85a9b', '#1b4f9f', '#8a7446', '#6e4434', '#8fd129'];
+  const PAINTS = ['#e23b2e', '#f4f5f6', '#1f5fd6', '#22262c', '#ffc928', '#9aa4ae', '#0d8f86', '#e87a1c', '#7a2fc4', '#e85a9b', '#1b4f9f', '#8a7446', '#6e4434', '#8fd129', '#2a9d4c'];
 
   const treeGeo = merge([[cyl(.16, 1.8, 0, .9, 0, 7), '#7b5a3c'], [new T.IcosahedronGeometry(1.45, 1).scale(1, 1.05, 1).translate(0, 2.9, 0), '#4d8f3a'], [new T.IcosahedronGeometry(1, 1).translate(.7, 3.7, .3), '#6bab48'], [new T.IcosahedronGeometry(.9, 1).translate(-.8, 3.3, -.4), '#417d33']]);
   function parked(scene) {

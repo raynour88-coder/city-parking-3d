@@ -32,6 +32,8 @@
     tank: { name: '연두 탱크로리', L: 5.8, W: 2.4, base: 3.25, acc: 1.5, max: 25, pw: 12, cd: .0004, brk: 6, grip: 4.6, sway: .5, lock: 12, g: [2.6, 3.9, 5.7, 8.2, 11.6, 16, 21, 28], red: 2100, idle: 600, sh: .45, cyl: 6, tr: { L: 9.8, W: 2.4, D: 5.92, c: -3.6 } },
     // 전기 굴절버스 18m. tr.h: 가운데 축에서 연결 핀까지, tr.m: 가장 크게 꺾이는 각, eye: 운전석 눈 [높이, 앞으로], cam: 뒤에서 보는 거리와 높이 [세로 화면, 가로 화면]
     arti: { name: '전기 굴절버스', L: 10.4, W: 2.5, base: 5.3, acc: 1.45, max: 23.6, cd: .0004, brk: 5.6, grip: 4.4, sway: .45, lock: 12, ev: { pw: 13, regen: 1.1, rpm: 95 }, tr: { L: 7.4, W: 2.5, D: 4.75, c: -4.5, h: 1.95, m: 1.05, step: .32 }, eye: [2.15, 5.4], cam: [[26, 11.5], [22, 9.5]] },
+    // 쓰레기 수거차: 모형 사진의 비율을 실제 크기로. 앞 집게 팔까지 넣은 길이. base: 차 가운데에서 뒷바퀴 두 축 사이까지의 두 배, wb: 앞바퀴에서 뒷바퀴까지(도는 크기). solo: 커서 자유주행만. 성능은 같은 크기 트럭에서 어림
+    trash: { name: '초록 쓰레기 수거차', L: 9.4, W: 2.6, base: 2.7, wb: 3.93, acc: 1.7, max: 25, pw: 14, cd: .0004, brk: 6.2, grip: 4.8, sway: .6, lock: 12, g: [2.6, 3.9, 5.7, 8.2, 11.6, 16, 21, 28], red: 2200, idle: 600, sh: .45, cyl: 6, solo: 1, cam: [[17.5, 8], [14.5, 6.4]] },
     // 개인택시: 1980년대 뒷바퀴굴림 해치백 쿠페. 1.6 엔진 130마력. 전장 4,180, 전폭 1,625, 전고 1,335, 축간거리 2,400mm. 단별 속도와 최고 속도는 추정
     taxi: { name: '팝업 개인택시', L: 4.18, W: 1.64, base: 2.4, acc: 5.2, max: 54, pw: 80, cd: .0003, brk: 9.2, grip: 8.3, sway: 1.1, g: [14, 24, 34, 45, 56], red: 7400, sh: .22, cyl: 4 },
   };
@@ -226,7 +228,7 @@
   const place = ([x, y, a], k) => ({ x: x - Math.cos(a) * k.base / 2, y: y - Math.sin(a) * k.base / 2, a, v: 0, u: 0, steer: 0, ta: a, tx: undefined, h: 0, vh: 0, air: 0, yaw: 0 });
   // 한 스텝 주행. p는 뒷바퀴 축 기준, in = {gas, brake, hand, wheel(-1..1), gear(1|-1|0)}
   function step(p, k, i, dt) {
-    const lim = Math.min(.62, Math.atan(k.base * k.grip / Math.max(1, p.v * p.v)));
+    const wb = k.wb || k.base, lim = Math.min(.62, Math.atan(wb * k.grip / Math.max(1, p.v * p.v)));
     p.steer += Math.max(-2.4 * dt, Math.min(2.4 * dt, (k.lock ? Math.max(-lim, Math.min(lim, i.wheel * .62)) : i.wheel * lim) - p.steer));
     const top = i.gear < 0 ? 9 : k.max, along = p.v * i.gear;
     p.load = i.gas && i.gear ? 1 : 0;                     // 모터 부하: 1 구동, 음수 회생
@@ -251,7 +253,7 @@
     // 드리프트: 뒷바퀴가 옆으로 흐르고 차 머리가 더 빨리 돈다. 놓으면 잠깐에 걸쳐 다시 잡힌다
     const sl = Math.abs(p.u) / Math.max(1, Math.abs(p.v)), deep = i.hand && p.u * p.steer < 0 ? Math.max(.15, 1 - Math.max(0, sl - .55) * 2.2) : 1;
     p.grab = i.hand ? 1.7 : Math.min(14, (p.grab || 14) + 26 * dt);
-    const w = p.v / k.base * Math.tan(p.steer) * (i.hand ? 1.9 * deep : 1), slide = p.grab < 14;
+    const w = p.v / wb * Math.tan(p.steer) * (i.hand ? 1.9 * deep : 1), slide = p.grab < 14;
     p.a += w * dt; if (slide) p.v += p.u * w * dt; p.u -= p.v * w * dt; const u0 = p.u; p.u *= Math.exp(-p.grab * dt);
     if (slide) p.v += (Math.hypot(p.v, u0) - Math.hypot(p.v, p.u)) * .72;   // 옆으로 흐르던 힘의 일부는 앞으로 나간다
     const c = Math.cos(p.a), s = Math.sin(p.a);

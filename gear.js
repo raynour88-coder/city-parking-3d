@@ -26,6 +26,7 @@
     n74: { n: '화면을 미는 기어', p: box('#0d0e11', '#c4242a', slot(5, '#24272c', '#d9dcdf')), glass: 1, k: car('#dfe2e4', '#c4242a') },
     arti: { n: '전기버스 동그란 기어봉', p: box('#dfe4e8', '#1f6fd6', `<rect x="${X - 16}" y="17" width="32" height="116" rx="16" fill="#14181d" stroke="#1f6fd6" stroke-width="2"/>`), dark: 1, under: () => '', rod: rod(9, '#3a4149'), k: '<circle r="17" fill="url(#gBk)" stroke="#4aa3ff" stroke-width="3"/><path d="M3-10L-6 2H0L-3 10L6-2H0Z" fill="#4aa3ff"/>' },
     taxi: { n: '택시 기사님의 흰 공 기어봉', p: box('#24262a', '#f6dc1d', slot(10)), under: rubber, long: 1, rod: rod(4.4, 'url(#gCh)'), k: '<circle r="14.5" fill="#f4f1e6" stroke="#6d6a60"/><path d="M-6-6V6M0-6V6M6-6V0M-6 0H6" stroke="#23251f" stroke-width="1.8" fill="none"/>' },
+    trash: { n: '초록 재활용 기어봉', p: box('#f1f2f1', '#1f7a3a', slot(12, '#17191c', '#1f7a3a')), dark: 1, under: rubber, rod: rod(8, 'url(#gCh)'), k: '<circle r="18" fill="#2a9d4c" stroke="#14572a" stroke-width="2"/><path d="M0-11L9 4H-9Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/>' },
     tank: { n: '장난감 빨간 공 기어봉', p: box('url(#gGr)', '#4d7a10', slot(14, '#33520a')), dark: 1, under: () => '', rod: rod(9, '#ffd12e'), k: '<circle r="19" fill="url(#gRd)" stroke="#7c1207"/>' }
   };
   function draw(el, type) {

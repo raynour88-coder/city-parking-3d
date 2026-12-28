@@ -29,6 +29,7 @@
     truck: { chest: 'nose', door: 'shield', arm: 1.25, leg: 1.2, tall: .97, wide: 1.1, head: 1.12, ac: '#e8a020', eye: '#ffb545', metal: '#ffffff', gear: ['stack', 'bolt'] },
     arti: { chest: 'nose', door: 'shield', arm: 1.3, leg: 1.28, tall: 1.08, wide: 1.2, head: 1.06, ac: '#1f6fd6', eye: '#58c8ff', metal: '#cfd8e0', gear: ['pack', 'bolt', 'skirt'] },
     tank: { chest: 'nose', door: 'back', arm: 1.4, leg: 1.35, tall: 1.02, wide: 1.18, head: 1.05, ac: '#d9dde0', eye: '#ff5038', metal: '#c9cfd6', gear: ['cannon', 'pipes'] },
+    trash: { chest: 'nose', door: 'back', arm: 1.38, leg: 1.3, tall: 1, wide: 1.2, head: 1.08, ac: '#d23a32', eye: '#7dff9a', metal: '#d8dddf', gear: ['pipes', 'bolt'] },
     jet: { chest: 'up', door: 'high', arm: .92, leg: .9, tall: 1.1, wide: 1, head: 1, ac: '#19b8ff', eye: '#43e6ff', metal: '#d8e2ee', gear: ['jetpack', 'fins'] },
     coupe: { chest: 'down', door: 'cape', arm: 1, leg: 1, tall: 1.06, wide: 1.02, head: 1.08, ac: '#c9ced4', eye: '#7fe0ff', metal: '#ffffff', gear: ['sword'] },
     boxy: { chest: 'core', door: 'wing', arm: 1.3, leg: 1.25, tall: .98, wide: 1.2, head: 1.12, ac: '#d9722a', eye: '#ffe9b0', metal: '#cfc8bd', gear: ['gatling'] },
@@ -63,6 +64,8 @@
     // 노선 대장: 이마의 행선판, 양옆으로 늘어진 큰 거울, 주름진 목
     arti() { const f = face({ m: 'mask', nobrow: 1, e: [[.03, .2], [.13, .2], [.13, .235], [.03, .235]] }); f.P.push([ex([[-.25, .06], [-.12, .3], [.14, .3], [.19, .34], [.17, .5], [.08, .55], [-.2, .55], [-.26, .46]], .38), W]); f.S.push([ch(.03, .1, .33, .19, .42, 0, { c: .1 }), K0], ...[0, 1, 2, 3].map(i => [cy(.15 + (i % 2) * .025, .04, -.04, -.16 + i * .04, 0, 'y', 18), i % 2 ? L : D]), ...mir(z => [[cy(.016, .2, .16, .5, z * .25, 'z', 6), D], [ch(.05, .24, .09, .2, .38, z * .35, { c: .2 }), D], [ch(.012, .2, .07, .172, .38, z * .35, { c: .2 }), H]])); f.E.push([ch(.012, .035, .24, .21, .42, 0, { c: .1 }), W]); return f; },
     tank() { const f = face({ m: 'grill', e: [[.03, .215], [.13, .24], [.13, .262], [.03, .245]] }); f.P.push([ex([[-.26, .12], [-.1, .2], [.1, .28], [.24, .29], [.2, .4], [.02, .47], [-.26, .42]], .42), W], [fr([[-.09, .29], [.09, .29], [.05, .52], [-.05, .52]], .1, .13, 0, 0), W]); f.S.push(...mir(z => [[cy(.05, .62, -.12, .42, z * .245), H], [cy(.062, .06, -.12, .72, z * .245), D], [cy(.065, .2, -.12, .22, z * .245), M], [ch(.3, .3, .07, .0, .1, z * .19, { t: .8 }), M], [ch(.2, .1, .06, .1, -.03, z * .15, { z: .3 }), M]])); f.E.push([fr([[-.02, .33], [.02, .33], [.0, .47]], .02, .2, 0, 0, { b: .004 }), W]); return f; },
+    // 청소 대장: 챙 있는 흰 투구와 양옆의 빨강 파랑 경광등 받침
+    trash() { const f = face({ m: 'grill', nobrow: 1, e: [[.02, .2], [.13, .21], [.13, .24], [.02, .24]] }); f.P.push([ex([[-.26, .3], [.18, .3], [.2, .4], [.1, .5], [-.18, .5], [-.27, .42]], .4), W], [ex([[.1, .29], [.31, .28], [.3, .31], [.1, .35]], .42), W], ...mir(z => [[ch(.3, .3, .06, -.04, .12, z * .2, { t: .8 }), W]])); f.S.push(...mir(z => [[cy(.045, .08, -.02, .54, z * .13), G], [cy(.055, .02, -.02, .505, z * .13), D], [cy(.06, .07, -.02, .2, z * .24, 'z', 8), M]])); return f; },
     // 하늘: 부리처럼 뾰족한 앞창, 뒤로 뻗은 날개 셋
     jet() { const f = face({ m: 'mask', nobrow: 1, e: [[.0, .2], [.135, .25], [.14, .285], [.0, .245]] }); f.P.push([ex([[-.2, .22], [.1, .3], [.36, .235], [.2, .36], [.02, .46], [-.22, .42]], .3), W], [ex([[.05, .4], [-.12, .5], [-.5, .66], [-.24, .42]], .05), W], ...mir(z => [[ex([[.08, .16], [.02, .34], [-.14, .34], [-.52, .5], [-.2, .14]], .045, 0, 0, z * .185, { ry: z * .22 }), W]])); f.S.push(...mir(z => [[cy(.07, .07, -.02, .22, z * .2, 'z'), L], [ex([[.1, .02], [.02, .13], [-.12, .1], [-.02, -.04]], .05, 0, 0, z * .15), M]])); return f; },
     // 기사: 이마에서 갈라지는 V자 뿔, 볼 가리개
@@ -145,7 +148,7 @@
 
   // 차 모형 자르기: 축에 수직인 평면으로 나눠 가며 조각 번호를 매긴다. 평면에 걸친 삼각형은 실제로 잘라 단면이 반듯하다
   function plan(t, hw, H) {
-    const K = CARS[t], b = K.base / 2, f = K.L / 2, cab = { truck: .92, tank: .95, arti: 2.9 }[t], xa = cab || b - .52, xn = cab || Math.min(b + .22, f - .42), xm = cab ? cab - .02 : -b + .5, belt = H * .6, xd = (xa + xm) / 2;
+    const K = CARS[t], b = K.base / 2, f = K.L / 2, cab = { truck: .92, tank: .95, arti: 2.9, trash: 2.15 }[t], xa = cab || b - .52, xn = cab || Math.min(b + .22, f - .42), xm = cab ? cab - .02 : -b + .5, belt = H * .6, xd = (xa + xm) / 2;
     const lr = (a, c) => ['z', 0, a, c], N = {};
     // 이름은 아래 TARGET과 짝이 맞는다
     N.front = ['x', xn, lr('HL', 'HR'), lr('NL', 'NR')];
