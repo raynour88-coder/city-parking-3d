@@ -774,7 +774,7 @@
   }
   // 초록 쓰레기 수거차: 모형 사진에서 잰 비율을 실제 크기로(1m = 사진 200점). 앞에 집게 팔, 가운데는 위가 열린 통, 뒤는 둥근 문
   {
-    const wr = .5, F = 2.58, R1 = -.75, R2 = -1.95, p = [], d = [], front = [], rear = [], bl = [[], []], BK = '#17191c', DK = '#0c0d0f', IR = '#4a4846', GY = '#8b9095', SV = '#c6cacd', WT = '#f1f2f1', GR = '#2a9d4c', RD = '#cf2a27', GL = '#10161b';
+    const wr = .5, F = 2.58, R1 = -.75, R2 = -1.95, p = [], d = [], front = [], rear = [], bl = [[], []], arm = [], ram = [], fork = [], BK = '#17191c', DK = '#0c0d0f', IR = '#4a4846', GY = '#8b9095', SV = '#c6cacd', WT = '#f1f2f1', GR = '#2a9d4c', RD = '#cf2a27', GL = '#10161b';
     const slab = (pts, z, th = .02) => new T.ExtrudeGeometry(new T.Shape(pts.map(q => new T.Vector2(...q))), { depth: th, bevelEnabled: false }).translate(0, 0, z - th / 2);
     const rod = (r, a, c, z, s = 12) => { const L = Math.hypot(c[0] - a[0], c[1] - a[1]); return new T.CylinderGeometry(r, r, L, s).rotateZ(Math.atan2(c[1] - a[1], c[0] - a[0]) - Math.PI / 2).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, z); };
     const bar = (a, c, z, h, w) => box(Math.hypot(c[0] - a[0], c[1] - a[1]), h, w, 0, 0, 0).rotateZ(Math.atan2(c[1] - a[1], c[0] - a[0])).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, z);
@@ -810,18 +810,18 @@
       d.push([hood(F, .64, z * 1.06, .22, -.15, Math.PI - .1), BK], [disc(.62, .05, F, wr + .02, z * 1.0, 28), DK]); for (const x of [-2.7, -3.35]) d.push([box(.05, .5, .52, x, .6, z * .88), DK]); d.push([box(.35, .3, .3, -2.98, .72, z * .85), BK]); for (const x of [R1, R2]) d.push([disc(.56, .05, x, wr, z * .7, 24), DK]);
       // 집게 팔: 회전축에서 올라가 운전석 위를 넘어 앞으로 내려온다
       const A = z * 1.3, J = [[1.74, 1.06], [1.98, 1.42], [2.16, 1.75], [2.3, 2.42], [2.52, 2.62], [3.95, 2.78], [4.2, 2.64], [4.43, 1.85], [4.34, .68]];
-      J.forEach((q, i) => { d.push([disc(i ? .085 : .17, .09, q[0], q[1], A, i ? 14 : 6), IR]); if (i) d.push([bar(J[i - 1], q, A, .17, .09), IR], [bar(J[i - 1], q, z * 1.33, .06, .05), '#5b5856']); });
-      d.push([disc(.075, .12, 1.74, 1.06, A, 12), DK], [disc(.11, .13, 1.93, 1.55, z * 1.27, 12), IR], [disc(.06, .17, 1.93, 1.55, A, 10), SV]);
-      d.push([rod(.075, [-.06, 1.1], [1.05, 1.36], z * 1.29), GY], [rod(.035, [1.0, 1.35], [1.93, 1.55], z * 1.29), '#6c6a68'], [disc(.06, .14, -.08, 1.1, z * 1.29, 10), SV]);
-      d.push([rod(.075, [4.6, 1.62], [4.53, .95], z * 1.27), GY], [rod(.035, [4.61, 1.7], [4.52, .78], z * 1.27), SV], [bar([4.43, 1.72], [4.62, 1.68], z * 1.27, .12, .12), IR], [bar([4.36, .72], [4.54, .74], z * 1.27, .13, .12), IR]); for (const [x, y] of [[4.61, 1.68], [4.52, .74], [4.36, .7]]) d.push([disc(.055, .18, x, y, z * 1.28, 10), SV]);
+      J.forEach((q, i) => { arm.push([disc(i ? .085 : .17, .09, q[0], q[1], A, i ? 14 : 6), IR]); if (i) arm.push([bar(J[i - 1], q, A, .17, .09), IR], [bar(J[i - 1], q, z * 1.33, .06, .05), '#5b5856']); });
+      arm.push([disc(.075, .12, 1.74, 1.06, A, 12), DK], [disc(.11, .13, 1.93, 1.55, z * 1.27, 12), IR], [disc(.06, .17, 1.93, 1.55, A, 10), SV]);
+      ram.push([rod(.075, [-.06, 1.1], [1.05, 1.36], z * 1.29), GY], [rod(.035, [1.0, 1.35], [1.93, 1.55], z * 1.29), '#6c6a68']); d.push([disc(.06, .14, -.08, 1.1, z * 1.29, 10), SV]);
+      arm.push([rod(.075, [4.6, 1.62], [4.53, .95], z * 1.27), GY], [rod(.035, [4.61, 1.7], [4.52, .78], z * 1.27), SV], [bar([4.43, 1.72], [4.62, 1.68], z * 1.27, .12, .12), IR], [bar([4.36, .72], [4.54, .74], z * 1.27, .13, .12), IR]); for (const [x, y] of [[4.61, 1.68], [4.52, .74], [4.36, .7]]) arm.push([disc(.055, .18, x, y, z * 1.28, 10), SV]);
       // 앞 갈퀴
-      d.push([bar([4.52, .66], [4.56, 1.36], z * .8, .1, .09), IR], [bar([4.56, 1.36], [4.62, 1.46], z * .8, .09, .09), IR], [box(.16, .17, .5, 4.52, .7, z * 1.0), IR]);
+      fork.push([bar([4.52, .66], [4.56, 1.36], z * .8, .1, .09), IR], [bar([4.56, 1.36], [4.62, 1.46], z * .8, .09, .09), IR]); arm.push([box(.16, .17, .5, 4.52, .7, z * 1.0), IR]);
       // 운전석 옆
       const C = z * 1.062; d.push([slab([[2.8, 1.86], [3.63, 1.86], [3.5, 2.5], [2.8, 2.5]], C), GL], [slab([[3.02, 1.68], [3.67, 1.5], [3.69, 1.3], [3.14, 1.5]], C), GR], [slab([[2.8, 1.74], [2.93, 1.705], [3.03, 1.535], [2.91, 1.58]], C), GR], [slab([[2.66, 1.775], [2.73, 1.755], [2.82, 1.605], [2.75, 1.63]], C), GR]);
       d.push([box(.012, 1.45, .012, 2.7, 1.98, C), '#9fa3a5'], [box(.24, .07, .03, 2.86, 1.38, C), '#d9dbda'], [slab([[2.25, 2.68], [3.42, 2.68], [3.42, 2.72], [2.25, 2.72]], C), GR], [box(.13, .52, .2, 3.62, 2.08, z * 1.17), BK], [box(.05, .05, .2, 3.58, 2.36, z * 1.12), WT], [box(.02, .42, .15, 3.553, 2.08, z * 1.17), '#8d9ea8']);
       d.push([box(.3, .28, .12, 3.42, .58, z * 1.02), DK], [box(.3, .05, .2, 3.42, .5, z * 1.05), '#33373b']);
     }
-    d.push([new T.CylinderGeometry(.045, .045, 1.7, 14).rotateX(Math.PI / 2).translate(4.52, .7, 0), SV]);
+    arm.push([new T.CylinderGeometry(.045, .045, 1.7, 14).rotateX(Math.PI / 2).translate(4.52, .7, 0), SV]);
     // 오른쪽 은색 공구함과 검은 흡기통, 왼쪽 흰 탱크와 사다리
     d.push([box(1.0, .5, .3, .66, .74, 1.05), SV]); for (const x of [.38, .92]) d.push([box(.05, .53, .33, x, .74, 1.05), '#e4e7e8']); d.push([side([[2.16, 1.7], [2.16, 2.98], [2.3, 3.06], [2.62, 3.02], [2.72, 2.86], [2.72, 2.72], [2.4, 2.66], [2.4, 1.7]], .3, .04).translate(0, 0, 1.0), '#131417']);
     d.push([box(.75, .4, .26, .5, .76, -1.05), '#e9ebea'], [box(.26, .46, .28, 1.08, .76, -1.05), WT]); for (const x of [.24, .76]) d.push([disc(.12, .05, x, .8, -1.19, 18), DK]); d.push([disc(.13, .05, .5, .8, -1.19, 18), WT]);
@@ -864,8 +864,18 @@
       const glow = (c, e) => new T.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: .35, roughness: .25 });
       return art = [[g, new T.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .02, roughness: .45, polygonOffset: true, polygonOffsetFactor: -2 })], ...[[-.56, '#1d4fd0', '#1560ff'], [.56, '#d4201c', '#ff1a10']].map(([z, c, e]) => [merge([[cyl(.09, .17, 3.1, 2.98, z, 16, .08), '#fff']]), glow(c, e)])];
     };
-    const extra = hull => { for (const [g, m] of signs()) hull.add(new T.Mesh(g, m)); return {}; };
-    geo.trash = { extra, wing: true, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: 1.08, b: CARS.trash.base / 2, tail: [0, 0], big: true, axles: [F, R1, R2], plate: [[3.93, .5, .52, .11], [-4.115, .7, .52, .11]] };
+    // 집게 팔. 쉬는 모습은 한 덩어리(rest)로 두고, 수거할 때만 회전축에서 도는 팔, 갈퀴, 유압 실린더로 바꿔 끼운다
+    // set(th, ph, ext): 팔이 올라간 각, 갈퀴와 통이 땅에서 기운 각, 앞으로 내민 집게 길이. fork에 쓰레기통을 붙인다
+    let parts; const PV = [1.74, 1.06], TB = [4.52, .7], shift = (L, [x, y]) => merge(L.map(([g, c]) => [g.clone().translate(-x, -y, 0), c]));
+    const arms = hull => {
+      parts = parts || { rest: merge([...arm, ...ram, ...fork]), arm: shift(arm, PV), fork: shift(fork, TB), tine: merge([-1, 1].map(z => [box(1, .1, .1, .5, 0, z * .8), SV])), tube: merge([-1, 1].map(z => [rod(.075, [0, 0], [1.12, 0], z * 1.29), GY])), pin: merge([-1, 1].map(z => [rod(.035, [-1, 0], [0, 0], z * 1.29), '#6c6a68'])) };
+      const mesh = g => { const m = new T.Mesh(g, partMat); m.castShadow = true; return m; }, rest = mesh(parts.rest), all = new T.Group(), A = new T.Group(), fk = new T.Group(), tine = mesh(parts.tine), tube = mesh(parts.tube), pin = mesh(parts.pin);
+      A.position.set(...PV, 0); fk.position.set(TB[0] - PV[0], TB[1] - PV[1], 0); tube.position.set(-.06, 1.1, 0); A.add(mesh(parts.arm), fk); fk.add(mesh(parts.fork), tine); all.add(A, tube, pin); all.visible = false; hull.add(rest, all);
+      const set = (th, ph, ext) => { const on = th > 0 || ext > 0; rest.visible = !on; all.visible = on; if (!on) return; A.rotation.z = th; fk.rotation.z = ph - th; tine.visible = ext > .02; tine.scale.x = Math.max(.02, ext); const x = PV[0] + Math.cos(th) * .19 - Math.sin(th) * .49, y = PV[1] + Math.sin(th) * .19 + Math.cos(th) * .49; pin.position.set(x, y, 0); tube.rotation.z = pin.rotation.z = Math.atan2(y - 1.1, x + .06); };
+      return { set, fork: fk, PV, TB };
+    };
+    const extra = hull => { for (const [g, m] of signs()) hull.add(new T.Mesh(g, m)); return { arms: arms(hull) }; };
+    geo.trash = { extra, wing: true, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d, ...arm, ...ram, ...fork]), wr, hw: 1.08, b: CARS.trash.base / 2, tail: [0, 0], big: true, axles: [F, R1, R2], plate: [[3.93, .5, .52, .11], [-4.115, .7, .52, .11]] };
   }
   // 전기 굴절버스: 앞칸과 뒤칸이 주름 통로로 이어진 18m 버스. 앞칸 원점은 앞축과 가운데 축의 중간, 뒤칸 원점은 연결 핀
   {
@@ -1080,7 +1090,7 @@
     if (o.taxi) { const y = geo[t].roofY || (geo[t].paint.computeBoundingBox(), geo[t].roofY = geo[t].paint.boundingBox.max.y), m = new T.Mesh(merge([[box(.22, .13, .62, -.1, y + .06, 0), '#f6f1df'], [box(.225, .05, .4, -.1, y + .065, 0), '#d8701a']]), new T.MeshStandardMaterial({ vertexColors: true, emissive: '#c79a4a', emissiveIntensity: .35 })); hull.add(m); }
     const more = g.extra ? g.extra(hull, head) : {};
     hull.position.y = (o.lift || 0) / 100;
-    return { root, hull, coat: paint, wheels, trailer, doors, police, pop: more.pop, blink, head, tail, wr: g.wr };
+    return { root, hull, coat: paint, wheels, trailer, doors, police, pop: more.pop, arms: more.arms, blink, head, tail, wr: g.wr };
   }
   const plates = {}; function plateMat(text, ev) {       // 번호판. 전기차는 하늘색, 나머지는 흰색
     const k = text + ev; if (plates[k]) return plates[k];
