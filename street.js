@@ -77,12 +77,13 @@
       const along = g[0] !== p.gx; p.cw = along ? cross(p.gx, g[0], g[1]) : cross(p.gy, g[1], g[0]); p.node = p.cw ? (along ? at(Math.min(p.gx, g[0]) >> 1, g[1] >> 1) : at(g[0] >> 1, Math.min(p.gy, g[1]) >> 1)) : null; p.ox = p.gx; p.oy = p.gy; p.gx = g[0]; p.gy = g[1]; p.tx = line(g[0], p.off); p.ty = line(g[1], p.off); p.hold = !!p.cw;
     };
     const mates = (p, snap) => { for (const m of p.mates) { const c = Math.cos(p.a), s = Math.sin(p.a), x = p.x + c * m.dx - s * m.dy, y = p.y + s * m.dx + c * m.dy, k = snap ? 1 : .05, ox = m.x, oy = m.y; m.x = snap ? x : m.x + (x - m.x) * k; m.y = snap ? y : m.y + (y - m.y) * k; const go = Math.hypot(m.x - ox, m.y - oy); m.mv = snap ? 0 : go; m.a = snap ? p.a : m.a + ang((go * 90 > .3 ? Math.atan2(m.y - oy, m.x - ox) : p.a) - m.a) * .1; m.on = p.on; } };
-    let wide = false, region = null, turnN = 0; const road = [];
-    const live = p => wide ? !p.loop && walkers.indexOf(p) % 2 === 0 : true;
-    function mode(w, r, x, y) { wide = w; region = r; for (const p of still) p.on = !w; for (const p of walkers) { p.on = live(p); for (const m of p.mates) m.on = p.on; if (!p.on) continue; if (w) { p.sx = p.sy = p.sh = p.want = 0; region.stroll(p, x, y, 12); p.x = p.bx; p.y = p.by; mates(p, 1); } else if (p.loop) begin(p); else near(p, x, y, 1, 0, true); } }
+    let wide = false, region = null, turnN = 0, folks = false; const road = [];   // folks: 걷는 사람은 택시 미션에서만 나온다
+    const live = p => folks && (!wide || !p.loop && walkers.indexOf(p) % 2 === 0);
+    function mode(w, r, x, y) { wide = w; region = r; for (const p of still) p.on = folks && !w; for (const p of walkers) { p.on = live(p); for (const m of p.mates) m.on = p.on; if (!p.on) continue; if (w) { p.sx = p.sy = p.sh = p.want = 0; region.stroll(p, x, y, 12); p.x = p.bx; p.y = p.by; mates(p, 1); } else if (p.loop) begin(p); else near(p, x, y, 1, 0, true); } }
+    const show = (v, x, y) => { if (v !== folks) { folks = v; mode(wide, region, x, y); } };
     // car: 내 차 {x, y, a, w, h, v}. 사람은 스스로 비켜서고, 그래도 닿으면 밀려나 절대 깔리지 않는다. 비켜선 사람 수를 돌려준다
     function step(dt, now, car, cars) {
-      road.length = 0; turnN++; if (!wide && dt) { const p = walkers[turnN % walkers.length]; if (!p.loop && !(p.cw && !p.hold) && Math.hypot(p.x - car.x, p.y - car.y) > 92) near(p, car.x, car.y, Math.cos(car.a), Math.sin(car.a)); } let scared = 0; const cc = Math.cos(car.a), cs = Math.sin(car.a), sp = Math.abs(car.v), dir = car.v < 0 ? -1 : 1;
+      road.length = 0; if (!folks) return 0; turnN++; if (!wide && dt) { const p = walkers[turnN % walkers.length]; if (!p.loop && !(p.cw && !p.hold) && Math.hypot(p.x - car.x, p.y - car.y) > 92) near(p, car.x, car.y, Math.cos(car.a), Math.sin(car.a)); } let scared = 0; const cc = Math.cos(car.a), cs = Math.sin(car.a), sp = Math.abs(car.v), dir = car.v < 0 ? -1 : 1;
       const dodge = (p, reach) => {
         const dx = p.x - car.x, dy = p.y - car.y; if (car.up || dx * dx + dy * dy > 900) return false; const u = (dx * cc + dy * cs) * dir, l = -dx * cs + dy * cc, W = car.h / 2, Q = car.w / 2; let hit = false;
         if (sp > .6 && u > 0 && u < Q + 1.2 + sp * 1.15 && Math.abs(l) < W + .75) { const s = Math.sign(l) || 1, q = Math.min(5.5, 1.6 + sp * .45) * dt; p.sx -= cs * s * q; p.sy += cc * s * q; p.jump = .35; hit = u < Q + 1.2 + sp * .7; }
@@ -115,7 +116,7 @@
       return scared;
     }
     const gait = (p, v, dt) => { v = Math.min(v, 4); const t = Math.min(1.35, v / 1.35 / Math.sqrt(p.s)); p.amp += ((v > .1 ? Math.max(.35, t) : 0) - p.amp) * Math.min(1, 8 * dt); p.ph = (p.ph + v * dt * 1.745 / p.s / Math.sin(.43 * Math.max(.35, p.amp))) % 6.28319; };
-    return { P, step, mode, road, walkers, still, sync: (x, y, f) => P.sync(x, y, f) };
+    return { P, step, mode, show, road, walkers, still, sync: (x, y, f) => P.sync(x, y, f) };
   }
 
   // ── 거리 시설의 모습 ──
