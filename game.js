@@ -503,7 +503,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   $('mGar').onclick = () => { if (mission !== null) free(); P.v = P.u = 0; garage(); open('gar'); };
 
   // 지도
-  const MQ = $('map').width / 208, mc = $('map').getContext('2d'), base = document.createElement('canvas'); base.width = base.height = 640; {
+  const MQ = $('map').width / 208, MARK = MQ * 1.35, mc = $('map').getContext('2d'), base = document.createElement('canvas'); base.width = base.height = 640; {
     const x = base.getContext('2d'); x.scale(3, 3); x.translate(320 / 3, 320 / 3); x.fillStyle = '#86b562'; x.fillRect(-107, -107, 214, 214); x.fillStyle = '#c9c5bb'; x.fillRect(7, -83, 76, 76); x.fillRect(7, 7, 76, 76); x.fillRect(-83, -83, 76, 76); x.fillStyle = '#7b828c'; x.fillRect(11, -79, 68, 68);
     x.fillStyle = '#454a52'; for (const r of RULES.ROADS) { x.fillRect(r - 7, -97, 14, 194); x.fillRect(-97, r - 7, 194, 14); }
     for (const o of OBS) { if (o.kind === 'edge') continue; x.save(); x.translate(o.x, o.y); x.rotate(o.a); x.fillStyle = { car: '#dfe4ea', tree: '#4d8f3a', pond: '#4fa9cf' }[o.kind] || '#e9dfcf'; x.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); x.restore(); } }
@@ -516,11 +516,11 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
       if (onFoot()) dot(c0.x, c0.y, '#1d6fe0', 9); for (const t of traffic) dot(t.x, t.y, '#fff', 6); for (const o of coins) if (o.w && !o.off) dot(o.x, o.y, '#ffc91f', 6); for (const k of region.marks) dot(k[1], k[2], '#2fe07c', 9); for (const p of region.pumps) dot(p.x, p.y, '#ff7a1a', 11);
       if (isTaxi() || TX.gas && chev.visible) { const L = TX.rest, g = aimAt(), d = Math.hypot(g.x - c.x, g.y - c.y), f = Math.min(1, 108 / (d || 1)); if (L && chev.visible) for (const [w, col] of [[11, '#1b1b1b'], [7, '#ffd12e']]) { mc.strokeStyle = col; mc.lineWidth = w; mc.lineJoin = mc.lineCap = 'round'; mc.beginPath(); let far = 0; L.forEach(([x, y], i) => { if (far > 1) return; if (Math.hypot(x - c.x, y - c.y) > 260) far++; i ? mc.lineTo(x, y) : mc.moveTo(x, y); }); mc.stroke(); } dot(c.x + (g.x - c.x) * f, c.y + (g.y - c.y) * f, TX.gas ? '#ff7a1a' : leg % 2 ? '#ff3b2f' : '#ffd12e', 12); }
       if (cop.on) {                                        // 도둑: 크게 깜박이는 빨간 점. 지도 밖이면 그 방향 가장자리에 붙는다
-        const u = c.a + Math.PI / 2, dx = (cop.goal.x - c.x) * z, dy = (cop.goal.y - c.y) * z, X = dx * Math.cos(u) + dy * Math.sin(u), Y = dy * Math.cos(u) - dx * Math.sin(u), f = Math.min(1, 86 / (Math.abs(X) || 1), (Y < 0 ? 104 : 66) / (Math.abs(Y) || 1)), beat = performance.now() / 700 % 1;
-        mc.setTransform(MQ, 0, 0, MQ, (104 + X * f) * MQ, (124 + Y * f) * MQ); mc.beginPath(); mc.arc(0, 0, 14 + beat * 14, 0, 7); mc.strokeStyle = `rgba(255,40,30,${1 - beat})`; mc.lineWidth = 4; mc.stroke(); mc.beginPath(); mc.arc(0, 0, 13, 0, 7); mc.fillStyle = '#ff2a1c'; mc.fill(); mc.strokeStyle = '#fff'; mc.lineWidth = 4; mc.stroke();
+        const u = c.a + Math.PI / 2, dx = (cop.goal.x - c.x) * z, dy = (cop.goal.y - c.y) * z, X = dx * Math.cos(u) + dy * Math.sin(u), Y = dy * Math.cos(u) - dx * Math.sin(u), f = Math.min(1, 84 / (Math.abs(X) || 1), (Y < 0 ? 102 : 63) / (Math.abs(Y) || 1)), beat = performance.now() / 700 % 1;
+        mc.setTransform(MARK, 0, 0, MARK, (104 + X * f) * MQ, (124 + Y * f) * MQ); mc.beginPath(); mc.arc(0, 0, 14 + beat * 14, 0, 7); mc.strokeStyle = `rgba(255,40,30,${1 - beat})`; mc.lineWidth = 4; mc.stroke(); mc.beginPath(); mc.arc(0, 0, 13, 0, 7); mc.fillStyle = '#ff2a1c'; mc.fill(); mc.strokeStyle = '#fff'; mc.lineWidth = 4; mc.stroke();
       }
       if (flee.on) {                                       // 경찰차: 빨강과 파랑으로 번갈아 깜박인다. 갈 곳은 노란 점(가방)과 초록 점(아지트)
-        const u = c.a + Math.PI / 2, now = performance.now(), at = (x, y, r, f) => { const dx = (x - c.x) * z, dy = (y - c.y) * z, X = dx * Math.cos(u) + dy * Math.sin(u), Y = dy * Math.cos(u) - dx * Math.sin(u), k = Math.min(1, 88 / (Math.abs(X) || 1), (Y < 0 ? 106 : 68) / (Math.abs(Y) || 1)); mc.setTransform(MQ, 0, 0, MQ, (104 + X * k) * MQ, (124 + Y * k) * MQ); mc.beginPath(); mc.arc(0, 0, r, 0, 7); mc.fillStyle = f; mc.fill(); mc.strokeStyle = '#fff'; mc.lineWidth = 3; mc.stroke(); };
+        const u = c.a + Math.PI / 2, now = performance.now(), at = (x, y, r, f) => { const dx = (x - c.x) * z, dy = (y - c.y) * z, X = dx * Math.cos(u) + dy * Math.sin(u), Y = dy * Math.cos(u) - dx * Math.sin(u), k = Math.min(1, 85 / (Math.abs(X) || 1), (Y < 0 ? 103 : 64) / (Math.abs(Y) || 1)); mc.setTransform(MARK, 0, 0, MARK, (104 + X * k) * MQ, (124 + Y * k) * MQ); mc.beginPath(); mc.arc(0, 0, r, 0, 7); mc.fillStyle = f; mc.fill(); mc.strokeStyle = '#fff'; mc.lineWidth = 3; mc.stroke(); };
         if (flee.spot) at(flee.spot.x, flee.spot.y, 13, flee.spot.home ? '#19c266' : '#ffc91f'); for (const o of flee.cars) if (o.x < 9e4) at(o.x, o.y, 11, (now / 220 + o.i | 0) % 2 ? '#1560ff' : '#ff2a1c');
       }
       return arrowOn();
@@ -534,7 +534,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     arrowOn();
   }
   function arrowOn() {
-    mc.setTransform(MQ, 0, 0, MQ, 104 * MQ, 124 * MQ); mc.fillStyle = cop.on ? '#1d6fe0' : '#e23b2e'; mc.strokeStyle = '#fff'; mc.lineWidth = 3; mc.beginPath(); mc.moveTo(0, -15); mc.lineTo(10, 11); mc.lineTo(0, 5); mc.lineTo(-10, 11); mc.closePath(); mc.fill(); mc.stroke();
+    const q = raw() ? MARK : MQ; mc.setTransform(q, 0, 0, q, 104 * MQ, 124 * MQ); mc.fillStyle = cop.on ? '#1d6fe0' : '#e23b2e'; mc.strokeStyle = '#fff'; mc.lineWidth = 3; mc.beginPath(); mc.moveTo(0, -15); mc.lineTo(10, 11); mc.lineTo(0, 5); mc.lineTo(-10, 11); mc.closePath(); mc.fill(); mc.stroke();
   }
 
   const shot = SHOT.make({ scene, OBS, push, tone, bot, body: () => body(P, K), rig: () => rig });
