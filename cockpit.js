@@ -75,6 +75,7 @@ if(K==0.)c=c*.97+.012;c=mix(vec3(.05,.055,.065),c,1.-smoothstep(-E-1.,-E,d));gl_
       const arms = [[HL, -1], [HR, 1]].map(([h, s]) => ({ h, s, a: s * HOME, sl: 0, v: 0, fore: limb(.05, .037, cloth), cuff: limb(.038, .038, cloth), wrist: limb(.029, .0245, skin), wb: ball(.0238, skin), up: limb(.058, .05, cloth), eb: ball(.0505, cloth), sh: V(-.12, -.3, s * .21) }));
       for (const s of [-1, 1]) { const th = limb(.095, .075, jean), a = V(-.02, -.78, s * .12), b = V(.5, -.72, s * .17); th.position.copy(a).add(b).multiplyScalar(.5); th.scale.y = a.distanceTo(b); th.quaternion.setFromUnitVectors(V(0, 1, 0), b.sub(a).normalize()); const kn = add(new T.SphereGeometry(.078, 14, 10), jean, [.5, -.72, s * .17]); }
       box(.3, .1, .5, seat, .1, -.9, 0);
+      if (X.wx) X.wx.pane.set(G, V(xl - .02, yd - .05, zl + .02), V(xl - .02, yd - .05, zr - .02), V(xt, top, zr - .06), V(xt, top, zl + .06));
       cs.add(G); pit = { type, C, K, G, own, st, rot, R, arms, knob: V(...knob), scr, cam, dm, hoodM, mir, big, M: C.S !== 'big' }; turnI = 0; lay = ''; tick = 0; shown = null;
     }
     const place = (o, a, b) => { o.position.copy(a).add(b).multiplyScalar(.5); o.scale.y = a.distanceTo(b); o.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); };
@@ -138,7 +139,7 @@ if(K==0.)c=c*.97+.012;c=mix(vec3(.05,.055,.065),c,1.-smoothstep(-E-1.,-E,d));gl_
       // 실내는 따로 그려 바깥 물체와 섞이지 않게 한다
       c2.fov = o.cam.fov; c2.aspect = o.cam.aspect; c2.position.set(o.wide ? .05 : 0, o.wide ? .035 : 0, 0); c2.updateProjectionMatrix(); const yaw = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), o.c.a); c2.quaternion.copy(yaw).multiply(o.cam.quaternion); cs.environment = scene.environment; cs.quaternion.identity();
       hemi.color.copy(o.hemi.color); hemi.groundColor.copy(o.hemi.groundColor); hemi.intensity = o.hemi.intensity * .9 + .2; sun.color.copy(o.sun.color); sun.intensity = o.sun.intensity * .38; sun.position.copy(o.sun.position).sub(o.sun.target.position).applyQuaternion(yaw); pit.hoodM.color.copy(o.paint); hands(o.dt, o.turn, o.gear); if (tick++ % 5 === 0) dials(o);
-      ren.autoClear = false; ren.clearDepth(); ren.render(cs, c2); ren.clearDepth(); ren.render(hs, oc); ren.autoClear = true;
+      if (X.wx) X.wx.dry(true); ren.autoClear = false; ren.clearDepth(); ren.render(cs, c2); if (X.wx) X.wx.dry(false); ren.clearDepth(); ren.render(hs, oc); ren.autoClear = true;
     }
     function off() { if (!on) return; on = false; ren.shadowMap.autoUpdate = true; X.mode(false); X.label(null); X.dock(0); }
     return { render, off, hands, on: () => on, eye: t => CAR[t].eye, hud, get pit() { return pit; } };

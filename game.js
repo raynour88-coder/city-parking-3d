@@ -33,24 +33,28 @@
     { n: '밤', top: '#0a1230', low: '#33457c', sun: '#a9bfff', i: .5, h: .75, g: '#1c2233', p: [30, 60, -30], night: 1 }];
   // 주차 도시만의 빛. 강동동은 위의 TIMES를 그대로 쓴다
   const CITY = [{ sun: '#fff1da', i: 2.5, h: .62, sk: '#b9d2ea', g: '#6d6a60', e: .82 }, { sun: '#ffb274', i: 2.5, h: .55, sk: '#c9b3c4', g: '#6b5a50', e: .84 }, { sun: '#9db4ea', i: .6, h: .85, sk: '#6b7cab', g: '#4a4850', e: 1.05 }];
+  // 날씨: save.wx 고른 날씨(9는 저절로 바뀜), save.wip 와이퍼(0 자동, 1 끔, 2 느리게, 3 빠르게)
+  const wx = WEATHER.make({ scene, hemi, glass: MODELS.glassMat, part: MODELS.partMat, still: css.matches }); wx.auto = save.wx === 9; wx.set(wx.auto ? 1 : save.wx || 0, true); wx.mode = save.wip || 0; if (wx.auto) wx.next = 80;
   let lampOn = false, region = null, wide = false;       // region: 넓은 지역(처음 갈 때 만든다). 강동동 또는 도둑잡기의 미로 골목. wide: 지금 그곳에 있는지
   function setTime(k) {
     save.time = k; const t = TIMES[k], a = new T.Color(t.top), b = new T.Color(t.low), P = skyG.attributes.position, K = skyG.attributes.color, c = new T.Color();
     for (let i = 0; i < P.count; i++) { c.copy(b).lerp(a, Math.pow(Math.max(0, P.getY(i) / 500), .6)); K.setXYZ(i, c.r, c.g, c.b); } K.needsUpdate = true;
     scene.fog.color.copy(b); sun.color.set(t.sun); sun.intensity = t.i; hemi.color.set(t.low); hemi.groundColor.set(t.g); hemi.intensity = t.h; city.night(t.night); if (region) region.night(t.night);
     const real = true, sk = city.sky, q = CITY[k]; sky.visible = false; ren.toneMapping = real ? T.ACESFilmicToneMapping : T.NoToneMapping; ren.toneMappingExposure = real ? q.e : 1;
-    if (real) { scene.fog.color.setRGB(...city.look(k)); scene.fog.near = 90; scene.fog.far = 460; sun.color.set(q.sun); sun.intensity = q.i; hemi.color.set(q.sk); hemi.groundColor.set(q.g); hemi.intensity = q.h; } else { scene.fog.near = 120; scene.fog.far = 420; }
+    if (real) { scene.fog.color.setRGB(...city.look(k, wx.now.dark)); scene.fog.near = 90; scene.fog.far = 460; sun.color.set(q.sun); sun.intensity = q.i; hemi.color.set(q.sk); hemi.groundColor.set(q.g); hemi.intensity = q.h; wx.light(sun, hemi, scene.fog, t.night, scene.fog.color.toArray()); } else { scene.fog.near = 120; scene.fog.far = 420; }
     const s2 = new T.Scene(); { const c = sk.clone(); c.position.set(0, 0, 0); c.visible = true; s2.add(c); } const old = scene.environment; scene.environment = pm.fromScene(s2, .02, .1, 600).texture; if (old) old.dispose();   // 하늘은 차를 따라다니므로 가운데로 되돌려 비춘다
     lampOn = t.night > .5; $('lamp').setAttribute('aria-pressed', lampOn);
   }
 
   const tough = () => mission !== null && !!(MISSIONS[mission].cop || MISSIONS[mission].flee);   // 접촉을 세지 않는 미션
+  // 젖은 길과 눈길은 미끄럽다. 도둑잡기와 도망은 그대로
+  let wetK = null; const road = () => { const q = wx.now; if (tough() || q.brk === 1) return K; if (!wetK || wetK.of !== K || wetK.q !== q) wetK = { of: K, q, k: { ...K, grip: K.grip * q.grip, brk: K.brk * q.brk, acc: K.acc * (q.snow ? .8 : 1) } }; return wetK.k; };
   const purse = () => $('gHp').textContent = `동전 ${num(save.coins)}개` + (save.type === 'taxi' ? `, 기름 ${liter(fuel())}, 번 돈 ${won(Math.round(save.won || 0))}` : '');
   const parOf = m => Math.round(m.par * (K.lock ? 1.3 : 1));   // 핸들을 많이 돌려야 하는 트럭은 기준 시간을 늘린다
   // 플레이어 차
   let K = CARS[save.type], car, P = place([15, -48, 0], K), gear = 1, mission = null, clock = 0, hitN = 0, hold = 0, hitCool = 0, paused = false;
   const beam = new T.SpotLight('#fff1cf', 0, 45, .55, .6, 1.2); scene.add(beam, beam.target);
-  function build() { morph0(); if (rig) { rig.free(); rig = null; } if (car) scene.remove(car.root); const c = body(P, K); K = CARS[save.type]; P = Object.assign(P, { x: c.x - Math.cos(c.a) * K.base / 2, y: c.y - Math.sin(c.a) * K.base / 2 }); car = makeCar(save.type, { ...save }); scene.add(car.root); if (!car.lids) lidOff(1); else { car.lids(lid.k); lidUI(); } jets(); if (jetD) jetD.userData.jet = jetB.userData.jet = 1; $('fly').hidden = !K.fly || !$('mis').hidden; fsd.off('', 1); fsdUI(); }
+  function build() { morph0(); if (rig) { rig.free(); rig = null; } if (car) scene.remove(car.root); const c = body(P, K); K = CARS[save.type]; P = Object.assign(P, { x: c.x - Math.cos(c.a) * K.base / 2, y: c.y - Math.sin(c.a) * K.base / 2 }); car = makeCar(save.type, { ...save }); scene.add(car.root); if (!car.lids) lidOff(1); else { car.lids(lid.k); lidUI(); } jets(); if (jetD) jetD.userData.jet = jetB.userData.jet = 1; $('fly').hidden = !K.fly || !$('mis').hidden; fsd.off('', 1); fsdUI(); wx.outside(car, K); }
 
   // 선루프, 옆문, 트렁크 여닫기 (열리는 차만). to 목표, k 지금 열린 정도, view 열 때 카메라가 돌아가 보여 줄 방향
   const LID = { sun: ['선루프', 1.5, [.55, .62]], door: ['옆문', 1.7, [.72, .1]], gate: ['트렁크', 1.9, [.35, .12]] }, lid = { to: { sun: 0, door: 0, gate: 0 }, k: { sun: 0, door: 0, gate: 0 }, view: null };
@@ -72,14 +76,14 @@
   const robo = () => bot.t > 0 || bot.dir > 0, KB = () => robo() && bot.t > .3 ? { ...K, L: 1.5 * rig.S, W: 2.5 * rig.S } : K;   // 로봇일 때 부딪히는 크기
   const $s = (c, v) => document.body.classList.toggle(c, !!v);
   let foot = null; const onFoot = () => !!foot && foot.F.on;   // 운전자가 차 밖에 있는지
-  function morph0() { if (foot) foot.stop(); if (!robo()) return; bot.t = bot.was = bot.dir = bot.A = bot.step = bot.yaw = bot.lean = bot.roll = bot.run = bot.z = bot.vz = bot.aim = bot.gun = bot.dash = 0; bot.hit = -1; $s('robo', 0); rig.set(0); $('bot').setAttribute('aria-pressed', false); $('bot').firstChild.data = '변신'; P.ta = P.a; P.tx = undefined; }
+  function morph0() { if (foot) foot.stop(); if (!robo()) return; bot.t = bot.was = bot.dir = bot.A = bot.step = bot.yaw = bot.lean = bot.roll = bot.run = bot.z = bot.vz = bot.aim = bot.gun = bot.dash = 0; bot.hit = -1; $s('robo', 0); rig.set(0); wx.outside(car, K); $('bot').setAttribute('aria-pressed', false); $('bot').firstChild.data = '변신'; P.ta = P.a; P.tx = undefined; }
   function morph() {
     if (onFoot()) return;
     if (bot.dir || bot.z > 0) return; const up = bot.t < .5, c = body(P, K);
     const hit = (b, tall) => [...(wide ? region.obs(b.x, b.y) : OBS), ...traffic.map(t => ({ x: t.x, y: t.y, a: t.a, w: t.k.L, h: t.k.W }))].some(o => push(b, o)) || tall && (wide ? region.slabs(b.x, b.y) : RULES.slabs).some(o => o.bot > (P.h || 0) && o.bot < (P.h || 0) + tall + .3 && push(b, o));
     if (up) {
       if (mission !== null) return toast('미션 중에는 변신할 수 없어요'); if (P.air || P.h > P.fl + .1) return toast('땅에 내린 뒤에 변신하세요');
-      lidOff(1); rig = rig || ROBOT.make(car, save.type); if (hit({ ...c, w: 2.2 * rig.S, h: 2.6 * rig.S }, rig.tall)) return toast('자리가 좁아요. 넓은 곳에서 변신하세요');
+      lidOff(1); wx.outside(car, K, true); rig = rig || ROBOT.make(car, save.type); if (hit({ ...c, w: 2.2 * rig.S, h: 2.6 * rig.S }, rig.tall)) return toast('자리가 좁아요. 넓은 곳에서 변신하세요');
     } else {
       const at = (u, v) => wide ? region.ground(c.x + Math.cos(c.a) * u - Math.sin(c.a) * v, c.y + Math.sin(c.a) * u + Math.cos(c.a) * v) : 1, bad = [-1, 1].some(u => [-1, 1].some(v => [0, 2].includes(at(u * K.L / 2, v * K.W / 2)))) || K.tr && [-9, -5].some(u => [0, 2].includes(at(u, 0)));
       P.ta = P.a; P.tx = undefined; if (bad || hit(c) || K.tr && hit(trailBody({ ...P, tx: P.x, ty: P.y }, K))) return toast('자동차가 될 자리가 좁아요. 조금 움직이세요', 2200);
@@ -90,7 +94,7 @@
   function stomp(dt, gas, brake, wheel) {
     let jx = joy.x, jy = joy.y; const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0); if (kx || ky) { const l = Math.hypot(kx, ky); jx = kx / l; jy = ky / l; } let jl = Math.min(1, Math.hypot(jx, jy)); if (jl < .12) jl = 0; if (jl) wheel = brake = 0, gas = 1;
     if (!bot.dir && bot.show > 0) bot.show = gas || brake || wheel > .05 || wheel < -.05 ? 0 : bot.show - dt;   // 다 변신한 뒤 앞모습을 잠깐 보여주고, 조작하면 바로 뒤로
-    if (bot.dir) { bot.t = Math.max(0, Math.min(1, bot.t + bot.dir * dt / MORPH)); if (bot.t === 1 || bot.t === 0) { const up = bot.t === 1; bot.dir = 0; if (!up) { P.v = 0; P.ta = P.a; P.tx = undefined; } } if (bot.dir) bot.show = bot.dir > 0 ? 2.4 : 0; if (bot.dir > 0 && bot.t > .845 && bot.t - dt / MORPH <= .845) land(); }
+    if (bot.dir) { bot.t = Math.max(0, Math.min(1, bot.t + bot.dir * dt / MORPH)); if (bot.t === 1 || bot.t === 0) { const up = bot.t === 1; bot.dir = 0; if (!up) { wx.outside(car, K); P.v = 0; P.ta = P.a; P.tx = undefined; } } if (bot.dir) bot.show = bot.dir > 0 ? 2.4 : 0; if (bot.dir > 0 && bot.t > .845 && bot.t - dt / MORPH <= .845) land(); }
     const c = body(P, K), ready = bot.t === 1 && !bot.dir, top = 7.5 * Math.sqrt(rig.S), face = jl ? camA + orb + Math.atan2(jx, jy) : null, dA = face === null ? 0 : Math.atan2(Math.sin(face - P.a), Math.cos(face - P.a)), want = bot.dash > 0 ? top * 2.1 : jl && ready ? top * (jl > .8 ? 1 : jl * .55) * Math.max(0, Math.cos(dA)) : !ready ? 0 : brake ? (P.v > .4 ? 0 : -2.4) : gas ? top : 0, acc = bot.dash > 0 ? 60 : !ready ? 7 : want > P.v && P.v >= 0 ? 4.2 : 9;
     P.v += Math.max(-acc * dt, Math.min(acc * dt, want - P.v)); P.u = P.steer = P.load = 0; const yw = !ready ? 0 : face !== null ? Math.max(-4.6, Math.min(4.6, dA * 7)) : wheel * 1.9;
     bot.dash -= dt; bot.rest -= dt; if (bot.z > 0 || bot.vz > 0) { bot.vz -= 17 * dt; bot.z += bot.vz * dt; if (bot.z <= 0) { bot.z = bot.vz = 0; land(); } }
@@ -212,7 +216,7 @@
   gearE.addEventListener('click', e => e.detail === 0 && e.target.dataset.g && setGear(+e.target.dataset.g));   // 화면 읽기 프로그램용
   // 키보드: 운전 중에는 KEYS, 메뉴가 열리면 화살표로 고르고 Enter로 누르고 Esc로 닫는다. e.code를 쓰므로 한글 입력 상태에서도 된다
   let kb = false; const keyMode = v => { if (kb !== v) document.body.classList.toggle('kb', kb = v); };
-  const KEYS = { KeyR: () => setGear(-1), KeyN: () => setGear(0), KeyF: () => setGear(1), KeyQ: () => side(-1), KeyE: () => side(1), KeyM: () => fsdGo(), KeyH: () => hazard(), KeyC: () => nextCam(), KeyV: () => morph(), KeyL: () => $('lamp').click(), KeyU: () => lidGo('sun'), KeyO: () => lidGo('door'), KeyP: () => lidGo('gate'), KeyB: () => { $('horn').classList.add('on'); honk(); }, KeyW: () => noGear(), ArrowUp: () => noGear() };
+  const KEYS = { KeyR: () => setGear(-1), KeyN: () => setGear(0), KeyF: () => setGear(1), KeyQ: () => side(-1), KeyE: () => side(1), KeyM: () => fsdGo(), KeyH: () => hazard(), KeyC: () => nextCam(), KeyV: () => morph(), KeyL: () => $('lamp').click(), KeyI: () => wipeGo(), Digit8: () => skyGo(wx.auto ? 0 : wx.k === 5 ? 9 : wx.k + 1), KeyU: () => lidGo('sun'), KeyO: () => lidGo('door'), KeyP: () => lidGo('gate'), KeyB: () => { $('horn').classList.add('on'); honk(); }, KeyW: () => noGear(), ArrowUp: () => noGear() };
   const MENU = { Digit1: 'mReg', Digit2: 'mMis', Digit3: 'mCam', Digit4: 'mGar', Digit5: 'mTime', Digit6: 'mSnd', Digit7: 'mKey', Escape: 'mMis' }, DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const items = s => [...s.querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent);
   const focusIn = id => { const s = $(id), L = items(s), n = id === 'mis' ? L.find(b => +b.dataset.i === (mission === null ? Math.min(MISSIONS.length - 1, save.stars.filter(Boolean).length) : mission)) : id === 'gar' ? s.querySelector('#gCar [aria-pressed=true]') : id === 'reg' ? s.querySelector('#regs [aria-pressed=true]') : s.querySelector('.go:not([hidden])'); (n || L[0]).focus(); };
@@ -246,7 +250,7 @@
   const fsdUI = () => { const b = $('fsd'); b.hidden = !K.fsd; $('blink').classList.toggle('f', !!K.fsd); b.setAttribute('aria-pressed', fsd.on); $('fsdT').hidden = !fsd.on; }, side = d => { if (!fsd.on) return signal(d); const m = fsd.ask(d, P); toast(m ? `${m}m 앞에서 ${d > 0 ? '오른쪽' : '왼쪽'}으로 돌게요` : `가까운 곳에 ${d > 0 ? '오른쪽' : '왼쪽'}으로 도는 길이 없어요`, 2200); };
   function fsdGo() {
     if (!K.fsd) return; if (fsd.on) return fsd.off('FSD를 껐어요. 직접 운전하세요'); if (robo() || onFoot()) return; if (mission !== null) return toast('미션에서는 직접 운전해야 해요. FSD는 자유주행에서 켜세요', 2600); if (P.v < -.5) return toast('멈춘 뒤에 켜 주세요');
-    if (sig) signal(sig); fsd.start(P, K); fsdUI(); [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, .2, .08, 'sine'), i * 100)); toast('FSD가 운전해요. 핸들이나 브레이크를 잡으면 바로 넘겨줘요', 3400);
+    if (sig) signal(sig); fsd.start(P, road()); fsdUI(); [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, .2, .08, 'sine'), i * 100)); toast('FSD가 운전해요. 핸들이나 브레이크를 잡으면 바로 넘겨줘요', 3400);
   }
   $('fsd').onclick = fsdGo;
   // 화면을 끌어 둘러보기
@@ -262,13 +266,20 @@
   wideB.onclick = async () => { if (APP) { laid = !laid; APP.wide(laid); return wideT(); } if (isWide()) return document.exitFullscreen(); const say = () => { if (innerWidth < innerHeight) toast('휴대폰의 자동 회전을 켜고 옆으로 돌려 주세요'); }; try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { return say(); } try { await screen.orientation.lock('landscape'); } catch (e) { say(); } };
   document.addEventListener('fullscreenchange', wideT); addEventListener('resize', wideT); wideT();
   // 설정: 큰 제목 하나 안에 묶음 셋. 한 번에 한 묶음만 펼친다
-  const heads = [...document.querySelectorAll('#menu .gh')], openG = n => { heads.forEach((h, i) => { h.setAttribute('aria-expanded', i === n); h.nextElementSibling.hidden = i !== n; }); }, menuT = () => { $('mGas').hidden = save.type !== 'taxi'; $('mGas').textContent = TX.gas ? '주유소 안내 끄기' : `주유소 찾기 (${liter(fuel())})`; $('mCam').firstChild.data = '시점: ' + CAMS[camN]; $('mTime').firstChild.data = '시간: ' + TIMES[save.time].n; $('mSns').textContent = save.sns === false ? '센서음 켜기' : '센서음 끄기'; for (const b of document.querySelectorAll('#menu [data-for]')) b.setAttribute('aria-pressed', $(b.dataset.for).getAttribute('aria-pressed') === 'true'); };
+  const heads = [...document.querySelectorAll('#menu .gh')], openG = n => { heads.forEach((h, i) => { h.setAttribute('aria-expanded', i === n); h.nextElementSibling.hidden = i !== n; }); }, menuT = () => { $('mGas').hidden = save.type !== 'taxi'; $('mGas').textContent = TX.gas ? '주유소 안내 끄기' : `주유소 찾기 (${liter(fuel())})`; $('mCam').firstChild.data = '시점: ' + CAMS[camN]; $('mTime').firstChild.data = '시간: ' + TIMES[save.time].n; wxUI(); $('mSns').textContent = save.sns === false ? '센서음 켜기' : '센서음 끄기'; for (const b of document.querySelectorAll('#menu [data-for]')) b.setAttribute('aria-pressed', $(b.dataset.for).getAttribute('aria-pressed') === 'true'); };
   const menuOn = v => { $s('mo', v); $('more').setAttribute('aria-expanded', !!v); if (v) menuT(); }, isMenu = () => document.body.classList.contains('mo'); openG(0); heads.forEach((h, i) => h.onclick = () => openG(h.getAttribute('aria-expanded') === 'true' ? -1 : i));
   $('more').onclick = () => menuOn(!isMenu()); addEventListener('pointerdown', e => { if (isMenu() && !e.target.closest('#menu,#more')) menuOn(false); }, true);
   for (const b of document.querySelectorAll('[data-lid]')) b.onclick = () => lidGo(b.dataset.lid);
   for (const b of document.querySelectorAll('#menu [data-for]')) b.onclick = () => $(b.dataset.for).click(); $('mSns').onclick = () => { save.sns = save.sns === false; store(); };
-  $('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.matches('.gh')) return; if (b.matches('#mCam,#mSize,#mTime,#mSnd,#mSns,[data-for=lamp]')) menuT(); else menuOn(false); });
+  $('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.matches('.gh')) return; if (b.matches('#mCam,#mSize,#mTime,#mSnd,#mSns,#mWip,[data-for=lamp]')) menuT(); else menuOn(false); });
   $('lamp').onclick = () => { lampOn = !lampOn; $('lamp').setAttribute('aria-pressed', lampOn); }; $('mSnd').onclick = () => { sound(!save.snd); store(); };
+  // 날씨와 와이퍼. 와이퍼 버튼은 비나 눈이 올 때만 화면에 나온다
+  function wxUI() { for (const b of document.querySelectorAll('[data-wx]')) b.setAttribute('aria-pressed', +b.dataset.wx === (wx.auto ? 9 : wx.k)); $s('wet', wx.wets); const m = wx.MODES[wx.mode]; $('wipe').querySelector('span').textContent = m; $('mWip').firstChild.data = '와이퍼: ' + m; $('wipe').setAttribute('aria-pressed', wx.speed() > 0); }
+  function sky1(k) { wx.set(k); setTimeSky(); wxUI(); }
+  function skyGo(k) { wx.auto = k === 9; if (wx.auto) k = wx.pick(); save.wx = wx.auto ? 9 : k; store(); sky1(k); const q = wx.now; toast(wx.auto ? `날씨가 저절로 바뀌어요. 지금은 ${q.n}` : (q.say || '날씨가 맑아요') + (wx.wets && camN !== 2 && k !== 3 ? '. 운전석 시점에서 와이퍼를 볼 수 있어요' : ''), 3000); }
+  function wipeGo() { wx.mode = (wx.mode + 1) % 4; save.wip = wx.mode; store(); wxUI(); toast('와이퍼: ' + wx.MODES[wx.mode]); tone(1000, .04, .07); }
+  function setTimeSky() { const l = lampOn; setTime(save.time); lampOn = l; $('lamp').setAttribute('aria-pressed', l); }
+  for (const b of document.querySelectorAll('[data-wx]')) b.onclick = () => skyGo(+b.dataset.wx); $('wipe').onclick = $('mWip').onclick = wipeGo;
   let tt; function toast(s, ms = 1500) { const e = $('toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, ms); }
   if (kb) toast('키보드로 운전하세요. 전체 조작키는 숫자 7', 5000);
 
@@ -554,13 +565,13 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
     if (kw && !robo() && !onFoot()) turn = Math.max(-LOCK(), Math.min(LOCK(), turn + kw * (K.lock && !robo() ? 13 : 5) * dt));
     else if (grab === null) turn *= Math.exp(-(K.lock && !robo() ? Math.min(3, Math.abs(P.v) * .4) : 5) * dt);   // 트럭 핸들은 실제처럼 굴러갈 때만 저절로 풀린다
     const x0 = P.x, y0 = P.y, a0 = P.a, I = { gas: busy() || onFoot() ? 0 : robo() ? inp.gas : gasOn(), brake: busy() || onFoot() ? 1 : robo() ? inp.brake : brakeOn(), hand: 0, wheel: turn / LOCK(), gear }; ta0 = P.ta;
-    let KF = K; if (fsd.on) {                            // 손이 닿으면 바로 넘겨준다
+    let KF = road(); if (fsd.on) {                            // 손이 닿으면 바로 넘겨준다
       if (mission !== null || !K.fsd || robo() || onFoot()) fsd.off('', 1); else if (grab !== null || kw || inp.brake || keys.ArrowDown || keys.KeyS || keys.Space || keys.ShiftLeft || keys.ShiftRight) { fsd.off(''); toast('직접 운전으로 바꿨어요'); I.brake = brakeOn(); I.gas = gasOn(); }
-      else { const press = inp.gas || keys.ArrowUp || keys.KeyW ? 1 : 0, o = fsd.drive(dt, P, K, press); if (o) { I.gas = o.gas; I.brake = o.brake; I.gear = o.gear || gear; I.wheel = o.wheel; turn += Math.max(-7 * dt, Math.min(7 * dt, o.wheel * LOCK() - turn)); KF = { ...K, acc: o.acc }; if (fsd.sig !== sig) signal(fsd.sig || sig); } else { I.gas = gasOn(); I.brake = brakeOn(); } }
+      else { const press = inp.gas || keys.ArrowUp || keys.KeyW ? 1 : 0, o = fsd.drive(dt, P, KF, press); if (o) { I.gas = o.gas; I.brake = o.brake; I.gear = o.gear || gear; I.wheel = o.wheel; turn += Math.max(-7 * dt, Math.min(7 * dt, o.wheel * LOCK() - turn)); KF = { ...KF, acc: o.acc }; if (fsd.sig !== sig) signal(fsd.sig || sig); } else { I.gas = gasOn(); I.brake = brakeOn(); } }
     }
     P.up = K.fly && !flee.on && !busy() && !robo() && !onFoot() ? (inp.up || keys.KeyT ? 1 : 0) - (inp.dn || keys.KeyG ? 1 : 0) : cop.on && busy() && P.air ? -1 : 0; if (P.up > 0 && !P.air) { P.air = 1; if (P.vh < 0) P.vh = 0; }
     const wheels = !robo() && !onFoot() && !busy() && !P.air && !(P.h > .1) && !K.tr; nitro.tick(dt, P, I.wheel, gear, inp.drift || keys.Space, inp.boost || keys.ShiftLeft || keys.ShiftRight, wheels); if (nitro.dr) { I.hand = 1; I.gas = 1; if (!inp.brake && !keys.ArrowDown && !keys.KeyS) I.brake = 0; } I.boost = nitro.on; if (nitro.on) I.gas = 1;
-    if (robo()) stomp(dt, I.gas, I.brake || I.hand, I.wheel); else if (P.air) fly(P, K, { ...I, up: P.up }, dt); else step(P, KF, I, dt); if (K.tr && !robo()) trail(P, K);
+    if (robo()) stomp(dt, I.gas, I.brake || I.hand, I.wheel); else if (P.air) fly(P, K, { ...I, up: P.up }, dt); else step(P, KF, I, dt); if (!robo() && !raw() && !busy() && !onFoot()) { const s = wx.shove(P.v); if (s) { P.x += s[0] * dt; P.y += s[1] * dt; } } if (K.tr && !robo()) trail(P, K);
     if (K.hy && !robo()) hybrid(P, K, onFoot() ? 0 : gasOn(), gear, dt);
     hitCool -= dt; if (!wide) edgeT -= dt; if (wide) { terrain(dt, x0, y0, a0); region.focus(P.x, P.y); }
     if (sig || haz) sigT += dt;
@@ -622,7 +633,7 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   const was = {}, mark = () => { was.x = P.x; was.y = P.y; was.a = P.a; was.h = P.h || 0; bot.was = bot.t; bot.pph = bot.ph; was.r = P.ta - P.a; for (const t of traffic) { t.px = t.x; t.py = t.y; t.pa = t.a; } };
   const mix = (x0, y0, a0, o, k) => x0 === undefined || Math.hypot(o.x - x0, o.y - y0) > 1.5 ? o : { x: x0 + (o.x - x0) * k, y: y0 + (o.y - y0) * k, a: a0 + Math.atan2(Math.sin(o.a - a0), Math.cos(o.a - a0)) * k };
   const low = () => innerHeight < 521 && innerWidth > innerHeight;
-  const pit = COCKPIT.make({ ren, scene, spec: t => CARS[t], card: () => { const c = $('card').getBoundingClientRect(), m = $('map').getBoundingClientRect(); return { right: Math.max(c.right, m.right), bottom: Math.max(c.bottom, m.bottom) }; }, menu: () => $('more').getBoundingClientRect(), gear: () => $('gear').getBoundingClientRect().left, dock: y => { $('sonar').style.top = y ? y + 'px' : ''; }, side: () => $('side').getBoundingClientRect(), get fly() { return !!K.fly; }, mode: v => $s('cock', v), label: b => { $('rcam').hidden = !b; if (b) $('rcam').style.cssText = `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`; } });
+  const pit = COCKPIT.make({ ren, scene, wx, spec: t => CARS[t], card: () => { const c = $('card').getBoundingClientRect(), m = $('map').getBoundingClientRect(); return { right: Math.max(c.right, m.right), bottom: Math.max(c.bottom, m.bottom) }; }, menu: () => $('more').getBoundingClientRect(), gear: () => $('gear').getBoundingClientRect().left, dock: y => { $('sonar').style.top = y ? y + 'px' : ''; }, side: () => $('side').getBoundingClientRect(), get fly() { return !!K.fly; }, mode: v => $s('cock', v), label: b => { $('rcam').hidden = !b; if (b) $('rcam').style.cssText = `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`; } });
   let popK = 0, swing = 0, tiltF = 0, tiltR = 0, cine = 1, cineK = 0;
   function draw(dt, now) {
     const al = Math.min(1, acc * 90); let c = body(mix(was.x, was.y, was.a, P, al), K); const garageOn = !$('gar').hidden;
@@ -703,6 +714,8 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
       if (live && gear < 0 && now > nextRev) { nextRev = now + 1000; tone(880, .28, .07, 'sine'); }   // 후진 알림
     }
     if (region) region.root.visible = wide; city.tuft(c.x, c.y, wide ? region.bare : city.lawn, wide !== tuftW); tuftW = wide; if (!wide) city.cars(c.x, c.y); crowd.sync(c.x, c.y); if (!wide) props.lights(cityT);
+    { const roofs = frame % 6 === 0 ? wide ? region.slabs(c.x, c.y) : RULES.slabs : null; if (on()) wx.sound(ac, out.input, { inCar, quiet: paused });
+      if (wx.draw(dt, { cam, c, h: H, v: P.v, half: [K.L / 2 + .1, K.W / 2 + .1, H + (car.tall = car.tall || new T.Box3().setFromObject(car.hull).max.y - car.root.position.y)], slabs: roofs, inCar, paused, robo: robo(), sfx: on() ? wx.sfx(ac, out.input) : null })) { sky1(wx.pick()); toast(wx.now.say || '날씨가 갰어요', 2600); } }
     if (inCar) pit.render({ wide: low(), type: save.type, c, K, H, cam, dt, turn, steer: P.steer, gear, v: P.v, rpm: rpmOf(P.v, gasOn()), load: P.load, sig, haz, lit: sigLit, root: car.root, paint: car.coat.color, tr: K.tr ? trailBody(P, K) : null, hemi, sun, map: $('map'), place: maze() ? '미로 골목' : wide ? '강서구 강동동' : '주차 도시', fast: slow < .019, slow: slow > .03 }); else { pit.off(); ren.render(scene, cam); }
   }
   function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now; slow = slow * .97 + dt * .03; if (slow > .034 && ratio > 1 && frame > 90) { ratio = Math.max(1, ratio - .4); ren.setPixelRatio(ratio); size(); slow = 0; frame = 0; } /* 느린 폰은 해상도를 낮춤 */ if (!paused) for (acc += dt; acc >= 1 / 90 && !paused; acc -= 1 / 90) { mark(); tick(1 / 90); } draw(dt, now); }
@@ -712,12 +725,12 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ p: [P.x, P.y, P.a], mission, leg, clock, hitN, camN, at: wide ? save.at : -1 }));
   function start(d) {
-    size(); sound(save.snd !== false); setTime(save.time % 3); build(); setGear(1); if (save.at >= 0 && GANGDONG.marks[save.at]) go(save.at); else if (K.tr || K.solo) go(-1); store(); snapCam = true;
+    size(); wxUI(); sound(save.snd !== false); setTime(save.time % 3); build(); setGear(1); if (save.at >= 0 && GANGDONG.marks[save.at]) go(save.at); else if (K.tr || K.solo) go(-1); store(); snapCam = true;
     if (d && d.p) { if (d.at !== undefined) go(d.at); if (MISSIONS[d.mission]) begin(d.mission); if (MISSIONS[d.mission] && MISSIONS[d.mission].via && d.leg && !MISSIONS[d.mission].rider && !MISSIONS[d.mission].bus && !MISSIONS[d.mission].cop && !MISSIONS[d.mission].taxi && !MISSIONS[d.mission].haul) { leg = d.leg; mark1(); } clock = d.clock || 0; hitN = d.hitN || 0; camN = d.camN || 0; [P.x, P.y, P.a] = d.p; P.ta = P.a; P.tx = undefined; }
     requestAnimationFrame(t => { last = t; loop(t); });
   }
   // 안드로이드 뒤로 가기: 열린 창을 닫거나 미션을 나간다. 할 일이 없으면 false
   const back = () => { if (isMenu()) { menuOn(false); return true; } if (SH.every(i => $(i).hidden) && mission === null) return false; if (!$('mis').hidden) open(null); else if (!$('reg').hidden) open(null); else if (!$('gar').hidden) { open(null); store(); } else free(); return true; };
-  window.GAME = { fsd, fsdGo, frame: dt => draw(dt, performance.now()), TX, haul, cur, guide, pit, sonar, nitro, cop, flee, line, camA: () => camA, shot, foot, joy, act, morph, bot, rig: () => rig, tick, back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, man, crowd, ren, scene, cam, time: v => v === undefined ? cityT : cityT = v, state: () => ({ mission, leg, clock, hitN, hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
+  window.GAME = { wx, skyGo, wipeGo, view: n => camN = n, swap: t => swap(t), fsd, fsdGo, frame: dt => draw(dt, performance.now()), TX, haul, cur, guide, pit, sonar, nitro, cop, flee, line, camA: () => camA, shot, foot, joy, act, morph, bot, rig: () => rig, tick, back, audio: () => ({ ac, out }), P, inp, begin, free, go, region: () => region, traffic, man, crowd, ren, scene, cam, time: v => v === undefined ? cityT : cityT = v, state: () => ({ mission, leg, clock, hitN, hold, gear, rpm: rpmOf(P.v), engine: !!P.eng, load: P.load, fov: cam.fov, turn, sig, haz, lit: sigLit, calls: ren.info.render.calls, tris: ren.info.render.triangles }), set: (w, g) => { grab = 0; turn = w; setGear(g); } };
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }

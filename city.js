@@ -21,7 +21,7 @@
   // ── 바닥 무늬 ──
   let grassT; const N = 512, macro = noise(256, 4, 5), macroT = tex(pixels(256, i => { const v = sat((macro[i] - .28) * 2.2) * 255; return [v, v, v]; }), false);
   // 가까이의 무늬가 멀리서 바둑판처럼 보이지 않게 큰 얼룩을 곱한다
-  const ground = (map, normal, k, amt, field, fs) => { const m = new T.MeshLambertMaterial({ map, vertexColors: true, normalMap: normal || null }); if (normal) m.normalScale.set(k, k); m.onBeforeCompile = s => { s.uniforms.mac = { value: macroT }; s.uniforms.amt = { value: amt }; if (field) { s.uniforms.fld = { value: field }; s.uniforms.fs = { value: fs }; s.fragmentShader = 'uniform sampler2D fld; uniform vec2 fs;\n' + s.fragmentShader; } s.fragmentShader = 'uniform sampler2D mac; uniform float amt;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float mk = texture2D(mac, vUv * .083).r * .6 + texture2D(mac, vUv * .021 + .37).r * .4; diffuseColor.rgb *= 1. + amt * (mk * 2. - 1.);' + (field ? ' vec2 fu = vec2(vUv.x * .878 - vUv.y * .479, vUv.x * .479 + vUv.y * .878); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.333))), diffuseColor.rgb, .4) * pow(texture2D(fld, fu * fs).rgb, vec3(1.1)) * 1.75;' : '')); }; m.customProgramCacheKey = () => 'ground' + (field ? 1 : 0); return m; };
+  const ground = (map, normal, k, amt, field, fs) => { const m = new T.MeshLambertMaterial({ map, vertexColors: true, normalMap: normal || null }); if (normal) m.normalScale.set(k, k); m.onBeforeCompile = s => { WEATHER.hook(s); s.uniforms.mac = { value: macroT }; s.uniforms.amt = { value: amt }; if (field) { s.uniforms.fld = { value: field }; s.uniforms.fs = { value: fs }; s.fragmentShader = 'uniform sampler2D fld; uniform vec2 fs;\n' + s.fragmentShader; } s.fragmentShader = 'uniform sampler2D mac; uniform float amt;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float mk = texture2D(mac, vUv * .083).r * .6 + texture2D(mac, vUv * .021 + .37).r * .4; diffuseColor.rgb *= 1. + amt * (mk * 2. - 1.);' + (field ? ' vec2 fu = vec2(vUv.x * .878 - vUv.y * .479, vUv.x * .479 + vUv.y * .878); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.333))), diffuseColor.rgb, .4) * pow(texture2D(fld, fu * fs).rgb, vec3(1.1)) * 1.75;' : '')); }; m.customProgramCacheKey = () => 'ground' + (field ? 1 : 0); return m; };
   function asphalt() {
     const soft = noise(N, 6, 5), grit = noise(N, 128, 2, .8), h = grit.map((g, i) => g + (rnd() - .5) * .5);
     return ground(tex(pixels(N, i => { const s = h[i], v = 92 + (s - .5) * 46 + (soft[i] - .5) * 24, w = s > .98 ? 24 : 0; return [v + w, v + w, v + 3 + w]; })), bumps(h, N, .9), .32, .2);
@@ -121,10 +121,12 @@
   const SKY = [{ zen: [52, 108, 178], mid: [122, 172, 216], hor: [205, 221, 230], glow: [255, 246, 225], lit: [255, 253, 248], dim: [158, 172, 190], cover: .5, dir: [40, 60, 26], hill: '#6d8791' },
     { zen: [58, 78, 130], mid: [156, 134, 158], hor: [246, 184, 132], glow: [255, 196, 120], lit: [255, 206, 160], dim: [120, 98, 126], cover: .46, dir: [-64, 24, 22], hill: '#7a6876' },
     { zen: [7, 11, 26], mid: [15, 22, 44], hor: [46, 52, 74], glow: [120, 140, 180], lit: [52, 58, 80], dim: [18, 22, 38], cover: .52, dir: [30, 60, -30], hill: '#131a2a' }];
-  let cloud; const skies = [];
-  function skyTex(k) {
-    if (skies[k]) return skies[k]; cloud = cloud || noise(512, 4, 7, .55);
-    const s = SKY[k], W = 1536, H = 384, [c, x] = canvas(W, H), m = x.createImageData(W, H), d = m.data, L = Math.hypot(...s.dir), sx = s.dir[0] / L, sy = s.dir[1] / L, sz = s.dir[2] / L;
+  // 흐린 하늘: 구름이 해를 가린다. d는 흐린 정도 0~1
+  const GREY = [[150, 158, 168], [128, 112, 116], [34, 38, 52]], gloom = (k, d) => { const g = GREY[k], f = 1.12 - d * .5, c = v => g.map(q => Math.round(Math.min(255, q * v * f))), hor = c(1.18); return { ...SKY[k], zen: c(.62), mid: c(.84), hor, glow: c(1.05), lit: c(1.02), dim: c(.6), cover: .3 }; };
+  let cloud; const skies = {};
+  function skyTex(k, gl0 = 0) {
+    const id = k + '/' + gl0; if (skies[id]) return skies[id]; cloud = cloud || noise(512, 4, 7, .55);
+    const s = gl0 ? gloom(k, gl0) : SKY[k], W = gl0 ? 768 : 1536, H = gl0 ? 192 : 384, [c, x] = canvas(W, H), m = x.createImageData(W, H), d = m.data, L = Math.hypot(...s.dir), sx = s.dir[0] / L, sy = s.dir[1] / L, sz = s.dir[2] / L;
     const cl = (u, v) => { u = (u % 512 + 512) % 512; v = (v % 512 + 512) % 512; const a = u | 0, b = v | 0, f = u - a, g = v - b, a1 = (a + 1) & 511, b1 = (b + 1) & 511; return mixN(mixN(cloud[b * 512 + a], cloud[b * 512 + a1], f), mixN(cloud[b1 * 512 + a], cloud[b1 * 512 + a1], f), g); };
     for (let j = 0; j < H; j++) {
       const el = (1 - (j + .5) / H) * Math.PI / 2, y = Math.sin(el), r = Math.cos(el), t = Math.pow(y, .55), far = 96 / (y + .13);
@@ -132,10 +134,10 @@
         // SphereGeometry의 u 방향에 맞춘다
         const a = (i + .5) / W * 6.28318, X = -Math.cos(a) * r, Z = Math.sin(a) * r, dot = Math.max(0, X * sx + y * sy + Z * sz), gl = Math.pow(dot, 9) * .34 + Math.pow(dot, 90) * .5 + (k === 2 ? 0 : sat((dot - .9994) * 5000)), u = X * far, v = Z * far, n = cl(u, v), den = sat((n - s.cover) * 6.5) * sat(y * 9), sh = sat(.62 + (n - cl(u + sx * 9, v + sz * 9)) * 5), o = (j * W + i) * 4, g0 = (rnd() - .5) * 2;
         for (let q = 0; q < 3; q++) { let b = t < .5 ? mixN(s.hor[q], s.mid[q], t * 2) : mixN(s.mid[q], s.zen[q], t * 2 - 1); b = mixN(b, s.glow[q], sat(gl)); b = mixN(b, mixN(s.dim[q], s.lit[q], sh) * (1 - sat(gl) * .1), den * (.88 - .35 * (1 - sat(y * 3)))); d[o + q] = b + g0; } d[o + 3] = 255;
-        if (k === 2 && den < .1 && rnd() < .0011 * sat(y * 3)) { const b = 90 + rnd() * 165; d[o] = d[o + 1] = d[o + 2] = b; }
+        if (k === 2 && !gl0 && den < .1 && rnd() < .0011 * sat(y * 3)) { const b = 90 + rnd() * 165; d[o] = d[o + 1] = d[o + 2] = b; }
       }
     }
-    x.putImageData(m, 0, 0); const q = new T.CanvasTexture(c); q.encoding = T.sRGBEncoding; q.wrapS = T.RepeatWrapping; return skies[k] = q;
+    x.putImageData(m, 0, 0); const q = new T.CanvasTexture(c); q.encoding = T.sRGBEncoding; q.wrapS = T.RepeatWrapping; return skies[id] = q;
   }
 
   function makeCity(scene) {
@@ -229,7 +231,7 @@
     { const st = []; for (let i = 0; i < 52; i++) { const a = i / 52 * 6.283, s = .3 + rnd() * .3; st.push([new T.DodecahedronGeometry(s, 0).scale(1.2, .55, 1).rotateY(rnd() * 3).translate(-45 + Math.cos(a) * 11, .05, 42 + Math.sin(a) * 8.1), pick(['#8c8a83', '#77766f', '#9d9a91'])]); } add(merge(st), new T.MeshLambertMaterial({ vertexColors: true }), true); }
 
     // 나무
-const wood = new T.MeshLambertMaterial({ vertexColors: true }), leaf = leaves(), woods = [treeGeo(0), treeGeo(1)], M = new T.Matrix4();
+const wood = WEATHER.sway(new T.MeshLambertMaterial({ vertexColors: true })), leaf = WEATHER.sway(leaves()), woods = [treeGeo(0), treeGeo(1)], M = new T.Matrix4();
     for (const kind of [0, 1]) {                          // 공원에는 소나무가 섞여 있다
       const L = RULES.trees.map((t, i) => [t, i]).filter(([t, i]) => (Math.abs(t.x) < 80 && Math.abs(t.y) < 80 && Math.abs(t.x) > 11 && Math.abs(t.y) > 11 && i % 5 < 2 ? 1 : 0) === kind), tr = new T.InstancedMesh(woods[kind][0], wood, L.length), lf = new T.InstancedMesh(woods[kind][1], leaf, L.length);
       L.forEach(([t, i], n) => { M.makeRotationY(i * 1.7).scale(new T.Vector3(t.s, t.s * (.95 + i % 5 * .06), t.s)).setPosition(t.x, 0, t.y); tr.setMatrixAt(n, M); lf.setMatrixAt(n, M); const v = .85 + rnd() * .3; lf.setColorAt(n, new T.Color(v * (.92 + rnd() * .2), v, v * .92)); }); for (const m of [tr, lf]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
@@ -243,7 +245,7 @@ const wood = new T.MeshLambertMaterial({ vertexColors: true }), leaf = leaves(),
       for (let i = 0; i < m; i++) for (let q = 0; q < R; q++) { const a = i * (R + 1) + q, b = a + R + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(ix);
       // 숲 무늬는 가까운 산일수록 또렷하고, 먼 산은 공기에 묻힌다
-      const mt = new T.MeshBasicMaterial({ fog: false, side: T.DoubleSide, toneMapped: false, vertexColors: true, map: wood2 }), o = new T.Mesh(g, mt); mt.onBeforeCompile = s => { mt.air = s.uniforms.air = { value: mt.airV || new T.Color() }; s.uniforms.kk = { value: k }; s.fragmentShader = 'uniform vec3 air; uniform float kk;\n' + s.fragmentShader.replace('#include <color_fragment>', 'float sh = vColor.r * (.45 + diffuseColor.r / max(diffuse.r, .001) * 1.6); diffuseColor.rgb = mix(air, diffuse * sh, kk);'); };
+      const mt = new T.MeshBasicMaterial({ fog: false, side: T.DoubleSide, toneMapped: false, vertexColors: true, map: wood2 }), o = new T.Mesh(g, mt); mt.onBeforeCompile = s => { mt.air = s.uniforms.air = { value: mt.airV || new T.Color() }; mt.kk = s.uniforms.kk = { value: mt.kv === undefined ? k : mt.kv }; s.fragmentShader = 'uniform vec3 air; uniform float kk;\n' + s.fragmentShader.replace('#include <color_fragment>', 'float sh = vColor.r * (.45 + diffuseColor.r / max(diffuse.r, .001) * 1.6); diffuseColor.rgb = mix(air, diffuse * sh, kk);'); };
       o.renderOrder = -30 + l; mt.depthWrite = false; return { mt, k, o };
     });
 
@@ -263,7 +265,7 @@ const wood = new T.MeshLambertMaterial({ vertexColors: true }), leaf = leaves(),
     return {
       sky, cars, tuft, lawn, kit: { ...MODELS.kit, look: { asphalt, grass, dirt, paving, mats, wood, leaf, woods, tex, noise, pixels, ground, bumps } },
       // k번째 시간대의 하늘과 지평선 색. 안개는 화면 색으로 바로 섞이므로 sRGB 값 그대로 돌려준다
-      look(k) { const s = SKY[k], rgb = s.hor.map(v => v / 255); sky.material.map = skyTex(k); sky.material.needsUpdate = true; hor.material.color.setRGB(...rgb).convertSRGBToLinear(); for (const h of hills) { h.mt.color.set(s.hill); h.mt.airV = h.mt.airV || new T.Color(); h.mt.airV.copy(hor.material.color); if (h.mt.air) h.mt.air.value = h.mt.airV; } return rgb; },
+      look(k, d = 0) { const s = d ? gloom(k, d) : SKY[k], rgb = s.hor.map(v => v / 255); sky.material.map = skyTex(k, d); sky.material.needsUpdate = true; hor.material.color.setRGB(...rgb).convertSRGBToLinear(); for (const h of hills) { h.mt.kv = h.k * (1 - d * .8); if (h.mt.kk) h.mt.kk.value = h.mt.kv; h.mt.color.set(s.hill); h.mt.airV = h.mt.airV || new T.Color(); h.mt.airV.copy(hor.material.color); if (h.mt.air) h.mt.air.value = h.mt.airV; } return rgb; },
       night(n) { for (const s in mats) mats[s].emissiveIntensity = n * 1.1; shopM.emissiveIntensity = n * 1.25; lampMat.emissiveIntensity = n * 4; pool.visible = n > .3; poolM.opacity = n; }
     };
   }

@@ -1425,5 +1425,5 @@
       const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.encoding = T.sRGBEncoding; return t;
     }; return { day: mk(0), night: mk(1) };
   }
-  window.MODELS = { makeCar, PAINTS, kit: { merge, facade, box, cyl, tree: treeGeo, parked } };
+  window.MODELS = { makeCar, PAINTS, glassMat, partMat, kit: { merge, facade, box, cyl, tree: treeGeo, parked } };
 })();
