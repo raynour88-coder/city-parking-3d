@@ -9,11 +9,13 @@
   if (!save.own.includes('truck')) { save.own.push('truck'); save.type = 'truck'; save.paint = '#f4f5f6'; }   // 예전 기록에도 트럭 지급
   if (!save.white) { save.white = 1; if (save.type === 'truck') save.paint = '#f4f5f6'; }   // 기본색을 흰색으로 한 번만 바꿈
   if (save.was) { save.pt = save.pt || {}; save.pt[save.type] = save.paint; save.type = save.was; save.paint = save.pt[save.was] || save.paint; delete save.was; }   // 버스 미션 중에 닫았으면 원래 차로
-  if (!CARS[save.type]) save.type = 'truck';
+  if (save.peek) { save.pt = save.pt || {}; save.pt[save.type] = save.paint; save.type = save.peek; save.paint = save.pt[save.peek] || save.paint; delete save.peek; }   // 안 산 차를 구경하다 닫았으면 원래 차로
+  const owned = t => !CARS[t].price || save.own.includes(t), num = n => n.toLocaleString('ko-KR');
+  if (!CARS[save.type] || !owned(save.type)) save.type = 'truck';
   save.pt = Object.assign({}, save.pt);                  // 차종별로 마지막에 고른 색
   save.hp = Object.assign({}, save.hp);                  // 차종별 내구도 0~100, 없으면 100
   let myTime = save.time % 3;                            // 직접 고른 시간대. 미션이 정한 시간대는 저장하지 않는다
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, time: myTime })); } catch (e) { } $('cn').textContent = save.coins; };
+  const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...save, time: myTime })); } catch (e) { } $('cn').textContent = num(save.coins); };
 
   // 화면
   const ren = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -57,7 +59,7 @@
     const h = hp(); if (h >= 100) return toast('이미 멀쩡해요'); const c = cost(), to = Math.max(50, h + c); save.coins -= to > h + c ? 0 : c; save.hp[save.type] = to; health(); store(); fixes();
     toast(to === 100 ? '수리 완료' : `내구도 ${to}%까지 수리했어요`); [520, 700].forEach((f, i) => setTimeout(() => tone(f, .12, .08, 'triangle'), i * 110));
   }
-  function fixes() { const h = hp(), c = cost(), free = h + c < 50; for (const id of ['gFix', 'eFix']) { $(id).hidden = h >= 100; $(id).textContent = free ? '무료 응급 수리 (50%까지)' : h + c < 100 ? `수리 ${h + c}%까지 (동전 ${c})` : `수리 (동전 ${c})`; } $('gHp').textContent = `내구도 ${h}%, 동전 ${save.coins}개` + (save.type === 'taxi' ? `, 기름 ${liter(fuel())}, 번 돈 ${won(Math.round(save.won || 0))}` : ''); }
+  function fixes() { const h = hp(), c = cost(), free = h + c < 50; for (const id of ['gFix', 'eFix']) { $(id).hidden = h >= 100; $(id).textContent = free ? '무료 응급 수리 (50%까지)' : h + c < 100 ? `수리 ${h + c}%까지 (동전 ${c})` : `수리 (동전 ${c})`; } $('gHp').textContent = `내구도 ${h}%, 동전 ${num(save.coins)}개` + (save.type === 'taxi' ? `, 기름 ${liter(fuel())}, 번 돈 ${won(Math.round(save.won || 0))}` : ''); }
   const parOf = m => Math.round(m.par * (K.lock ? 1.3 : 1));   // 핸들을 많이 돌려야 하는 트럭은 기준 시간을 늘린다
   const MAX_HIT = 10;   // 미션에서 허용하는 접촉 횟수
   // 플레이어 차
@@ -278,7 +280,7 @@
 
   // 시트
   const SH = ['mis', 'gar', 'end', 'reg', 'key'], HUD = ['fly', 'pads', 'side', 'card', 'blink'];
-  function open(id) { SH.forEach(s => $(s).hidden = s !== id); HUD.forEach(h => $(h).hidden = !!id); paused = !!id; if (!id) $('fly').hidden = !K.fly; $('top').hidden = id === 'gar'; for (const k of ['gas', 'brake', 'hand', 'up', 'dn']) inp[k] = 0; hold1.p = hold1.s = joy.x = joy.y = 0; joy.id = null; stickUI(); for (const k in keys) keys[k] = 0; grab = null; if (id && kb) focusIn(id); else if (document.activeElement) document.activeElement.blur(); }
+  function open(id) { if (id !== 'gar') unpeek(); SH.forEach(s => $(s).hidden = s !== id); HUD.forEach(h => $(h).hidden = !!id); paused = !!id; if (!id) $('fly').hidden = !K.fly; $('top').hidden = id === 'gar'; for (const k of ['gas', 'brake', 'hand', 'up', 'dn']) inp[k] = 0; hold1.p = hold1.s = joy.x = joy.y = 0; joy.id = null; stickUI(); for (const k in keys) keys[k] = 0; grab = null; if (id && kb) focusIn(id); else if (document.activeElement) document.activeElement.blur(); }
   // 하늘 로드스터의 분사: 아래로 여섯 줄기, 뒤로 네 줄기. 떠 있는 동안 바닥에 고리를 그려 내릴 자리를 보여준다
   let jetD, jetB; const ring = new T.Mesh(new T.RingGeometry(1.5, 1.75, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#19c8ff', transparent: true, opacity: .8, depthWrite: false, fog: false })); ring.visible = false; ring.renderOrder = 3; scene.add(ring);
   function jets() {
@@ -465,12 +467,24 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   const RIMS = ['#cfd5dc', '#23262b', '#d9a441', '#d23a32', '#2f6fe0'], GLOW = ['', '#19a7ff', '#ff3bb0', '#2bff88', '#ffb21a'];
   const sw = (id, arr, key, label) => { $(id).innerHTML = arr.map((c, i) => `<button class="sw" data-c="${c}" aria-label="${label} ${i + 1}" aria-pressed="${save[key] === c}" style="background:${c || '#07337f'}">${c ? '' : '끔'}</button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { save[key] = b.dataset.c; build(); garage(); } }; };
   function garage() {
-    fixes();
-    $('gCar').innerHTML = [...new Set(['truck', 'carni', 'n74', 'steel', 'trash', 'taxi', 'arti', 'jet', 'tank', 'van', 'coupe', 'boxy', 'cab', 'mini', ...TYPES])].map(t => `<button data-t="${t}" aria-pressed="${t === save.type}">${CARS[t].name}</button>`).join('');
-    sw('gPaint', PAINTS, 'paint', '차체 색'); sw('gRim', RIMS, 'rim', '휠 색'); sw('gGlow', GLOW, 'glow', '하부 조명'); $('gWing').setAttribute('aria-pressed', save.wing); $('gWing').textContent = save.type === 'truck' ? '짐 싣기' : '리어 스포일러'; $('gWing').hidden = !!K.tr || !!K.solo || save.type === 'n74' || save.type === 'carni'; $('gH').value = save.lift;
+    $('fix').hidden = false; fixes();
+    $('gCar').innerHTML = [...new Set(['truck', 'ix', 'carni', 'n74', 'steel', 'trash', 'taxi', 'arti', 'jet', 'tank', 'van', 'coupe', 'boxy', 'cab', 'mini', ...TYPES])].map(t => `<button data-t="${t}" aria-pressed="${t === save.type}">${CARS[t].name}${owned(t) ? '' : `<small class="price">동전 ${num(CARS[t].price)}</small>`}</button>`).join(''); buyUI();
+    sw('gPaint', PAINTS, 'paint', '차체 색'); sw('gRim', RIMS, 'rim', '휠 색'); sw('gGlow', GLOW, 'glow', '하부 조명'); $('gWing').setAttribute('aria-pressed', save.wing); $('gWing').textContent = save.type === 'truck' ? '짐 싣기' : '리어 스포일러'; $('gWing').hidden = !!K.tr || !!K.solo || save.type === 'n74' || save.type === 'carni' || save.type === 'ix'; $('gH').value = save.lift;
   }
-  function swap(t) { save.pt[save.type] = save.paint; save.paint = save.pt[t] || ({ taxi: '#f4f5f6', van: '#22262c', carni: '#f4f5f6', coupe: '#1b4f9f', cab: '#8a7446', boxy: '#6e4434', mini: '#e23b2e', jet: '#f4f5f6', steel: '#b9bdc0', n74: '#94979a', tank: '#8fd129', trash: '#2a9d4c', arti: '#f6f7f8' }[t] || save.paint); save.type = t; turn = 0; build(); P.gear = 0; P.er = 0; leverUI(); }
-  $('gCar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t; const o = K; if (mission !== null && (MISSIONS[mission].bus || MISSIONS[mission].cop || MISSIONS[mission].taxi || MISSIONS[mission].haul || CARS[t].tr || CARS[t].solo)) { delete save.was; free(); open('gar'); } swap(t); if (o.tr || K.tr || o.solo || K.solo || P.h > .3) { const w = save.at; go(wide ? Math.max(0, w) : -1); } store(); garage(); };
+  function swap(t) { save.pt[save.type] = save.paint; save.paint = save.pt[t] || ({ taxi: '#f4f5f6', van: '#22262c', carni: '#f4f5f6', ix: '#9aa4ae', coupe: '#1b4f9f', cab: '#8a7446', boxy: '#6e4434', mini: '#e23b2e', jet: '#f4f5f6', steel: '#b9bdc0', n74: '#94979a', tank: '#8fd129', trash: '#2a9d4c', arti: '#f6f7f8' }[t] || save.paint); save.type = t; turn = 0; build(); P.gear = 0; P.er = 0; leverUI(); }
+  // 동전으로 사는 차. 사기 전에는 차고에서 구경만 하고(save.peek에 원래 차), 차고를 나가면 원래 차로 돌아온다
+  let sure = 0;
+  function unpeek() { sure = 0; if (!save.peek) return; const w = save.peek; delete save.peek; swap(w); if (P.h > .3 || K.tr || K.solo) go(wide ? Math.max(0, save.at) : -1); store(); }
+  function buyUI() {
+    const p = owned(save.type) ? 0 : K.price, left = p - save.coins; $('buy').hidden = !p; if (!p) return;
+    $('buyT').textContent = left > 0 ? `동전 ${num(p)}개를 모으면 살 수 있어요. ${num(left)}개 남았어요` : '동전이 다 모였어요. 이제 살 수 있어요'; $('buyB').firstChild.style.width = Math.min(100, save.coins / p * 100) + '%';
+    $('gBuy').disabled = left > 0; $('gBuy').textContent = sure ? '한 번 더 누르면 사요' : `동전 ${num(p)}개로 사기`; $('fix').hidden = true;
+  }
+  $('gBuy').onclick = () => {
+    const p = K.price; if (owned(save.type) || save.coins < p) return; if (!sure) { sure = 1; return buyUI(); }
+    sure = 0; save.coins -= p; save.own.push(save.type); delete save.peek; store(); garage(); toast(`${K.name}, 이제 내 차예요`, 3000); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .3, .1, 'triangle'), i * 130));
+  };
+  $('gCar').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t; const o = K; if (mission !== null && (MISSIONS[mission].bus || MISSIONS[mission].cop || MISSIONS[mission].taxi || MISSIONS[mission].haul || CARS[t].tr || CARS[t].solo)) { delete save.was; free(); open('gar'); } sure = 0; const w0 = save.peek || save.type; if (owned(t)) delete save.peek; else save.peek = w0; swap(t); if (o.tr || K.tr || o.solo || K.solo || P.h > .3) { const w = save.at; go(wide ? Math.max(0, w) : -1); } store(); garage(); };
   $('gFix').onclick = $('eFix').onclick = repair;
   $('gWing').onclick = () => { save.wing = !save.wing; build(); garage(); }; $('gH').oninput = e => { save.lift = +e.target.value; car.hull.position.y = save.lift / 100; };
   $('mKey').onclick = () => open('key');

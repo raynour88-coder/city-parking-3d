@@ -2,7 +2,7 @@
 (function () {
   const T = THREE;
   // [문 뒤쪽 x, 문 앞쪽(경첩) x, 문 아래 높이]. 차 가운데가 0, 앞이 +
-  const DOOR = { truck: [.72, 1.72, .5], hatch: [-.12, .84, .36], sedan: [0, 1, .36], suv: [0, 1, .42], sport: [-.35, .8, .34], coupe: [-.02, 1, .42], van: [.32, 1.32, .4], carni: [-.2, 1.02, .34], mini: [.08, .92, .34], boxy: [0, 1.02, .46], cab: [-.38, .98, .36], jet: [-.12, .95, .34], tank: [1.72, 2.62, 1], arti: [3.4, 4.4, .46], trash: [2.7, 3.6, 1.2], steel: [.09, 1.15, .49], n74: [-.62, .77, .24], taxi: [-.58, .72, .32] };
+  const DOOR = { truck: [.72, 1.72, .5], hatch: [-.12, .84, .36], sedan: [0, 1, .36], suv: [0, 1, .42], sport: [-.35, .8, .34], coupe: [-.02, 1, .42], ix: [-.02, 1, .42], van: [.32, 1.32, .4], carni: [-.2, 1.02, .34], mini: [.08, .92, .34], boxy: [0, 1.02, .46], cab: [-.38, .98, .36], jet: [-.12, .95, .34], tank: [1.72, 2.62, 1], arti: [3.4, 4.4, .46], trash: [2.7, 3.6, 1.2], steel: [.09, 1.15, .49], n74: [-.62, .77, .24], taxi: [-.58, .72, .32] };
   // 삼각형들을 x·y 범위로 잘라 왼쪽 면만 남긴다
   function cut(mesh, D, hw) {
     const g = mesh.geometry, A = g.attributes, ix = g.index, n = ix ? ix.count : A.position.count, names = ['position', 'normal', 'color', 'uv'].filter(k => A[k]), out = {}; for (const k of names) out[k] = [];
