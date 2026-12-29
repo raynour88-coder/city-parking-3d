@@ -17,7 +17,7 @@
       N.slip = ok && P.v > 3 ? Math.atan2(P.u || 0, P.v) : 0; const a = Math.abs(N.slip);
       if (N.dr && a > .12) { const b = N.g; N.g = Math.min(1, N.g + dt / FULL * Math.min(1.25, a / .35) * Math.min(1, s / 11)); if (N.g === 1 && b < 1) { X.tone(880, .12, .1, 'triangle'); setTimeout(() => X.tone(1320, .25, .1, 'triangle'), 110); X.toast('부스터가 가득 찼어요!'); } }
       const go = !!push && ok && gear > 0 && N.g > 0 && X.fit(); if (go && !N.on) X.whoosh(); N.on = go; if (go) N.g = Math.max(0, N.g - dt / LAST);
-      if (push && ok && !go && !N.held && dry <= 0) { dry = 2.5; X.toast(!X.fit() ? '차가 고장나 부스터를 쓸 수 없어요' : gear < 1 ? '전진 기어에서 쓸 수 있어요' : '부스터가 비었어요. 드리프트로 채우세요'); } N.held = push && (go || N.held || dry > 0);
+      if (push && ok && !go && !N.held && dry <= 0) { dry = 2.5; X.toast(gear < 1 ? '전진 기어에서 쓸 수 있어요' : '부스터가 비었어요. 드리프트로 채우세요'); } N.held = push && (go || N.held || dry > 0);
       N.k += ((go ? 1 : 0) - N.k) * Math.min(1, 9 * dt); heat += ((ok && (N.dr || a > .2) && s > 4 ? Math.min(1, a / .3) : 0) - heat) * Math.min(1, 10 * dt); N.heat = heat;
     }
     function draw(dt, c, K, H, P, paused) {

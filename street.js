@@ -17,7 +17,7 @@
   const begin = (i, j, h) => [ROADS[i] - DX[h] * (90 - STOP) - DY[h] * LANE, ROADS[j] - DY[h] * (90 - STOP) + DX[h] * LANE];   // (i, j)로 들어가는 차로의 시작
   const front = t => { const c = t.c, h = c.h; if (!c.turn) { const [x, y] = begin(c.i, c.j, h), o = c.off || 0; return { x: x + DX[h] * c.s - DY[h] * o, y: y + DY[h] * c.s + DX[h] * o, a: h * H }; } const [x, y] = [ROADS[c.i] - DX[h] * STOP - DY[h] * LANE, ROADS[c.j] - DY[h] * STOP + DX[h] * LANE]; return curve(x, y, h * H, TURN[c.d], c.s); };
   const choose = t => { const c = t.c, L = [0, 1, -1].filter(d => { const h = (c.h + d + 4) % 4; return N(c.i + DX[h], c.j + DY[h]); }); if (t.ring) return L.includes(-1) && !L.includes(0) ? -1 : L.includes(0) ? 0 : L[0]; const w = L.map(d => d ? 1 : 1.8); let r = Math.random() * w.reduce((a, b) => a + b, 0); return L[w.findIndex(v => (r -= v) <= 0)] ?? L[0]; };
-  function settle(t) { const f = front(t); t.fx = f.x; t.fy = f.y; t.a = f.a; t.x = f.x - Math.cos(f.a) * t.k.base / 2; t.y = f.y - Math.sin(f.a) * t.k.base / 2; t.px = undefined; }
+  function settle(t) { const f = front(t); t.fx = f.x; t.fy = f.y; t.a = f.a; t.x = f.x - Math.cos(f.a) * t.k.base / 2; t.y = f.y - Math.sin(f.a) * t.k.base / 2; t.ox = t.oy = 0; t.px = undefined; }
   function place(t, n) { const [i, j, h] = t.ring ? [[0, 0, 2], [0, 1, 1], [1, 2, 0], [2, 1, 3]][n % 4] : (() => { for (let q = n; ; q++) { const i = q % 3, j = (q * 5 / 3 | 0) % 3, h = q % 4; if (N(i - DX[h], j - DY[h])) return [i, j, h]; } })(); t.c = { i, j, h, s: 12 + (n * 17) % 40, turn: 0, d: 0, off: 0 }; t.c.d = choose(t); t.v = 7; t.stuck = 0; t.sig = 0; settle(t); }
   function reset(list) { list.forEach((t, n) => { let k = n; do place(t, k++); while (k < n + 40 && list.some((o, m) => m < n && Math.hypot(o.x - t.x, o.y - t.y) < 13)); }); }
   const clear = (list, x, y, r) => { list.forEach((t, n) => { let k = n + 5; while (Math.hypot(t.x - x, t.y - y) < r + t.k.L / 2 || list.some(o => o !== t && Math.hypot(o.x - t.x, o.y - t.y) < 9)) { place(t, k++); if (k > n + 80) break; } }); };
@@ -42,7 +42,8 @@
     if (!c.turn && c.s > RUN) { c.s -= RUN; c.turn = 1; } else if (c.turn && c.s > tLen(c.d)) { c.s -= tLen(c.d); c.h = (c.h + c.d + 4) % 4; c.i += DX[c.h]; c.j += DY[c.h]; c.turn = 0; c.done = c.wait = 0; c.off = 0; c.d = choose(t); }
     if (c.turn && t.v < .3) { if ((t.stuck += dt) > 7) { t.stuck = 0; t.pass = 2.5; } } else t.stuck = 0;
     // 앞바퀴는 길을 따라가고 뒷바퀴는 끌려간다. 긴 차가 자연스럽게 돈다
-    const f = front(t), b = t.k.base, rx = t.fx - Math.cos(t.a) * b, ry = t.fy - Math.sin(t.a) * b; t.fx = f.x; t.fy = f.y; if (t.v > 0) t.a = Math.atan2(f.y - ry, f.x - rx); t.x = f.x - Math.cos(t.a) * b / 2; t.y = f.y - Math.sin(t.a) * b / 2; t.roll = ((t.roll || 0) + t.v * dt) % 1e3;
+    const f = front(t), b = t.k.base, rx = t.fx - Math.cos(t.a) * b, ry = t.fy - Math.sin(t.a) * b; t.fx = f.x; t.fy = f.y; if (t.v > 0) t.a = Math.atan2(f.y - ry, f.x - rx); t.x = f.x - Math.cos(t.a) * b / 2; t.y = f.y - Math.sin(t.a) * b / 2; if (t.ox || t.oy) { const m = mine[0], q = m && Math.hypot(m.x - t.x - t.ox, m.y - t.y - t.oy) < 8 ? 1 : Math.exp(-1.2 * dt); t.ox *= q; t.oy *= q; if (Math.hypot(t.ox, t.oy) < .01) t.ox = t.oy = 0; t.x += t.ox; t.y += t.oy; }   // 내 차에 밀려난 만큼. 멀어지면 제 차로로 돌아온다
+    t.roll = ((t.roll || 0) + t.v * dt) % 1e3;
   }
   // 정류장: 바깥 순환로의 오른쪽 가장자리. s는 차로 시작부터 앞바퀴까지
   const BUS = [{ i: 0, j: 0, h: 2, s: 40 }, { i: 0, j: 1, h: 1, s: 40 }, { i: 1, j: 2, h: 0, s: 40 }, { i: 2, j: 0, h: 3, s: 40 }].map(b => { const [x, y] = begin(b.i, b.j, b.h), h = b.h; return { ...b, x: x + DX[h] * (b.s - 3) - DY[h] * (99.7 - 92.4), y: y + DY[h] * (b.s - 3) + DX[h] * (99.7 - 92.4), a: h * H }; });
