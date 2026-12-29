@@ -143,6 +143,8 @@
     const v = bins.map(([x, y, a], i) => ({ goal: { x: x - Math.cos(a) * 6.05, y: y - Math.sin(a) * 6.05, a, l: 10.8, w: 3.6 }, face: a, tip: i ? '뒤로 조금 물러난 뒤 다음 쓰레기통으로 가세요' : '쓰레기통을 정면으로 보고 노란 칸에 세우세요' })), e = v.pop();
     return { name, haul: 1, free: 1, start, bins, via: v, ...e, par, pay, time, done: '수거를 마쳤어요' };
   };
+  // 도둑이 되어 도망치기: cops: 쫓아오는 경찰차, late: 그중 나중에 오는 수, top: 경찰차 최고 속도(m/s), need: 붙어 있으면 잡히는 시간, flank: 앞질러 막는 차 수, bags: 챙길 돈 가방 수(다 챙기면 아지트로), hold: 가방이 없으면 버텨야 하는 시간
+  const flee = (name, at, cops, top, need, pay, time, x) => ({ ...x, name, flee: 1, free: 1, at, cops, top, need, pay, time, par: x.par || x.hold, seed: x.seed || 1, tip: x.bags ? '돈 가방을 챙겨 아지트로 가세요' : '시간이 다 될 때까지 잡히지 마세요', goal: { x: 0, y: 0, a: 0, l: 1, w: 1 }, done: x.bags ? '아지트에 숨었어요' : '도망쳤어요' });
   const MISSIONS = [
     { name: '첫 주차', tip: '오른쪽 빈칸으로 들어가세요', start: [15, -27.5, EAST], goal: bay('F', 4), par: 25, pay: 60 },
     { name: '직각주차', tip: '왼쪽 두 차 사이로 크게 돌아 들어가세요', start: [15, -66.5, EAST], goal: bay('A', 8), par: 40, pay: 90 },
@@ -221,6 +223,17 @@
     haul('주차장과 빌딩 사이', [2.4, -20, N], [[58, -50.4, EAST, 2], [-57, -51.8, WEST, 0], [-84.5, -62, N, 1]], 150, 750, 0),
     haul('공원의 밤', [-2.4, 22, S], [[-46, 57, WEST, 2], [-95.5, 30, S, 0], [24, 95.5, EAST, 1], [95.5, -26, N, 0]], 230, 900, 2),
     haul('온 동네 대청소', [-20, 92.4, EAST], [[24, 95.5, EAST, 0], [95.5, -26, N, 1], [40, -95.5, WEST, 2], [-57, -51.8, WEST, 0], [-28, -5.5, WEST, 1], [-46, 57, WEST, 2]], 380, 1500, 1),
+    // flee: 내 차로 미로 골목에서 경찰차를 피해 달아난다
+    flee('첫 도주', 0, ['boxy', 'mini'], 13, 6, 700, 0, { hold: 45 }),
+    flee('돈 가방 하나', 1, ['boxy', 'mini'], 13.5, 6, 800, 0, { bags: 1, par: 60, seed: 1 }),
+    flee('노을 속 도주', 2, ['boxy', 'cab', 'mini'], 14, 5.5, 1000, 1, { hold: 60, late: 1 }),
+    flee('밤의 아지트', 3, ['cab', 'boxy', 'mini'], 14, 5.5, 1200, 2, { bags: 2, par: 90, seed: 4, late: 1 }),
+    flee('강철트럭 추격대', 4, ['steel', 'steel', 'boxy'], 14.5, 5, 1300, 0, { hold: 70, late: 1, flank: 1 }),
+    flee('돈 가방 세 개', 5, ['boxy', 'cab', 'steel'], 14.5, 5, 1600, 1, { bags: 3, par: 125, seed: 9, late: 1, flank: 1 }),
+    flee('수소 쿠페 추격대', 1, ['n74', 'n74', 'cab'], 16, 5, 1800, 2, { hold: 80, late: 1, flank: 1 }),
+    flee('포위망 뚫기', 4, ['steel', 'boxy', 'cab', 'mini'], 14.5, 5, 2200, 0, { bags: 2, par: 80, seed: 6, late: 2, flank: 1 }),
+    flee('백 초의 추격', 2, ['n74', 'boxy', 'steel', 'cab'], 15.5, 4.8, 2600, 1, { hold: 100, late: 2, flank: 1 }),
+    flee('마지막 한탕', 0, ['n74', 'steel', 'boxy', 'cab'], 15.5, 4.8, 4000, 2, { bags: 4, par: 130, seed: 5, late: 2, flank: 1 }),
   ];
 
   const corners = r => {
