@@ -166,5 +166,7 @@
     if (!c.turn && c.s > RUN) { c.s -= RUN; c.turn = 1; } else if (c.turn && c.s > tLen(c.d)) { c.s -= tLen(c.d); c.h = (c.h + c.d + 4) % 4; c.i += DX[c.h]; c.j += DY[c.h]; c.turn = 0; c.off = 0; c.d = choose(t); }
     const f = front(t), b = t.k.base, rx = t.fx - Math.cos(t.a) * b, ry = t.fy - Math.sin(t.a) * b; t.fx = f.x; t.fy = f.y; if (t.v > 0) t.a = Math.atan2(f.y - ry, f.x - rx); t.x = f.x - Math.cos(t.a) * b / 2; t.y = f.y - Math.sin(t.a) * b / 2; t.roll = (t.roll + t.v * dt) % 1e3;
   }
-  window.STREET = { flee, settle, choose, NPC, BUS, reset, clear, drive, ahead, makeCrowd, build, light, walk, seat, ran };
+  // 이 차가 u미터 더 가면 있을 자리(차 가운데)
+  const peek = (t, u) => { const c = { ...t.c, s: t.c.s + u }; if (!c.turn && c.s > RUN) { c.s -= RUN; c.turn = 1; } if (c.turn && c.s > tLen(c.d)) { c.s -= tLen(c.d); c.h = (c.h + c.d + 4) % 4; c.i += DX[c.h]; c.j += DY[c.h]; c.turn = 0; c.off = 0; } const f = front({ c }), k = Math.min(1, u / t.k.base), a = t.a + ang(f.a - t.a) * k; return { x: f.x - Math.cos(a) * t.k.base / 2, y: f.y - Math.sin(a) * t.k.base / 2, a }; };
+  window.STREET = { peek, flee, settle, choose, NPC, BUS, reset, clear, drive, ahead, makeCrowd, build, light, walk, seat, ran, way: { begin, curve, TURN, tLen, at, N, RUN, STOP, LANE, DX, DY } };
 })();

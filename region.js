@@ -192,7 +192,7 @@ const uvw = (g, k) => { const p = g.attributes.position, u = new Float32Array(p.
     const none = [];
     return {
       root, obs: (x, y) => { const c = cell(x, y); return c ? c.obs : none; }, slabs: (x, y) => { const c = cell(x, y); return c ? c.slab : none; },
-      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, net: { roads, nodes, pose }, ground, bare, road, curb, path, focus, drive, spawn, stroll, pace, coins, pumps: PUMP, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
+      roof: (x, y, h) => { const c = cell(x, y); let t = 0; if (c) for (const r of c.roof) { if (r.top > h + .6 || r.top < t) continue; let on = false; for (let i = 0, j = r.p.length - 1; i < r.p.length; j = i++) { const [a, b] = r.p[i], [e, f] = r.p[j]; if (b > y !== f > y && x < (e - a) * (y - b) / (f - b) + a) on = !on; } if (on) t = r.top; } return t; }, net: { roads, nodes, pose }, ground, bare, road, curb, path, focus, drive, spot, spawn, stroll, pace, coins, pumps: PUMP, marks: D.marks, map: { canvas: cv, px: PX, x: x0 - 2 * PX, y: y0 - 2 * PX }, stats: { roads: roads.length, W, H },
       night() {}
     };
   }

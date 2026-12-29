@@ -24,6 +24,7 @@
     boxy: { n: '핸들 옆 막대 기어', p: box('#8b7f6d', '#4c453a', `<rect x="30" y="16" width="49" height="118" rx="11" fill="#23262a"/>`), stalk: 1, k: '<rect x="-21" y="-13" width="42" height="26" rx="9" fill="url(#gBk)" stroke="#000"/><path d="M3-12V12M8-12V12M13-12V12" stroke="#767c84" stroke-width="1.6"/><rect x="-19" y="-12" width="14" height="24" rx="6" fill="url(#gCh)"/><text x="-12" y="5" font-size="13" font-weight="700" text-anchor="middle" fill="#1b1b1b">P</text>' },
     cab: { n: '화면을 미는 기어', p: box('#0b0d10', '#b59a55', slot(5, '#2b3036', '#b59a55')), glass: 1, k: car('#f0d58a', '#2c2617') },
     jet: { n: '화면을 미는 기어', p: box('#090c12', '#b3131c', slot(5, '#1b2330', '#4fc3ff')), glass: 1, k: car('#ffffff', '#a3121b') },
+    ys: { n: '화면을 미는 기어', p: box('#0f1113', '#8f979f', slot(5, '#2a2e33', '#8f979f')), glass: 1, k: car('#f4f6f8', '#23262a') },
     steel: { n: '화면을 미는 기어', p: box('#101214', '#c3c7ca', slot(5, '#2a2e33', '#c3c7ca')), glass: 1, k: car('#eef2f5', '#24272b') },
     n74: { n: '화면을 미는 기어', p: box('#0d0e11', '#c4242a', slot(5, '#24272c', '#d9dcdf')), glass: 1, k: car('#dfe2e4', '#c4242a') },
     arti: { n: '전기버스 동그란 기어봉', p: box('#dfe4e8', '#1f6fd6', `<rect x="${X - 16}" y="17" width="32" height="116" rx="16" fill="#14181d" stroke="#1f6fd6" stroke-width="2"/>`), dark: 1, under: () => '', rod: rod(9, '#3a4149'), k: '<circle r="17" fill="url(#gBk)" stroke="#4aa3ff" stroke-width="3"/><path d="M3-10L-6 2H0L-3 10L6-2H0Z" fill="#4aa3ff"/>' },
