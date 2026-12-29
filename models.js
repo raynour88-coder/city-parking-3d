@@ -248,6 +248,119 @@
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .23, x, wr, z * (HW - .13), 24), '#17191c'], [disc(wr * .74, .24, x, wr, z * (HW - .13), 24), '#8f959b']);
     geo.van = { paint: merge(p), detail: merge(d), glass: merge(G), chrome: merge(C1), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...G, ...C1, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .06, b, tail: [-2.35, 1.7], fan: true, plate: [[F(1)(0, .52)[0] + .03, .5, .52, .11], [F(-1)(0, 1)[0] - .02, 1.0, .52, .11]] };
   }
+  // 볼록한 구역(평면 [a, b, c, d]마다 ax + by + cz + d ≥ 0이 안쪽)으로 도형을 오려 안과 밖으로 나눈다
+  function carve(parts, planes) {
+    const In = [], Out = [], put = (o, L) => { for (let i = 2; i < L.length; i++) for (const v of [L[0], L[i - 1], L[i]]) { o.P.push(v[0], v[1], v[2]); o.N.push(v[3], v[4], v[5]); } }, D = (v, q) => v[0] * q[0] + v[1] * q[1] + v[2] * q[2] + q[3];
+    const clip = (L, q, s) => { const o = []; L.forEach((a, i) => { const b = L[(i + 1) % L.length], e = D(a, q) * s, f = D(b, q) * s; if (e >= 0) o.push(a); if (e * f < 0) o.push(a.map((x, j) => x + (b[j] - x) * e / (e - f))); }); return o; };
+    for (const [g0, c] of parts) {
+      const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array, n = g.attributes.normal.array, a = { P: [], N: [] }, b = { P: [], N: [] };
+      for (let i = 0; i < p.length; i += 9) { let L = [0, 3, 6].map(k => [p[i + k], p[i + k + 1], p[i + k + 2], n[i + k], n[i + k + 1], n[i + k + 2]]); const W = L; if (planes.some(q => L.every(v => D(v, q) <= 0))) { put(b, W); continue; } for (const q of planes) { if (L.length < 3) break; put(b, clip(L, q, -1)); L = clip(L, q, 1); } put(a, L); }
+      for (const [o, T0] of [[a, In], [b, Out]]) if (o.P.length) { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(o.P, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(o.N, 3)); T0.push([q, c]); }
+    }
+    return [In, Out];
+  }
+  // 겉판 안쪽에 덧댄 안감: 뒤집어서 안에서만 보인다
+  function lining(g0, off) {
+    const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array, n = g.attributes.normal.array, P = [], N = [];
+    for (let i = 0; i < p.length; i += 9) for (const k of [0, 6, 3]) { P.push(p[i + k] - n[i + k] * off, p[i + k + 1] - n[i + k + 1] * off, p[i + k + 2] - n[i + k + 2] * off); N.push(-n[i + k], -n[i + k + 1], -n[i + k + 2]); }
+    const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return q;
+  }
+  // 문틀: 점들을 따라 dir 쪽으로 꺾어 들어간 띠. 양쪽에서 보인다
+  function jamb(pts, dir) {
+    const P = [], N = [], v = a => new T.Vector3(...a); for (let i = 0; i < pts.length - 1; i++) { const a = v(pts[i]), b = v(pts[i + 1]), e = v(dir), c = b.clone().add(e), d = a.clone().add(e), n = b.clone().sub(a).cross(e).normalize(); for (const [L, s] of [[[a, b, c, a, c, d], 1], [[a, c, b, a, d, c], -1]]) for (const q of L) { P.push(q.x, q.y, q.z); N.push(n.x * s, n.y * s, n.z * s); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g;
+  }
+  const dense = (L, m = .06) => L.flatMap((a, i) => { const b = L[(i + 1) % L.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / m)); return Array.from({ length: n }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }).concat([L[0]]);
+  // 하얀 패밀리밴: 사용자가 찍은 모형 사진의 비율. 전장 5,155, 전폭 1,995, 축간거리 3,090mm는 공개 제원. 상표와 엠블럼은 넣지 않았다. 앞문, 미닫이문, 트렁크, 선루프 두 장이 열린다
+  {
+    const b = CARS.carni.base / 2, wr = .37, R = .418, HW = .985, p = [], d = [], G = [], C1 = [], front = [], rear = [], bl = [[], []], BK = '#0e1013', GL = '#3d4852', W1 = '#e6eaed', X0 = -2.6, X1 = 2.5, low = .2, TRIM = '#a59d90', JB = '#c9cbcb';
+    const K = shell({ HW, X0, X1, low, DF: .74, DR: .3, NF: 2.7, NR: 3.6, soft: .4, eave: .9, bulge: 1.15,
+      top: [[X0, 1.56], [-2.45, 1.625], [-2.1, 1.675], [-1.4, 1.715], [-.6, 1.735], [.05, 1.725], [.42, 1.67], [1.5, 1.165], [1.75, 1.125], [2.1, 1.095], [2.32, 1.05], [X1, .985]],
+      belt: [[X0, 1.16], [-1.2, 1.12], [.8, 1.08], [1.5, 1.06], [2, 1.02], [X1, .94]], roof: [[X0, .69], [-1.2, .735], [.1, .72], [.6, .72], [1.5, .84], [X1, .84]],
+      lean: (x, y) => x < -1.9 ? Math.max(0, y - 1.17) * .5 * Math.min(1, (-1.9 - x) / .5) : x > 2 ? -Math.max(0, y - .62) * .16 * Math.min(1, (x - 2) / .3) : 0,
+      mod: (x, y, a) => {
+        const f = ss(1.95, 2.35, x), k = ss(.42, .8, a) * (1 - ss(.3, .8, y)), m = ss(-1.3, -.8, x) * (1 - ss(.6, 1.05, x)); let X = x + f * (.05 * k + .03 * (1 - ss(.24, .36, y)) + .02 * hump(y - .6, .06)), A = a, Y = y;
+        if (a > .3) { A += -m * .03 * hump(y - .62, .2) + m * .014 * (1 - ss(.3, .46, y)) + .012 * hump(y - 1.03, .07) * (x < 1.9 ? 1 : 0); for (const c of [b, -b]) if (y < 1) A += .016 * hump(Math.hypot(x - c, Math.max(0, y - wr)) - R, .07); }
+        const r = ss(-2.3, -2.52, x); X -= r * (.045 * (1 - ss(.5, .56, y)) + .02 * hump(y - 1.0, .1)); if (x > 1.6 && y > .95) Y += .013 * hump(a - .4 - (2.5 - x) * .06, .045); return [X, Y, A];
+      } });
+    const D = decals(K, [[b, wr, R], [-b, wr, R]]), { patch, seam, S, F, U, sym } = D, body = [[D.body(), '#fff']];
+    D.liner(low).forEach((g, i) => { d.push([g, '#08090a']); if (i % 3 === 0) d.push([lining(g, .012), '#6f6a62']); });
+    for (const x of [b, -b]) for (const z of [1, -1]) d.push([disc(R + .012, .02, x, wr, z * .484, 28), '#1d1c1b'], [box(R * 2 + .02, .2, .02, x, .28, z * .484), '#1d1c1b']);
+    // 옆면
+    for (const z of [1, -1]) {
+      const Sd = S(z), P = (L, c, off, h) => d.push([patch(Sd, L, off, h), c]), Q = (L, off = .012) => G.push([patch(Sd, L, off), GL]), J = '#15181b';
+      P([[1.42, 1.112], [1.0, 1.31], [.62, 1.49], [.42, 1.565, 1], [.1, 1.592], [-.6, 1.6], [-1.7, 1.582], [-2.6, 1.5], [-2.6, 1.205], [-1.4, 1.165], [-.2, 1.13], [1.0, 1.108]], BK, .006);
+      Q([[.98, 1.145], [.62, 1.42], [.36, 1.535, 1], [.1, 1.562], [-.12, 1.566], [-.12, 1.155]]); Q([[-.29, 1.16], [-.29, 1.572], [-1.24, 1.568], [-1.34, 1.185]]); Q([[-1.8, 1.215], [-1.62, 1.545], [-2.2, 1.505], [-2.34, 1.48], [-2.42, 1.235]]);
+      C1.push([patch(Sd, [[-1.52, 1.17], [-1.4, 1.588], [-1.6, 1.585], [-1.82, 1.195], [-2.6, 1.225], [-2.6, 1.198]], .016, .004), '#c3c8cc'], [seam(Sd, [[1.3, 1.1], [.6, 1.106], [-.2, 1.124], [-1.55, 1.166]], .013, .012), '#b9bfc4']);
+      P([[1.12, low], [1.1, .285], [-1.1, .285], [-1.12, low]], '#17191c', .005, .006); P([[2.0, low], [1.985, .33], [2.5, .4], [2.5, low]], '#17191c', .004); P([[-2.0, low], [-1.985, .33], [-2.6, .47], [-2.6, low]], '#17191c', .004);
+      d.push([seam(Sd, [[1.5, 1.05], [1.75, .97], [2.08, .82, 1], [2.14, .66]], .006), J], [seam(Sd, [[-1.62, 1.09], [-2.55, 1.06]], .007), '#a9aeb2'], [seam(Sd, [[-2.03, .5], [-2.3, .62], [-2.5, .82]], .006), J], [seam(Sd, [[-1.57, 1.04], [-2.3, 1.02]], .006), J]);
+      if (z < 0) d.push([seam(Sd, [[-1.66, .985], [-1.84, .985], [-1.85, .97], [-1.85, .85], [-1.83, .835], [-1.67, .835], [-1.65, .85], [-1.65, .97], [-1.66, .985]], .006), J]);
+      for (const x of [.04, -.44]) P(oval(x, .985, .1, .036, 18), '#9fa4a8', .004);
+      C1.push([seam(Object.assign((x, w) => U(x, w * z), {}), [[.18, .86], [-.2, .845], [-1.6, .845], [-2.12, .87]], .024, .012, .026), '#c9ced2']);
+    }
+    // 앞유리와 와이퍼, 지붕 골, 안테나
+    G.push([patch(U, [[1.5, -.97], [1.58, 0, 1], [1.5, .97], [.95, .965], [.46, .95], [.4, 0, 1], [.46, -.95], [.95, -.965]], .008, 0, .09), '#2b343c']); d.push([patch(U, [[1.6, -.93], [1.68, 0, 1], [1.6, .93], [1.5, .97], [1.58, 0, 1], [1.5, -.97]], .009), BK], [seam(U, [[1.55, -.1], [1.42, .66]], .016, .02), BK], [seam(U, [[1.55, -.75], [1.45, .0]], .016, .02), BK]);
+    for (const w of [-.5, -.25, 0, .25, .5]) d.push([seam(U, [[-1.46, w], [-2.0, w]], .008, .003), '#cfd2d4']); d.push([new T.ConeGeometry(.06, .11, 4).scale(1.9, 1, .4).translate(-2.13, 1.71, 0), '#eceeef']);
+    // 앞: 은색 테를 두른 넓은 그릴, 그릴 위 끝에서 이어지는 등, 검은 아래 범퍼와 은색 받침
+    const f0 = F(1), r0 = F(-1), GR = [[0, .915], [.44, .925], [.56, .9], [.53, .79], [.42, .665], [.36, .645], [0, .64]], gw = y => y > .79 ? .53 + (y - .79) * .2 : .4 + (y - .65) * .92;
+    d.push([patch(f0, sym(GR), .008), BK]); for (let r = 0; r < 7; r++) { const y = .672 + r * .036, g = gw(y) - .03; for (let i = -14; i <= 14; i++) { const u = (i + (r % 2) * .5) * .036; if (Math.abs(u) > g) continue; d.push([patch(f0, [[u - .004, y - .016], [u + .01, y - .012], [u + .004, y + .016], [u - .01, y + .012]], .013), r % 2 ? '#4a5057' : '#383d43']); } }
+    C1.push([seam(f0, [[-.6, .912], [-.565, .79], [-.44, .648], [-.36, .626], [.36, .626], [.44, .648], [.565, .79], [.6, .912]], .026, .014, .014), W1], [seam(f0, [[-.95, .985], [-.5, .944], [0, .934, 1], [.5, .944], [.95, .985]], .012, .012, .006), W1]);
+    d.push([patch(f0, sym([[0, .46], [.62, .46], [.84, .41], [1.05, .54], [1.1, .5], [1.06, .3], [1.0, low], [0, low]]), .008, .01), '#15171a']); for (const y of [.36, .4, .435]) d.push([seam(f0, [[-.62, y], [.62, y]], .009, .022), '#3a4046']);
+    C1.push([seam(f0, [[-1.07, .53], [-.86, .385], [-.62, .33], [.62, .33], [.86, .385], [1.07, .53]], .022, .022, .01), W1], [patch(f0, sym([[0, .285], [.5, .285], [.58, .25], [.5, .225], [0, .225]]), .022, .01), '#b9bfc4']);
+    [-1, 1].forEach((z, i) => {
+      const f = F(1, z), r = F(-1, z);
+      d.push([patch(f, [[.56, .925], [.95, .968], [1.34, 1.03], [1.36, .985], [1.22, .885], [1.0, .84], [.62, .825]], .009), BK]); G.push([patch(f, [[.6, .912], [.95, .952], [1.3, 1.006], [1.3, .98], [1.19, .9], [.99, .858], [.65, .842]], .013), '#98a3ab']);
+      front.push([patch(f, [[.6, .914], [.95, .954], [1.31, 1.012], [1.3, .985], [.95, .93], [.62, .892]], .018), '#fff'], [patch(f, [[1.27, .985], [1.3, .985], [1.2, .894], [1.0, .85], [.8, .84], [.8, .856], [.98, .868], [1.17, .91]], .018), '#fff']); for (const u of [.7, .83, .96, 1.08]) front.push([patch(f, [[u, .872 + (u - .7) * .08], [u + .075, .878 + (u - .7) * .08], [u + .085, .902 + (u - .7) * .1], [u + .01, .896 + (u - .7) * .1]], .018), '#fff']);
+      front.push([patch(f, [[.86, .335], [1.0, .4], [1.0, .378], [.87, .315]], .024), '#fff']); bl[i].push([patch(f, [[.66, .9], [.95, .934], [1.27, .986], [1.268, .975], [.95, .923], [.66, .889]], .022), '#fff'], [patch(r, [[.86, 1.11], [1.14, 1.125], [1.14, 1.112], [.86, 1.096]], .028), '#fff']);
+      G.push([patch(r, [[0, 1.075], [.6, 1.075], [.9, 1.065], [1.12, 1.055], [1.32, 1.17], [1.3, 1.19], [.9, 1.175], [0, 1.165]], .014), '#7a0f1b']); rear.push([patch(r, [[0, 1.15], [.7, 1.152], [1.0, 1.16], [1.24, 1.176], [1.23, 1.163], [1.0, 1.146], [.7, 1.138], [0, 1.136]], .02), '#fff'], [patch(r, [[.0, 1.1], [.6, 1.1], [.84, 1.094], [.84, 1.082], [.6, 1.086], [0, 1.086]], .02), '#fff']);
+      rear.push([patch(r, [[.86, .43], [1.02, .44], [1.02, .418], [.86, .41]], .022), '#fff']); C1.push([patch(r, [[.5, .38], [.78, .385], [.76, .35], [.5, .345]], .024), W1]);
+    });
+    // 뒤: 검은 유리, 은색 줄, 검은 범퍼
+    d.push([patch(r0, sym([[0, 1.215], [1.3, 1.215], [1.3, 1.5], [0, 1.545]]), .008), BK]); G.push([patch(r0, sym([[0, 1.245], [.8, 1.245], [.72, 1.5], [0, 1.525]]), .014), '#2b343c']); C1.push([seam(r0, [[-1.3, 1.205], [-.8, 1.198], [0, 1.192, 1], [.8, 1.198], [1.3, 1.205]], .018, .018), W1]);
+    d.push([seam(r0, [[-.33, 1.25], [.05, 1.3]], .014, .024), BK], [patch(r0, sym([[0, .78], [.2, .78], [.225, .755], [.2, .73], [0, .73]]), .007), '#c5c9cc'], [patch(r0, sym([[0, .765], [.13, .765], [.13, .745], [0, .745]]), .012), '#5d6368'], [patch(r0, sym([[0, .475], [.75, .475], [1.0, .455], [1.28, .4], [1.28, low], [0, low]]), .01, .008), '#17191c']); C1.push([patch(r0, sym([[0, .29], [.7, .29], [.82, .33], [.86, .31], [.72, .245], [0, .24]]), .022, .01), '#c5cacd']);
+
+    const GAP = '#565b60';
+    // 열리는 조각을 오려 낸다. 층: body 차체, p 차체색 장식, d 어두운 부품, G 유리, C 은색, r 뒤등
+    const L = { body, p, d, G, C: C1, r: rear }, take = planes => { const o = {}; for (const k in L) { const [a, c] = carve(L[k], planes); o[k] = a; L[k] = c; } for (const [g] of o.body) o.d.push([lining(g, .03), TRIM]); return o; };
+    const edge = (P, z) => P.map((a, i) => { const c = P[(i + 1) % P.length], q = [c[1] - a[1], a[0] - c[0]], s = P.reduce((t, e) => t + (e[0] - a[0]) * q[0] + (e[1] - a[1]) * q[1], 0) < 0 ? -1 : 1; return [q[0] * s, q[1] * s, 0, -(a[0] * q[0] + a[1] * q[1]) * s]; }).concat(z ? [[0, 0, z, -.6]] : []);
+    const lids = [], pack = (o, q) => lids.push({ ...q, paint: merge([...o.body, ...o.p]), detail: merge(o.d), glass: o.G.length ? merge(o.G) : 0, chrome: o.C.length ? merge(o.C) : 0, rear: o.r.length ? merge(o.r) : 0 }), e = (k, a = 0, c = 1) => ss(a, c, k), jam = [];
+    const FD = [[-.2, .335], [1.0, .335], [1.03, 1.12], [.98, 1.295], [.42, 1.572], [-.2, 1.605]], SDR = [[-.205, .335], [-.93, .335], [-1.48, .93], [-1.53, 1.06], [-1.41, 1.6], [-.205, 1.605]];
+    for (const z of [1, -1]) {
+      const Pi = []; for (let i = 0; i <= 14; i++) { const q = S(z)(-.26, .33 + i * .09); Pi.push([q[0], q[1], q[2] - z * .06]); } jam.push([jamb(Pi, [.12, 0, 0]), JB]);
+      const Sd = S(z), ring = P => dense(P).map(q => Sd(...q)), inn = [0, 0, -z * .05];
+      for (const P of [FD, SDR]) L.d.push(...P.map((a, i) => [seam(Sd, [a, P[(i + 1) % P.length]], .014, .0075), GAP]));
+      for (const P of [FD, SDR]) { const o = take(edge(P, z)), J = ring(P); jam.push([jamb(J, [0, 0, -z * .09]), JB]); o.d.push([jamb(J, inn), JB]);
+        if (P === FD) {
+          o.p.push([pod(.17, .15, .25, .93, 1.2, z * 1.09, .72), '#fff'], [pod(.21, .036, .045, .04, .99, z * (HW + .008)), '#fff']); o.d.push([box(.09, .07, .14, .95, 1.125, z * .985), '#15171a'], [pod(.02, .12, .2, .85, 1.2, z * 1.09, .5), '#39434c'], [box(.7, .16, .05, .3, .86, z * .885), '#3a3632'], [box(.5, .05, .09, .25, .96, z * .87), '#8a6a4a']);
+          pack(o, { n: 'door', axis: 'y', pivot: [1.0, 0, z * .95], pose: k => ({ r: z * 1.08 * e(k) }) });
+        } else { o.p.push([pod(.21, .036, .045, -.44, .99, z * (HW + .008)), '#fff']); o.d.push([box(.8, .16, .05, -.75, .86, z * .885), '#3a3632']); pack(o, { n: 'door', pose: k => ({ m: [-1.0 * e(k, .16, 1), 0, z * .125 * e(k, 0, .3)] }) }); }
+      }
+    }
+    // 트렁크: 지붕 끝의 경첩을 축으로 위로 열린다
+    {
+      const ZG = .8, YG = .53, XG = -2.29; for (const s of [1, -1]) { const Y = []; for (let i = 0; i <= 12; i++) { const y = YG + .97 * i / 12; let u = .6; while (u < 1.1 && Math.abs(r0(u, y)[2]) < ZG) u += .004; Y.push([s * u, y]); } L.d.push([seam(r0, Y, .012, .0165), GAP]); } L.d.push([seam(r0, [[-.84, YG], [.84, YG]], .012, .0075), GAP]);
+      const o = take([[-1, 0, 0, XG], [0, 1, 0, -YG], [0, 0, 1, ZG], [0, 0, -1, ZG]]), uAt = y => { let u = .6; while (u < 1.1 && Math.abs(r0(u, y)[2]) < ZG) u += .004; return u; }, side1 = []; for (let i = 0; i <= 18; i++) { const y = YG + (1.5 - YG) * i / 18, u = uAt(y); side1.push(r0(u, y)); }
+      const foot = []; for (let i = 0; i <= 20; i++) foot.push(r0(-uAt(YG) + 2 * uAt(YG) * i / 20, YG)); const m = side1.map(q => [q[0], q[1], -q[2]]);
+      for (const [A, t] of [[side1, .1], [m, .1], [foot, .1]]) { jam.push([jamb(A, [t, 0, 0]), JB]); o.d.push([jamb(A, [.045, 0, 0]), JB]); }
+      o.p.push([side([[-2.27, 1.655], [-2.46, 1.622], [-2.565, 1.59], [-2.57, 1.568], [-2.4, 1.49], [-2.25, 1.52]], 1.3, .012), '#fff']); o.r.push([box(.02, .014, .42, -2.573, 1.579, 0), '#fff']); o.d.push([box(.03, .3, .9, -2.5, .85, 0), '#6b655c']);
+      pack(o, { n: 'gate', axis: 'z', pivot: [-2.24, 1.68, 0], plate: [F(-1)(0, 1)[0] - .03, .985, .52, .11], pose: k => ({ r: -1.3 * e(k) }) });
+    }
+    // 선루프 두 장: 살짝 들린 뒤 뒤로 미끄러진다
+    for (const [x0, x1, mv] of [[-.26, .34, -.56], [-1.3, -.6, -.68]]) {
+      const w = .62, o = take([[1, 0, 0, -x0], [-1, 0, 0, x1], [0, 1, 0, -1.55], [0, 0, 1, U(0, w)[2]], [0, 0, -1, U(0, w)[2]]]); o.body = []; const P = [[x1, -w], [x1, w], [x0, w], [x0, -w]], J = dense(P).map(q => U(...q)); jam.push([jamb(J, [0, -.07, 0]), '#2a2d31']);
+      const g = patch(U, P, .004, 0, .08); o.G = [[g, '#15191d']]; o.d = [[lining(g, .02), '#24282c'], [jamb(J, [0, -.02, 0]), '#24282c']]; o.C = []; o.p = [[box(.001, .001, .001, x0 + .1, 1.6, 0), '#fff']]; lids.push({ n: 'sun', glass: merge(o.G), detail: merge(o.d), pose: k => ({ m: [mv * e(k, .15, 1), .045 * e(k, 0, .22), 0] }) });
+    }
+    for (const [g] of L.body) L.d.push([lining(g, .03), TRIM]); L.d.push(...jam);
+    // 실내: 바닥, 계기판, 핸들, 세 줄 의자, 짐칸의 가방
+    const H = [], CU = '#a8835a', CD = '#7d5f40', FL = '#4b4640', seat = (x, z, w) => H.push([box(.42, .2, w * .7, x, .5, z), '#24272b'], [pod(.54, .19, w, x + .02, .66, z, .45), CU], [pod(.15, .66, w, 0, .3, 0, .45).rotateZ(.2).translate(x - .24, .68, z), CU], [pod(.1, .52, w * .56, .035, .3, 0, .4).rotateZ(.2).translate(x - .23, .68, z), CD], [pod(.1, .17, .27, x - .4, 1.29, z, .55), CU]);
+    H.push([box(3.36, .1, 1.72, -.55, .29, 0), FL], [box(.95, .1, .98, -1.55, .345, 0), FL], [box(.62, .1, 1.62, -2.27, .39, 0), FL], [box(.05, .82, 1.8, 1.24, .62, 0), '#26292d'], [box(.42, .22, 1.74, 1.06, .96, 0), '#2c2f34'], [box(.02, .05, 1.6, .845, .97, 0), CU], [box(.03, .14, .74, .85, 1.1, -.12), '#0c0f13'], [box(1.0, .3, .26, .45, .5, 0), '#2c2f34'], [box(.6, .02, .2, .42, .66, 0), '#8f9499']);
+    H.push([new T.TorusGeometry(.18, .017, 8, 28).rotateY(Math.PI / 2).rotateZ(.38).translate(.7, .98, -.42), '#17191c'], [box(.2, .04, .05, .8, .95, -.42), '#17191c'], [pod(.03, .12, .13, .7, .98, -.42), '#17191c']);
+    for (const x of [.32, -.62]) for (const z of [.43, -.43]) seat(x, z, .52); seat(-1.5, .27, .5); seat(-1.5, -.27, .5);
+    H.push([pod(.24, .5, .4, -2.18, .69, -.24, .25), '#2f6fae'], [pod(.2, .36, .34, -2.17, .62, .26, .25), '#c8553a'], [box(.02, .03, .16, -2.18, .955, -.24), '#22262b']);
+    d.length = 0; d.push(...L.d, ...H, [box(4.6, .06, .9, 0, .22, 0), '#111316'], [box(2.1, .06, 1.6, 0, .215, 0), '#111316']);
+    const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .23, x, wr, z * (HW - .13), 24), '#17191c'], [disc(wr * .74, .24, x, wr, z * (HW - .13), 24), '#b9bfc5']);
+    geo.carni = { lids, wing: true, paint: merge([...L.body, ...L.p]), detail: merge(d), glass: merge(L.G), chrome: merge(L.C), blink: bl.map(merge), front: merge(front), rear: merge(L.r), still: merge([...d, ...L.G, ...L.C, ...front, ...wheels]), wr, hw: HW - .05, b, tail: [-2.4, 1.6], twin: true, plate: [[F(1)(0, .53)[0] + .035, .54, .52, .11]] };
+  }
   // 쿠페형 SUV: 지붕이 뒤 끝까지 비스듬히 흐른다. 전장 4,570, 전폭 1,820, 전고 1,570, 축간거리 2,720mm. 상표와 엠블럼은 넣지 않았다
   {
     const b = CARS.coupe.base / 2, wr = .345, R = .4, HW = .905, d = [], p = [], G = [], C1 = [], front = [], rear = [], bl = [[], []], BK = '#0f1114', CL = '#2a2d31', GL = '#46525c', W1 = '#e6eaed', X0 = -2.33, X1 = 2.235, low = .22;
@@ -1090,9 +1203,14 @@
     else if (o.wing && !g.trailer && !g.wing) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
     if (o.taxi) { const y = geo[t].roofY || (geo[t].paint.computeBoundingBox(), geo[t].roofY = geo[t].paint.boundingBox.max.y), m = new T.Mesh(merge([[box(.22, .13, .62, -.1, y + .06, 0), '#f6f1df'], [box(.225, .05, .4, -.1, y + .065, 0), '#d8701a']]), new T.MeshStandardMaterial({ vertexColors: true, emissive: '#c79a4a', emissiveIntensity: .35 })); hull.add(m); }
+    // 열리는 조각: 닫혔을 때는 차체와 똑같은 자리에 있어 로봇 변신이 그대로 잘라 쓴다. lids({ sun, door, gate })는 0 닫힘, 1 열림
+    let lids; if (g.lids) {
+      const ax = { y: new T.Vector3(0, 1, 0), z: new T.Vector3(0, 0, 1) }, v = new T.Vector3(), L = g.lids.map(q => ({ q, M: [[q.paint, paint], [q.detail, partMat], [q.glass, glassMat], [q.chrome, chromeMat], [q.rear, tail], [q.plate && o.plate && plateGeo(q.plate), q.plate && plateMat(o.plate, ev)]].filter(e => e[0]).map(([a, m]) => { const x = new T.Mesh(a, m); x.castShadow = m === paint; hull.add(x); return x; }) }));
+      lids = k => { for (const { q, M } of L) { const s = q.pose(k[q.n] || 0), a = q.pivot || [0, 0, 0]; for (const m of M) { m.quaternion.setFromAxisAngle(ax[q.axis || 'y'], s.r || 0); v.set(...a).applyQuaternion(m.quaternion); m.position.set(a[0] - v.x + (s.m ? s.m[0] : 0), a[1] - v.y + (s.m ? s.m[1] : 0), a[2] - v.z + (s.m ? s.m[2] : 0)); } } };
+    }
     const more = g.extra ? g.extra(hull, head) : {};
     hull.position.y = (o.lift || 0) / 100;
-    return { root, hull, coat: paint, wheels, trailer, doors, police, pop: more.pop, arms: more.arms, blink, head, tail, wr: g.wr };
+    return { root, hull, coat: paint, wheels, trailer, doors, police, lids, pop: more.pop, arms: more.arms, blink, head, tail, wr: g.wr };
   }
   const plateKind = t => geo[t].old ? 2 : !!(CARS[t] || {}).ev && !CARS[t].hy;
   const plateGeo = ([x, y, w, h, z = 0]) => new T.PlaneGeometry(w, h).rotateY(x > 0 ? Math.PI / 2 : -Math.PI / 2).translate(x, y, z);

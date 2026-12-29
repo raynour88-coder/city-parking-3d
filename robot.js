@@ -33,6 +33,7 @@
     jet: { chest: 'up', door: 'high', arm: .92, leg: .9, tall: 1.1, wide: 1, head: 1, ac: '#19b8ff', eye: '#43e6ff', metal: '#d8e2ee', gear: ['jetpack', 'fins'] },
     coupe: { chest: 'down', door: 'cape', arm: 1, leg: 1, tall: 1.06, wide: 1.02, head: 1.08, ac: '#c9ced4', eye: '#7fe0ff', metal: '#ffffff', gear: ['sword'] },
     boxy: { chest: 'core', door: 'wing', arm: 1.3, leg: 1.25, tall: .98, wide: 1.2, head: 1.12, ac: '#d9722a', eye: '#ffe9b0', metal: '#cfc8bd', gear: ['gatling'] },
+    carni: { chest: 'core', door: 'cape', arm: 1.18, leg: 1.15, tall: 1.05, wide: 1.16, head: 1.12, ac: '#b9c0c8', eye: '#7fd4ff', metal: '#e6eaee', gear: ['twin', 'skirt'] },
     van: { chest: 'nose', door: 'shoulder', arm: 1.15, leg: 1.12, tall: 1.05, wide: 1.14, head: 1.12, ac: '#d9b45a', eye: '#ffd98a', metal: '#f2ead8', gear: ['skirt', 'mace'] },
     cab: { chest: 'hood', door: 'high', arm: .85, leg: .86, tall: 1.1, wide: .94, head: 1.05, ac: '#f3d98a', eye: '#fff2c8', metal: '#e9d9b4', gear: ['ring'] },
     mini: { chest: 'gaunt', door: 'back', arm: 1.05, leg: 1.1, tall: .84, wide: 1, head: 1.5, ac: '#ffd23a', eye: '#8dff7a', metal: '#ffffff', gear: ['pack'] },
@@ -92,6 +93,8 @@
     taxi() { const f = face({ m: 'mouth' }); f.P.push([ex([[-.22, .3], [.14, .3], [.18, .4], [.1, .5], [-.16, .52], [-.26, .42]], .36), W]); f.S.push([ex([[.1, .3], [.3, .27], [.31, .295], [.1, .34]], .34), D], [fr([[0, .5], [.085, .42], [0, .34], [-.085, .42]], .03, .165, 0, 0), G], ...mir(z => [[cy(.05, .05, -.03, .16, z * .2, 'z'), G]])); return f; },
     // 경주용: 화난 눈, 뒤로 누운 가시 넷, 뾰족한 턱
     sport() { const f = face({ m: 'mask', e: [[.015, .19], [.13, .255], [.145, .295], [.02, .222]] }); f.P.push([ex([[-.2, .2], [.08, .31], [.24, .315], [.17, .39], [.0, .46], [-.22, .42]], .32), W], [fr([[-.05, -.02], [.05, -.02], [0, -.13]], .09, .13, 0, 0), W], ...mir(z => [[ex([[.16, .2], [.04, .28], [-.1, .2], [.02, -.02], [.1, -.05]], .045, 0, 0, z * .175), W]])); f.S.push(...mir(z => [[ex([[.1, .4], [-.1, .47], [-.44, .6], [-.16, .38]], .04, 0, 0, z * .1, { ry: z * .15 }), G], [ex([[.02, .28], [-.12, .3], [-.46, .4], [-.16, .2]], .04, 0, 0, z * .19, { ry: z * .2 }), D]])); f.E.push([fr([[-.012, .29], [.012, .29], [.02, .42], [-.02, .42]], .02, .215, 0, 0, { b: .004, rz: .25 }), W]); return f; },
+    // 가족 지킴이: 둥근 흰 투구, 넓은 이마창과 지붕 난간 두 줄
+    carni() { const f = face({ m: 'mask', nobrow: 1, e: [[.0, .2], [.135, .215], [.14, .25], [.0, .24]] }); f.P.push([ex([[-.24, .08], [-.1, .28], [.14, .29], [.18, .35], [.1, .47], [-.14, .5], [-.25, .4]], .36), W]); f.S.push(...mir(z => [[ch(.32, .025, .03, -.05, .51, z * .12), H], [ch(.12, .2, .05, -.02, .2, z * .19), M]]), [ch(.06, .035, .3, .155, .285, 0, { c: .2 }), H]); return f; },
   };
 
   // 기계 뼈대. [관절, 펼쳐지는 때, 접힌 자세 {p 위치, r 회전, s 크기}, 쇠 부품, 차체색 부품, 빛나는 부품]
