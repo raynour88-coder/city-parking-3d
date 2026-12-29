@@ -495,6 +495,9 @@
     d.push([pod(.34, .2, .3, -b, .3, 0, .7), '#3a3e43'], [disc(.035, 1.3, -b, wr, 0, 10), '#2a2d31'], [disc(.035, 2.3, 0, 0, 0, 10).rotateY(Math.PI / 2).translate(0, .265, 0), '#2a2d31']);
     const wheels = []; for (const x of [b, -b]) for (const z of [1, -1]) wheels.push([disc(wr, .22, x, wr, z * (HW - .12), 24), '#17191c'], [disc(wr * .7, .23, x, wr, z * (HW - .12), 24), '#8f959b']);
     geo.ix = { paint: merge(p), detail: merge(d), glass: merge(G), chrome: merge(C1), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...d, ...G, ...C1, ...front, ...rear.map(([g]) => [g, '#a01414']), ...wheels]), wr, hw: HW - .05, b, tail: [-1.95, 1.3], pair: true, wing: true, plate: [[f0(0, .39)[0] + .03, .392, .52, .11], [r0(0, .92)[0] - .02, .925, .52, .11]] };
+    // 고속도로 레이싱의 경주차: 같은 차체에 큰 뒷날개, 앞 날, 옆 치마, 배기구, 줄무늬와 번호. 줄무늬는 makeCar가 그린다
+    const wing = () => { const L = [[box(.42, .045, 1.72, -2.28, 1.62, 0).rotateZ(0), BK], [box(.05, .07, 1.72, -2.47, 1.655, 0), '#d5281f']]; for (const z of [1, -1]) L.push([box(.5, .3, .03, -2.28, 1.62, z * .87), BK], [new T.BoxGeometry(.13, .74, .04).rotateZ(.32).translate(-2.13, 1.27, z * .5), '#2a2d31'], [box(3.0 - 1.1, .1, .07, 0, .25, z * .93), '#d5281f'], [box(1.9, .03, .14, 0, .2, z * .95), BK], [cyl(.055, .22, 0, 0, 0, 14).rotateZ(Math.PI / 2).translate(-2.22, .33, z * .5), '#b9bfc4'], [cyl(.042, .02, 0, 0, 0, 14).rotateZ(Math.PI / 2).translate(-2.335, .33, z * .5), '#050506'], [new T.BoxGeometry(.3, .02, .2).rotateZ(.3).translate(2.08, .42, z * .86), BK]); L.push([box(.42, .035, 1.84, 2.1, .2, 0), BK], [box(.03, .05, 1.84, 2.31, .205, 0), '#d5281f'], [box(.3, .11, .42, .1, 1.67, 0), BK]); return merge(L); };
+    let extraG; geo.rx = { ...geo.ix, livery: 1, extra: hull => { const m = new T.Mesh(extraG = extraG || wing(), partMat); m.castShadow = true; hull.add(m); return {}; } };
   }
   // 번개 SUV Y: 2025년에 얼굴이 바뀐 전기 SUV의 옆, 앞, 뒤 실제 사진에 자를 대고 잰 자리. 전장 4,790, 전폭 1,920, 전고 1,624, 축간거리 2,890mm (공개 제원). 상표와 글자는 넣지 않았다
   {
@@ -1325,11 +1328,26 @@
   }
   // 플레이어와 교통 차량. 원점은 차체 중심 바닥
   const PLATE = '22가7983';                              // 모든 차의 번호판
+  // 경주차 줄무늬: 차체 자리로 칠한다. 지붕과 보닛에 두 줄, 옆면 뒤쪽에 비스듬한 띠, 문과 지붕에 번호
+  function livery(paint, stripe, no) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.clearRect(0, 0, 256, 256); x.fillStyle = '#15171a'; x.beginPath(); x.arc(128, 128, 126, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(128, 128, 114, 0, 7); x.fill(); x.fillStyle = '#15171a'; x.font = '900 158px Arial,Roboto,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(no, 128, 138, 180);
+    const t = new T.CanvasTexture(c); t.anisotropy = 8; const s2 = new T.Color(stripe);
+    paint.onBeforeCompile = s => {
+      T.Material.prototype.onBeforeCompile.call(paint, s); s.uniforms.lvN = { value: t }; s.uniforms.lvC = { value: s2 };
+      s.vertexShader = 'varying vec3 lvP; varying vec3 lvD;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlvP = position; lvD = normal;');
+      s.fragmentShader = 'uniform sampler2D lvN; uniform vec3 lvC; varying vec3 lvP; varying vec3 lvD;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 n = normalize(lvD); vec2 q = vec2(-9.); float e = .008;
+          if (n.y > .45 && lvP.y > .8) { float d = abs(abs(lvP.z) - .24); diffuseColor.rgb = mix(lvC, diffuseColor.rgb, smoothstep(.13 - e, .13 + e, d)); q = vec2(lvP.z / .78 + .5, (lvP.x + .75) / .78 + .5); }
+          else if (abs(n.z) > .35) { float k = lvP.x + lvP.y * .75; float a = smoothstep(-.62 - e, -.62 + e, k); float b = smoothstep(-.52 - e, -.52 + e, k) * (1. - smoothstep(-.42 - e, -.42 + e, k)); diffuseColor.rgb = mix(lvC, diffuseColor.rgb, a * (1. - b)); q = vec2(sign(lvP.z) * (lvP.x - .32) / .5 + .5, (lvP.y - .68) / .5 + .5); }
+          if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 w = texture2D(lvN, q); diffuseColor.rgb = mix(diffuseColor.rgb, w.rgb, w.a); } }`);
+    }; paint.customProgramCacheKey = () => 'livery';
+  }
   function makeCar(t, o = {}) {
     o = { plate: PLATE, ...o };
     const g = geo[t], ev = plateKind(t), root = new T.Group(), hull = new T.Group(); root.add(hull);
     const paint = paintMat(o.paint || '#e23b2e'), rim = new T.MeshStandardMaterial({ color: o.rim || '#cfd5dc', metalness: .6, roughness: .3 });
     if (g.raw) { paint.metalness = .62; paint.roughness = .4; }
+    if (g.livery) livery(paint, o.stripe || '#f4f5f6', o.no || 1);
     const head = new T.MeshStandardMaterial({ color: g.steel ? '#9db0bd' : g.amber ? '#f3e6c4' : '#eef5fb', emissive: g.amber && !g.white ? '#ffa62b' : '#fff3d0', emissiveIntensity: 0 }), tail = new T.MeshStandardMaterial({ color: '#b01818', emissive: '#ff2010', emissiveIntensity: .1 });
     for (const [a, m] of [[g.paint, paint], [g.detail, partMat], [g.front, head], [g.rear, tail]]) { const x = new T.Mesh(a, m); x.castShadow = true; hull.add(x); }
     if (g.glass) hull.add(new T.Mesh(g.glass, glassMat), new T.Mesh(g.chrome, chromeMat));

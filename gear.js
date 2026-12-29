@@ -32,6 +32,7 @@
     trash: { n: '초록 재활용 기어봉', p: box('#f1f2f1', '#1f7a3a', slot(12, '#17191c', '#1f7a3a')), dark: 1, under: rubber, rod: rod(8, 'url(#gCh)'), k: '<circle r="18" fill="#2a9d4c" stroke="#14572a" stroke-width="2"/><path d="M0-11L9 4H-9Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/>' },
     tank: { n: '장난감 빨간 공 기어봉', p: box('url(#gGr)', '#4d7a10', slot(14, '#33520a')), dark: 1, under: () => '', rod: rod(9, '#ffd12e'), k: '<circle r="19" fill="url(#gRd)" stroke="#7c1207"/>' }
   };
+  S.rx = { ...S.sport, n: '경주차 기어봉' };
   function draw(el, type) {
     const s = S[type] || S.hatch; el.innerHTML = `<svg viewBox="0 0 84 150" aria-hidden="true">${DEF}${s.p}<g class="rod"></g><g class="knob">${s.k}</g></svg>`; el.classList.toggle('light', !!s.dark);
     const rodE = el.querySelector('.rod'), knob = el.querySelector('.knob'); let y = Y[1], to = y, id = 0;

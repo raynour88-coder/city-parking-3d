@@ -42,6 +42,8 @@
     ix: { name: '물결 SUV 2011 4WD', L: 4.41, W: 1.82, base: 2.64, acc: 4.2, max: 54.2, pw: 54.5, cd: .00027, brk: 9.4, grip: 8.8, sway: 1.1, g: [10.5, 18, 27.5, 38, 50, 64], red: 4500, sh: .25, cyl: 4, awd: 1, price: 20000 },
     // 전기 SUV 2026년식, 네 바퀴 굴림 롱레인지: 전장 4,790, 전폭 1,920, 전고 1,624, 축간거리 2,890mm 약 1,990kg, 0-100km/h 4.8초, 최고 시속 201km (공개 제원). fsd: 스스로 달리는 기능이 있다
     ys: { name: '번개 SUV Y 2026', L: 4.79, W: 1.92, base: 2.89, acc: 6.2, max: 55.8, cd: .00019, brk: 10.6, grip: 9.6, sway: .6, awd: 1, fsd: 1, ev: { pw: 145, regen: 2.2, rpm: 215 } },
+    // 고속도로 레이싱 전용 경주차: 물결 SUV 2011을 낮추고 힘을 키웠다. 성능은 지어낸 값. race: 차고에는 나오지 않는다
+    rx: { name: '물결 레이싱카', L: 4.46, W: 1.86, base: 2.64, acc: 6.8, max: 72, pw: 100, cd: .00022, brk: 12, grip: 12, sway: .4, g: [15, 26, 38, 50, 62, 76], red: 7600, sh: .1, cyl: 6, awd: 1, race: 1 },
   };
   const TYPES = Object.keys(CARS);
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -147,6 +149,8 @@
   };
   // 도둑이 되어 도망치기: cops: 쫓아오는 경찰차, late: 그중 나중에 오는 수, top: 경찰차 최고 속도(m/s), need: 붙어 있으면 잡히는 시간, flank: 앞질러 막는 차 수, bags: 챙길 돈 가방 수(다 챙기면 아지트로), hold: 가방이 없으면 버텨야 하는 시간
   const flee = (name, at, cops, top, need, pay, time, x) => ({ ...x, name, flee: 1, free: 1, at, cops, top, need, pay, time, par: x.par || x.hold, seed: x.seed || 1, tip: x.bags ? '돈 가방을 챙겨 아지트로 가세요' : '시간이 다 될 때까지 잡히지 마세요', goal: { x: 0, y: 0, a: 0, l: 1, w: 1 }, done: x.bags ? '아지트에 숨었어요' : '도망쳤어요' });
+  // 고속도로 레이싱: rivals: 상대 차마다 힘(1이 내 차와 같다). 앞에 있을수록 앞줄에서 출발하고, 나는 맨 뒤다. win: 이 순위 안에 들어야 깬다
+  const race = (name, rivals, pay, time, x) => ({ ...x, name, race: 1, free: 1, rivals, win: x && x.win || 3, pay, time, par: 30, tip: '앞차 뒤에 붙으면 더 빨라져요. 옆 차로로 나가 앞지르세요', goal: { x: 0, y: 0, a: 0, l: 1, w: 1 }, done: '결승선 통과' });
   const MISSIONS = [
     { name: '첫 주차', tip: '오른쪽 빈칸으로 들어가세요', start: [15, -27.5, EAST], goal: bay('F', 4), par: 25, pay: 60 },
     { name: '직각주차', tip: '왼쪽 두 차 사이로 크게 돌아 들어가세요', start: [15, -66.5, EAST], goal: bay('A', 8), par: 40, pay: 90 },
@@ -236,6 +240,11 @@
     flee('포위망 뚫기', 4, ['steel', 'boxy', 'cab', 'mini'], 14.5, 5, 2200, 0, { bags: 2, par: 80, seed: 6, late: 2, flank: 1 }),
     flee('백 초의 추격', 2, ['n74', 'boxy', 'steel', 'cab'], 15.5, 4.8, 2600, 1, { hold: 100, late: 2, flank: 1 }),
     flee('마지막 한탕', 0, ['n74', 'steel', 'boxy', 'cab'], 15.5, 4.8, 4000, 2, { bags: 4, par: 130, seed: 5, late: 2, flank: 1 }),
+    race('첫 레이스', [.9, .87, .84], 600, 0),
+    race('노을 고속도로', [.94, .92, .89, .86], 900, 1, { look: 2 }),
+    race('한밤의 질주', [.97, .95, .92, .9, .87], 1200, 2, { look: 4 }),
+    race('맞수와 단둘이', [.975], 1400, 0, { look: 2, win: 1 }),
+    race('고속도로 결승전', [1.0, .985, .97, .95, .93, .91, .89], 2000, 1, { look: 1 }),
   ];
 
   const corners = r => {
