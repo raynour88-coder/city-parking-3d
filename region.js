@@ -1,4 +1,4 @@
-// 길 그물로 된 넓은 지역(강동동, 도둑잡기의 미로 골목). 도로, 건물, 물길을 3D로 만들고, 가까운 장애물만 골라 준다
+// 길 그물로 된 넓은 지역(강동동). 도로, 건물, 물길을 3D로 만들고, 가까운 장애물만 골라 준다
 (function () {
   const T = THREE, { TYPES } = RULES, CELL = 40, CHUNK = 420;
   function makeRegion(D, kit) {

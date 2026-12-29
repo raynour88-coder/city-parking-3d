@@ -8,10 +8,6 @@
 
 강동동 지도(`gangdong.js`): Overture Maps Foundation, © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). 도로 폭은 양방향 통행이 편하도록 실제보다 넓혔고, 건물 높이와 겉모습, 비닐하우스, 나무는 꾸민 것입니다.
 
-## 미로 골목
-
-도둑잡기 미션이 벌어지는 도시(`chase.js`의 `town`)는 실제 장소가 아니라 꾸며 만든 곳입니다.
-
 ## 고속도로 레이싱
 
 직선 1000m 고속도로(`race.js`)와 경주차는 꾸며 만든 것입니다.

@@ -162,13 +162,7 @@
   }
   // 내 차가 빨간불에 정지선을 넘었는지: 넘는 순간 그 방향 신호를 돌려준다
   function ran(x0, y0, x, y, a, now) { const h = ((Math.round(a / H) % 4) + 4) % 4; if (Math.abs(ang(a - h * H)) > .5) return false; for (const s of seat) { if (!s.ap.includes(h)) continue; const cx = ROADS[s.i], cy = ROADS[s.j], f = (x, y) => (x - cx) * DX[h] + (y - cy) * DY[h], l = -(x - cx) * DY[h] + (y - cy) * DX[h]; if (l > .3 && l < 5 && f(x0, y0) < -10.6 && f(x, y) >= -10.6) return light(s, h, now) === 'r'; } return false; }
-  // 도둑 차: 신호를 무시하고 정한 속도로 길을 따라 달아난다
-  function flee(t, dt, want, brk) {
-    const c = t.c; t.v += Math.max(-brk * dt, Math.min(4.2 * dt, want - t.v)); if (t.v < .02) t.v = 0; c.s += t.v * dt; if (!c.turn && c.s > RUN - 6) c.off *= Math.exp(-3 * dt);
-    if (!c.turn && c.s > RUN) { c.s -= RUN; c.turn = 1; } else if (c.turn && c.s > tLen(c.d)) { c.s -= tLen(c.d); c.h = (c.h + c.d + 4) % 4; c.i += DX[c.h]; c.j += DY[c.h]; c.turn = 0; c.off = 0; c.d = choose(t); }
-    const f = front(t), b = t.k.base, rx = t.fx - Math.cos(t.a) * b, ry = t.fy - Math.sin(t.a) * b; t.fx = f.x; t.fy = f.y; if (t.v > 0) t.a = Math.atan2(f.y - ry, f.x - rx); t.x = f.x - Math.cos(t.a) * b / 2; t.y = f.y - Math.sin(t.a) * b / 2; t.roll = (t.roll + t.v * dt) % 1e3;
-  }
   // 이 차가 u미터 더 가면 있을 자리(차 가운데)
   const peek = (t, u) => { const c = { ...t.c, s: t.c.s + u }; if (!c.turn && c.s > RUN) { c.s -= RUN; c.turn = 1; } if (c.turn && c.s > tLen(c.d)) { c.s -= tLen(c.d); c.h = (c.h + c.d + 4) % 4; c.i += DX[c.h]; c.j += DY[c.h]; c.turn = 0; c.off = 0; } const f = front({ c }), k = Math.min(1, u / t.k.base), a = t.a + ang(f.a - t.a) * k; return { x: f.x - Math.cos(a) * t.k.base / 2, y: f.y - Math.sin(a) * t.k.base / 2, a }; };
-  window.STREET = { peek, flee, settle, choose, NPC, BUS, reset, clear, drive, ahead, makeCrowd, build, light, walk, seat, ran, way: { begin, curve, TURN, tLen, at, N, RUN, STOP, LANE, DX, DY } };
+  window.STREET = { peek, settle, choose, NPC, BUS, reset, clear, drive, ahead, makeCrowd, build, light, walk, seat, ran, way: { begin, curve, TURN, tLen, at, N, RUN, STOP, LANE, DX, DY } };
 })();
