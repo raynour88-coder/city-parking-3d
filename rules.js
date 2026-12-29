@@ -38,8 +38,8 @@
     trash: { name: '초록 쓰레기 수거차', L: 9.4, W: 2.6, base: 2.7, wb: 3.93, acc: 1.7, max: 25, pw: 14, cd: .0004, brk: 6.2, grip: 4.8, sway: .6, lock: 12, g: [2.6, 3.9, 5.7, 8.2, 11.6, 16, 21, 28], red: 2200, idle: 600, sh: .45, cyl: 6, solo: 1, cam: [[17.5, 8], [14.5, 6.4]] },
     // 개인택시: 1980년대 뒷바퀴굴림 해치백 쿠페. 1.6 엔진 130마력. 전장 4,180, 전폭 1,625, 전고 1,335, 축간거리 2,400mm. 단별 속도와 최고 속도는 추정
     taxi: { name: '팝업 개인택시', L: 4.18, W: 1.64, base: 2.4, acc: 5.2, max: 54, pw: 80, cd: .0003, brk: 9.2, grip: 8.3, sway: 1.1, g: [14, 24, 34, 45, 56], red: 7400, sh: .22, cyl: 4 },
-    // 도심 SUV 2011년식: 2.0 디젤 184마력, 40kg·m, 6단 자동. 전장 4,410, 전폭 1,820, 축간거리 2,640mm 1,601kg, 0-100km/h 10.2초, 최고 시속 195km (공개 제원). 단별 속도는 추정. price: 동전으로 사야 탈 수 있다
-    ix: { name: '물결 SUV 2011', L: 4.41, W: 1.82, base: 2.64, acc: 4.2, max: 54.2, pw: 54.5, cd: .00027, brk: 9.4, grip: 8, sway: 1.15, g: [10.5, 18, 27.5, 38, 50, 64], red: 4500, sh: .25, cyl: 4, price: 50000 },
+    // 도심 SUV 2011년식: 2.0 디젤 184마력, 40kg·m, 6단 자동. 전장 4,410, 전폭 1,820, 축간거리 2,640mm 1,601kg, 0-100km/h 10.2초, 최고 시속 195km (공개 제원). 단별 속도는 추정. price: 동전으로 사야 탈 수 있다. awd: 네 바퀴 굴림이라 출발이 힘차고, 덜 미끄러지고, 미끄러져도 빨리 다시 잡힌다
+    ix: { name: '물결 SUV 2011 4WD', L: 4.41, W: 1.82, base: 2.64, acc: 4.2, max: 54.2, pw: 54.5, cd: .00027, brk: 9.4, grip: 8.8, sway: 1.1, g: [10.5, 18, 27.5, 38, 50, 64], red: 4500, sh: .25, cyl: 4, awd: 1, price: 20000 },
   };
   const TYPES = Object.keys(CARS);
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -273,7 +273,7 @@
       }
     } else {
       gears(p, k, i.gas, i.gear, dt);
-      if (i.gas && i.gear) { p.pedal = Math.min(1, (p.pedal || 0) + dt * 5); p.v += i.gear * Math.min(k.acc, k.pw / Math.max(1, Math.abs(p.v))) * p.pedal * (p.sh > 0 ? .15 : 1) * Math.min(1, Math.max(0, (top - along) / 1.2)) * dt; } else p.pedal = 0;
+      if (i.gas && i.gear) { p.pedal = Math.min(1, (p.pedal || 0) + dt * 5); p.v += i.gear * Math.min(k.acc * (k.awd ? 1.25 : 1), k.pw / Math.max(1, Math.abs(p.v))) * p.pedal * (p.sh > 0 ? .15 : 1) * Math.min(1, Math.max(0, (top - along) / 1.2)) * dt; } else p.pedal = 0;
     }
     if (i.boost && p.v > -1) p.v += (k.acc * .4 + 6) * Math.min(1, Math.max(0, (k.max * 1.3 - p.v) / 3)) * dt; else if (p.v > k.max) p.v -= (p.v - k.max) * .6 * dt;   // 부스터는 최고 속도를 30% 넘긴다
     p.v -= p.v * Math.abs(p.v) * k.cd * dt;              // 공기저항
@@ -281,7 +281,7 @@
     p.v = Math.abs(p.v) <= stop ? 0 : p.v - Math.sign(p.v) * stop;
     // 드리프트: 뒷바퀴가 옆으로 흐르고 차 머리가 더 빨리 돈다. 놓으면 잠깐에 걸쳐 다시 잡힌다
     const sl = Math.abs(p.u) / Math.max(1, Math.abs(p.v)), deep = i.hand && p.u * p.steer < 0 ? Math.max(.15, 1 - Math.max(0, sl - .55) * 2.2) : 1;
-    p.grab = i.hand ? 1.7 : Math.min(14, (p.grab || 14) + 26 * dt);
+    p.grab = i.hand ? k.awd ? 2.4 : 1.7 : Math.min(14, (p.grab || 14) + (k.awd ? 42 : 26) * dt);
     const w = p.v / wb * Math.tan(p.steer) * (i.hand ? 1.9 * deep : 1), slide = p.grab < 14;
     p.a += w * dt; if (slide) p.v += p.u * w * dt; p.u -= p.v * w * dt; const u0 = p.u; p.u *= Math.exp(-p.grab * dt);
     if (slide) p.v += (Math.hypot(p.v, u0) - Math.hypot(p.v, p.u)) * .72;   // 옆으로 흐르던 힘의 일부는 앞으로 나간다
