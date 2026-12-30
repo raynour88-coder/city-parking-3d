@@ -35,6 +35,7 @@
     coupe: { chest: 'down', door: 'cape', arm: 1, leg: 1, tall: 1.06, wide: 1.02, head: 1.08, ac: '#c9ced4', eye: '#7fe0ff', metal: '#ffffff', gear: ['sword'] },
     ix: { chest: 'down', door: 'wing', arm: 1.1, leg: 1.08, tall: 1.04, wide: 1.1, head: 1.1, ac: '#3aa7c9', eye: '#8fe8ff', metal: '#dfe5ea', gear: ['mace', 'fins'] },
     boxy: { chest: 'core', door: 'wing', arm: 1.3, leg: 1.25, tall: .98, wide: 1.2, head: 1.12, ac: '#d9722a', eye: '#ffe9b0', metal: '#cfc8bd', gear: ['gatling'] },
+    grand: { chest: 'core', door: 'shield', arm: 1.24, leg: 1.2, tall: 1.06, wide: 1.18, head: 1.1, ac: '#c9ced3', eye: '#ffe08a', metal: '#b9bec4', gear: ['pack', 'skirt'] },
     carni: { chest: 'core', door: 'cape', arm: 1.18, leg: 1.15, tall: 1.05, wide: 1.16, head: 1.12, ac: '#b9c0c8', eye: '#7fd4ff', metal: '#e6eaee', gear: ['twin', 'skirt'] },
     van: { chest: 'nose', door: 'shoulder', arm: 1.15, leg: 1.12, tall: 1.05, wide: 1.14, head: 1.12, ac: '#d9b45a', eye: '#ffd98a', metal: '#f2ead8', gear: ['skirt', 'mace'] },
     cab: { chest: 'hood', door: 'high', arm: .85, leg: .86, tall: 1.1, wide: .94, head: 1.05, ac: '#f3d98a', eye: '#fff2c8', metal: '#e9d9b4', gear: ['ring'] },
@@ -103,6 +104,7 @@
     // 경주용: 화난 눈, 뒤로 누운 가시 넷, 뾰족한 턱
     sport() { const f = face({ m: 'mask', e: [[.015, .19], [.13, .255], [.145, .295], [.02, .222]] }); f.P.push([ex([[-.2, .2], [.08, .31], [.24, .315], [.17, .39], [.0, .46], [-.22, .42]], .32), W], [fr([[-.05, -.02], [.05, -.02], [0, -.13]], .09, .13, 0, 0), W], ...mir(z => [[ex([[.16, .2], [.04, .28], [-.1, .2], [.02, -.02], [.1, -.05]], .045, 0, 0, z * .175), W]])); f.S.push(...mir(z => [[ex([[.1, .4], [-.1, .47], [-.44, .6], [-.16, .38]], .04, 0, 0, z * .1, { ry: z * .15 }), G], [ex([[.02, .28], [-.12, .3], [-.46, .4], [-.16, .2]], .04, 0, 0, z * .19, { ry: z * .2 }), D]])); f.E.push([fr([[-.012, .29], [.012, .29], [.02, .42], [-.02, .42]], .02, .215, 0, 0, { b: .004, rz: .25 }), W]); return f; },
     // 가족 지킴이: 둥근 흰 투구, 넓은 이마창과 지붕 난간 두 줄
+    grand() { const f = face({ m: 'grill', e: [[.03, .2], [.14, .225], [.14, .255], [.03, .235]] }); f.P.push([ex([[-.25, .1], [-.1, .27], [.13, .28], [.2, .36], [.1, .48], [-.16, .49], [-.26, .38]], .36), W]); f.S.push(...mir(z => [[ch(.3, .03, .03, -.05, .5, z * .13), H]])); return f; },
     carni() { const f = face({ m: 'mask', nobrow: 1, e: [[.0, .2], [.135, .215], [.14, .25], [.0, .24]] }); f.P.push([ex([[-.24, .08], [-.1, .28], [.14, .29], [.18, .35], [.1, .47], [-.14, .5], [-.25, .4]], .36), W]); f.S.push(...mir(z => [[ch(.32, .025, .03, -.05, .51, z * .12), H], [ch(.12, .2, .05, -.02, .2, z * .19), M]]), [ch(.06, .035, .3, .155, .285, 0, { c: .2 }), H]); return f; },
   };
 
