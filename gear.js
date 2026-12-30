@@ -30,6 +30,7 @@
     arti: { n: '전기버스 동그란 기어봉', p: box('#dfe4e8', '#1f6fd6', `<rect x="${X - 16}" y="17" width="32" height="116" rx="16" fill="#14181d" stroke="#1f6fd6" stroke-width="2"/>`), dark: 1, under: () => '', rod: rod(9, '#3a4149'), k: '<circle r="17" fill="url(#gBk)" stroke="#4aa3ff" stroke-width="3"/><path d="M3-10L-6 2H0L-3 10L6-2H0Z" fill="#4aa3ff"/>' },
     taxi: { n: '택시 기사님의 흰 공 기어봉', p: box('#24262a', '#f6dc1d', slot(10)), under: rubber, long: 1, rod: rod(4.4, 'url(#gCh)'), k: '<circle r="14.5" fill="#f4f1e6" stroke="#6d6a60"/><path d="M-6-6V6M0-6V6M6-6V0M-6 0H6" stroke="#23251f" stroke-width="1.8" fill="none"/>' },
     trash: { n: '초록 재활용 기어봉', p: box('#f1f2f1', '#1f7a3a', slot(12, '#17191c', '#1f7a3a')), dark: 1, under: rubber, rod: rod(8, 'url(#gCh)'), k: '<circle r="18" fill="#2a9d4c" stroke="#14572a" stroke-width="2"/><path d="M0-11L9 4H-9Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/>' },
+    cng: { n: '시내버스의 긴 기어봉', p: box('#2f4fb5', '#dfe4e8', slot(12, '#101317', '#dfe4e8')), under: rubber, rod: rod(7, 'url(#gCh)'), k: '<circle r="18" fill="url(#gBk)" stroke="#f0bf1d" stroke-width="2.5"/><text y="5" font-size="14" font-weight="800" text-anchor="middle" fill="#f0c53a">143</text>' },
     tank: { n: '장난감 빨간 공 기어봉', p: box('url(#gGr)', '#4d7a10', slot(14, '#33520a')), dark: 1, under: () => '', rod: rod(9, '#ffd12e'), k: '<circle r="19" fill="url(#gRd)" stroke="#7c1207"/>' }
   };
   S.rx = { ...S.sport, n: '경주차 기어봉' };

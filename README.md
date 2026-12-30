@@ -16,6 +16,10 @@
 
 강동동 주유소 두 곳은 실제 주소(낙동북로 65, 낙동북로 142)의 자리에 두었고, 이름과 모양은 꾸민 것입니다. 142번지 자리는 주소로 어림했습니다.
 
+## 글씨 출처
+
+파란 시내버스의 붓글씨는 나눔손글씨 붓([OFL](https://openfontlicense.org), © NHN Corporation)의 글자 윤곽을 그림으로 그린 것입니다.
+
 ## 소리 출처
 
 하이브리드 차 소리(`sound.js`)는 CC0 녹음을 다듬은 것입니다: [엔진](https://freesound.org/s/669622/) (TheLittleCrow), [실내](https://freesound.org/s/511831/) (arms84).
