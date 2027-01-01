@@ -1436,6 +1436,110 @@
     d.push([new T.SphereGeometry(.155, 14, 10).scale(1.08, 1, .95).translate(-.06, 1.6, 0), '#e9ebec'], [new T.SphereGeometry(.13, 12, 8).scale(.9, .7, .95).translate(.0, 1.59, 0), '#11161b']);
     geo.moto = { paint: merge(p), detail: merge(d), blink: [-1, 1].map(z => merge([[box(.05, .05, .08, .62, .86, z * .2), '#fff'], [box(.05, .05, .08, -.98, .74, z * .16), '#fff']])), front: merge([[disc(.07, .1, 0, 0, 0).rotateY(Math.PI / 2).translate(.62, .86, 0), '#fff']]), rear: merge([[box(.05, .08, .2, -.98, .84, 0), '#fff']]), still: merge([...p, ...d]), wr: .27, hw: .1, b: .65, axles: [], tail: [0, 0], plate: [[-1.0, .655, .34, .08]] };
   }
+  // 반쪽 짐칸 택배차: 장난감 사진의 비율을 실제 크기로. 앞쪽 반은 지붕 있는 짐칸, 뒤쪽 반은 덮개 없는 적재함. 원점은 차 가운데
+  {
+    const K = CARS.parcel, R1 = -.64, R2 = -1.85, F = K.wb + (R1 + R2) / 2, wr = .5, p = [], d = [], front = [], rear = [], bl = [[], []], lids = [];
+    const WT = '#f1f0ec', W2 = '#dcdcd7', BK = '#131518', DK = '#1d2024', GY = '#747b82', GL = '#17222b', SV = '#b8bec4', OR = '#f08422', TE = '#b9cbe0', WD = '#8a6f4e', HW = 1.15, BV = .13;
+    const tap = y => 1 - .022 * (y - 1), bow = z => .1 * (z / HW) ** 2, lim = v => Math.max(0, Math.min(1, v)), fx = y => y < 1.45 ? 3.73 : 3.73 - (y - 1.45) * .11;
+    // 앞면 위의 점. 가운데가 살짝 나오고 모서리는 둥글다
+    const FR = (z, y, off = 0) => { const e = Math.max(0, Math.abs(z) / tap(y) - (HW - BV)); return [fx(y) - bow(z) - (BV - Math.sqrt(Math.max(0, BV * BV - e * e))) + off, y, z]; };
+    const quad = (q, off, nu = 10, nv = 4) => sheet((u, v) => { const a = [0, 1].map(i => (q[0][i] * (1 - u) + q[1][i] * u) * (1 - v) + (q[3][i] * (1 - u) + q[2][i] * u) * v); return FR(a[0], a[1], off); }, nu, nv, 0, 0, 1.3);
+    const shape = a => new T.Shape(a.map(q => new T.Vector2(...q)));
+    // 옆모습을 밀어내고 모서리를 둥글린 뒤, 위로 갈수록 좁히고 앞면을 활처럼 휜다
+    const block = (pts, w, b, f = tap, seg = 5, steps = 14) => { const g = new T.ExtrudeGeometry(shape(pts), { depth: w - b * 2, bevelEnabled: true, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: seg, steps }).translate(0, 0, -w / 2 + b), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const z = a.getZ(i), x = a.getX(i), k = lim((x - 2.6) / 1.1); a.setXYZ(i, x - bow(z) * k * k * (3 - 2 * k), a.getY(i), z * f(a.getY(i))); } g.computeVertexNormals(); return g; };
+    const slab = (pts, z, t = .02) => { const g = new T.ExtrudeGeometry(shape(pts), { depth: t, bevelEnabled: false }).translate(0, 0, z < 0 ? -t : 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const k = lim((a.getX(i) - 2.6) / 1.1); a.setXYZ(i, a.getX(i) - .1 * k * k * (3 - 2 * k), a.getY(i), a.getZ(i) + z * HW * tap(a.getY(i))); } g.computeVertexNormals(); return g; };
+    const arc = (x, r, a0, a1, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r, wr + Math.sin(a) * r]; }), rect = (a, b, c, e) => [[a, c], [b, c], [b, e], [a, e]];
+    // 운전석 아래 몸통과 높은 지붕
+    p.push([block([[1.78, .46], [F - .5, .46], ...arc(F, .5, Math.PI - .05, .05), [F + .52, .46], [3.66, .46], [3.73, .62], [3.73, 1.45], [3.63, 2.4], [1.78, 2.4]], HW * 2, BV), '#fff']);
+    p.push([block([[1.76, 2.3], [3.68, 2.3], [3.68, 2.62], [3.5, 2.95], [3.36, 3.06], [1.98, 3.04], [1.76, 2.92]], 2.24, .12, y => 1 - .07 * (y - 2.3)), '#fff']);
+    d.push([disc(.56, 2.0, F, wr + .04, 0, 28), BK], [box(1.8, .5, 1.9, 2.66, .78, 0), BK]);
+    for (const z of [1, -1]) {
+      const C = z;
+      p.push([slab([...arc(F, .72, Math.PI, .03), ...arc(F, .61, .03, Math.PI)], C, .035), '#fff']);
+      // 창문과 문 틈, 손잡이
+      for (const [a, b, c, e] of [[2.62, 3.46, 1.6, 2.16], [2.02, 2.42, 1.6, 2.16]]) { p.push([slab(rect(a - .05, b + .05, c - .05, e + .05), C, .012), '#e2eef0']); d.push([slab(rect(a, b, c, e), C, .02), GL]); }
+      for (const q of [rect(2.5, 2.512, 1.16, 2.28), rect(3.54, 3.552, 1.2, 2.28), rect(2.5, 3.552, 2.27, 2.282), rect(2.5, 3.1, 1.155, 1.167)]) d.push([slab(q, C, .006), '#1c5f60']);
+      d.push([slab([[2.56, 1.3], [2.76, 1.3], [2.68, 1.48], [2.58, 1.48]], C, .02), '#1f6a6a'], [slab(rect(2.58, 2.72, 1.42, 1.46), C, .05), WT], [slab(rect(1.98, 2.46, 1.24, 1.246), C, .006), '#1c5f60'], [slab(rect(1.98, 2.46, 1.49, 1.496), C, .006), '#1c5f60']);
+      p.push([slab([[3.2, .52], [3.5, .52], [3.5, .68], [3.28, .68]], C, .015), '#d5e4e6']);
+      // 지붕 옆의 흰 판과 거울
+      d.push([slab([[2.0, 2.5], [3.3, 2.5], [3.22, 2.74], [2.0, 2.74]], z * .99, .03), WT]);
+      d.push([box(.12, .5, .22, 3.62, 1.84, z * 1.33), BK], [box(.02, .42, .17, 3.552, 1.84, z * 1.33), '#8d9ea8']); for (const y of [1.66, 2.06]) p.push([box(.07, .08, .18, 3.55, y, z * 1.16), '#fff']);
+      // 앞 모서리의 공기구멍, 전조등, 안개등
+      for (let i = 0; i < 4; i++) { const y = 1.0 + i * .085; d.push([quad([[z * (.9 + i * .03), y], [z * 1.07, y + .02], [z * 1.07, y + .055], [z * (.9 + i * .03), y + .035]], .012, 6, 2), '#1b6668']); }
+      d.push([quad([[z * .82, .66], [z * 1.1, .7], [z * 1.1, .93], [z * .92, .88]], .014, 10), WT]); front.push([quad([[z * .87, .7], [z * 1.02, .725], [z * 1.02, .88], [z * .945, .855]], .026, 8), '#fff']);
+      bl[z < 0 ? 0 : 1].push([quad([[z * 1.03, .73], [z * 1.09, .74], [z * 1.09, .9], [z * 1.03, .885]], .026, 5), '#fff'], [slab(rect(3.36, 3.5, 1.02, 1.08), C, .03), '#fff']); d.push([disc(.05, .04, 0, 0, 0, 16).rotateY(Math.PI / 2).translate(FR(z * .92, .56)[0] + .01, .56, z * .92), WT]);
+    }
+    // 앞유리, 흰 격자판, 햇빛 가리개
+    d.push([quad([[-1.0, 1.64], [1.0, 1.64], [.98, 2.36], [-.98, 2.36]], .012, 20, 8), GL], [quad([[-.9, 1.58], [.9, 1.58], [.9, 1.6], [-.9, 1.6]], .01, 16, 1), '#1c5f60']);
+    d.push([quad([[-.72, .78], [.72, .78], [.95, 1.45], [-.95, 1.45]], .022, 20, 6), WT]); for (let i = 0; i < 7; i++) { const y = .81 + i * .092, h = .72 + (y - .78) * .343; d.push([quad([[-h + .03, y], [h - .03, y], [h - .01, y + .05], [-h + .01, y + .05]], .045, 20, 1), '#fbfaf6'], [quad([[-h + .03, y - .012], [h - .03, y - .012], [h - .03, y], [-h + .03, y]], .03, 20, 1), '#a9a9a3']); }
+    d.push([new T.CylinderGeometry(1, 1, .03, 28).rotateZ(Math.PI / 2).scale(1, .1, .19).translate(3.79, 1.2, 0), '#c9c9c3'], [new T.CylinderGeometry(1, 1, .04, 28).rotateZ(Math.PI / 2).scale(1, .078, .165).translate(3.79, 1.2, 0), '#fff']);
+    d.push([quad([[-1.1, .63], [1.1, .63], [1.1, .64], [-1.1, .64]], .008, 24, 1), '#1c5f60'], [quad([[-.34, .47], [.34, .47], [.34, .61], [-.34, .61]], .012, 8, 1), DK]);
+    d.push([block([[3.5, 2.38], [3.86, 2.38], [3.93, 2.5], [3.88, 2.62], [3.5, 2.66]], 2.44, .04, () => 1, 3), BK]);
+    d.push([new T.BoxGeometry(.03, .28, 1.3).rotateZ(Math.atan(.545)).translate(3.58, 2.795, 0), WT]);
+    // 지붕 위 주황 작업등
+    d.push([box(.78, .06, 1.62, 2.98, 3.07, 0), BK], [box(.42, .33, .34, 3.06, 3.24, 0), BK]); for (const z of [-.6, -.2, .2, .6]) d.push([cyl(.07, .07, 2.7, 3.12, z, 14), WT]);
+    const lampG = merge([-1, 1].map(z => [side([[2.86, 3.1], [3.27, 3.1], [3.22, 3.36], [2.92, 3.36]], .58, .03).translate(0, 0, z * .46), '#fff'])); for (const z of [-1, 1]) for (let i = 0; i < 6; i++) d.push([box(.012, .24, .012, 3.275 - .0, 3.22, z * (.24 + i * .09)).rotateZ(0), '#c85f10']);
+    // 차대, 공구함, 뒷바퀴 덮개
+    d.push([box(5.2, .3, .9, -1.05, .84, 0), BK], [box(5.1, .08, 2.1, -1.16, 1.02, 0), DK]);
+    for (const z of [1, -1]) {
+      d.push([box(.92, .56, .42, .9, .78, z * .86), GY], [box(.84, .1, .34, .9, 1.08, z * .88), '#8d8f98']); for (const y of [.5, .7, .9]) d.push([box(1.04, .06, .08, .9, y, z * 1.12), BK]); for (const x of [.4, 1.4]) d.push([box(.06, .5, .1, x, .72, z * 1.1), BK], [box(.06, .06, .4, x, .9, z * .92), BK]);
+      const a = [...arc(R2, .68, Math.PI + .1, Math.PI / 2, 12), ...arc(R1, .68, Math.PI / 2, -.1, 12)], q = [...arc(R1, .6, -.1, Math.PI / 2, 12), ...arc(R2, .6, Math.PI / 2, Math.PI + .1, 12)]; d.push([side([...a, ...q], .5, .015).translate(0, 0, z * .95), WT], [box(.3, .22, .3, -2.9, .92, z * .9), W2]);
+      for (const x of [R1, R2]) d.push([disc(.56, .05, x, wr, z * .66, 24), DK]); d.push([box(.03, .42, .46, -2.72, .55, z * .92), DK]);
+    }
+    // 바닥 둘레의 흰 테: 네모 홈이 이어진다
+    const X0 = -3.74, XM = -1.14, X1 = 1.42, Y0 = 1.06, Y1 = 1.25, TOP = 3.3, HB = 1.2;
+    d.push([box(X1 - X0 - .06, .07, HB * 2 - .1, (X0 + X1) / 2, Y1 - .05, 0), WD]); for (let i = 0; i < 9; i++) d.push([box(XM - X0 - .06, .006, .012, (X0 + XM) / 2, Y1 - .012, -1.0 + i * .25), '#55432d']);
+    for (const z of [1, -1]) { d.push([box(X1 - X0, Y1 - Y0, .07, (X0 + X1) / 2, (Y0 + Y1) / 2, z * (HB - .03)), WT]); for (let i = 0; i < 15; i++) d.push([box(.26, .09, .01, X0 + .2 + i * .34, (Y0 + Y1) / 2, z * (HB + .008)), '#c3c3bd']); }
+    d.push([box(.06, Y1 - Y0, HB * 2, X0 + .03, (Y0 + Y1) / 2, 0), WT], [box(.06, Y1 - Y0, HB * 2, X1 - .03, (Y0 + Y1) / 2, 0), WT]);
+    // 앞쪽 반: 지붕 있는 짐칸. 속이 비어 있어 뒷문을 열면 안이 보인다
+    const bw = X1 - XM, bx = (X1 + XM) / 2, bh = TOP - Y1, N = 6, ph = (bh - .16) / N;
+    d.push([box(.05, bh, HB * 2, X1 - .025, Y1 + bh / 2, 0), WT], [box(bw, .05, HB * 2 - .02, bx, TOP - .03, 0), WT]); for (let i = 0; i < 9; i++) d.push([box(bw - .04, .03, .09, bx, TOP + .01, -1.04 + i * .26), '#fbfbf8']);
+    for (const z of [1, -1]) {
+      d.push([box(bw, bh, .05, bx, Y1 + bh / 2, z * (HB - .05)), '#e9e9e5']); for (const x of [XM + .05, X1 - .05]) d.push([box(.1, bh + .04, .09, x, Y1 + bh / 2, z * (HB - .03)), WT]); d.push([box(bw, .09, .09, bx, TOP - .03, z * (HB - .03)), WT]);
+      for (let i = 1; i < N; i++) d.push([box(bw - .1, .055, .05, bx, Y1 + .05 + i * ph, z * (HB - .012)), '#fbfbf8']);
+      // 뒤쪽 모서리의 비스듬한 색 띠
+      for (let i = 0; i < N; i++) { const a = Y1 + .05 + i * ph + (i ? .03 : 0), b = Y1 + .05 + (i + 1) * ph - .03, k = y => XM + .1 + .92 - (y - Y1) * .36, g = new T.ExtrudeGeometry(shape(i ? [[XM + .1, a], [k(a), a], [k(b), b], [XM + .1, b]] : rect(XM + .1, X1 - .1, a, b)), { depth: .012, bevelEnabled: false }).translate(0, 0, z * (HB - .019) - .006); p.push([g, TE]); }
+      for (let i = 0; i < 9; i++) d.push([new T.SphereGeometry(.022, 8, 5).translate(X1 + .003, Y1 + .15 + i * .22, z * 1.1), W2], [new T.SphereGeometry(.022, 8, 5).translate(X1 + .003, Y1 + .15 + i * .22, z * .93), W2]);
+      for (const y of [2.85, 3.02]) d.push([box(.1, .05, .12, X1 + .02, y, z * 1.02), W2]);
+      // 뒷문: 바깥으로 활짝 열린다. 긴 막대 손잡이
+      const o = { paint: merge([[new T.CylinderGeometry(.028, .028, 1.62, 10).translate(XM - .09, Y1 + bh / 2, z * .2), '#fff'], ...[-.72, 0, .72].map(y => [box(.09, .1, .1, XM - .06, Y1 + bh / 2 + y, z * .2), '#fff'])]), detail: merge([[box(.045, bh - .16, HB - .1, XM - .012, Y1 + bh / 2 - .01, z * (HB - .09) / 2), WT], [box(.012, bh - .34, HB - .34, XM - .04, Y1 + bh / 2 - .01, z * (HB - .06) / 2), '#fbfbf8'], ...[-.7, 0, .7].map(y => [box(.07, .12, .05, XM - .02, Y1 + bh / 2 + y, z * (HB - .1)), W2])]) }, e = k => k * k * (3 - 2 * k);
+      lids.push({ n: 'door', axis: 'y', pivot: [XM - .02, 0, z * (HB - .1)], pose: k => ({ r: z * 1.53 * e(k) }), ...o });
+      // 뒤쪽 반: 덮개 없는 적재함의 낮은 옆판
+      const sx = [X0 + .05, -2.89, -2.02, XM - .04], y0 = Y1, y1 = 1.84; for (const x of sx) d.push([box(.07, y1 - y0 + .02, .09, x, (y0 + y1) / 2, z * (HB - .03)), WT]);
+      for (let i = 0; i < 3; i++) { const a = sx[i] + .035, b = sx[i + 1] - .035, m = (a + b) / 2; p.push([box(b - a, y1 - y0 - .05, .035, m, (y0 + y1) / 2 - .01, z * (HB - .035)), '#fff']); for (let j = 0; j < 3; j++) p.push([box(b - a - .06, .05, .02, m, y0 + .12 + j * .165, z * (HB - .012)), '#fff']); }
+      d.push([box(XM - X0, .06, .08, (X0 + XM) / 2, y1, z * (HB - .03)), WT]); for (let i = 0; i < 6; i++) d.push([box(.09, .03, .05, X0 + .3 + i * .44, 1.03, z * (HB + .01)), DK]);
+      // 뒤쪽 아래: 차체 색 받침과 등
+      p.push([box(.1, .34, .5, X0 + .03, .88, z * .9), '#fff']); rear.push([box(.02, .11, .17, X0 - .03, .9, z * 1.03), '#fff'], [box(.02, .11, .1, X0 - .03, .9, z * .72), '#fff']); bl[z < 0 ? 0 : 1].push([box(.02, .11, .12, X0 - .03, .9, z * .86), '#fff']);
+    }
+    p.push([box(.08, .16, 1.34, X0 + .04, .96, 0), '#fff']); d.push([box(.05, .17, .62, X0 - .005, .78, 0), DK]);
+    // 적재함 뒷문: 아래를 축으로 뒤로 눕는다
+    { const g = [], h = []; h.push([box(.045, .58, 2.2, X0 + .03, 1.545, 0), '#fff']); for (let j = 0; j < 3; j++) h.push([box(.02, .05, 2.1, X0, 1.37 + j * .165, 0), '#fff']); g.push([box(.07, .06, 2.24, X0 + .03, 1.82, 0), WT]); for (const z of [-1.08, 1.08]) g.push([box(.07, .5, .08, X0 + .03, 1.55, z), WT], [box(.05, .1, .05, X0 - .02, 1.74, z), GY]); for (const z of [-.7, 0, .7]) g.push([box(.05, .08, .12, X0, 1.28, z), GY]);
+      lids.push({ n: 'gate', axis: 'z', pivot: [X0 + .02, 1.27, 0], pose: k => ({ r: 1.56 * k * k * (3 - 2 * k) }), paint: merge(h), detail: merge(g) }); }
+    // 짐칸 앞 냉방기: 운전석 지붕 위로 나온 코와 아래 줄무늬 통
+    d.push([side([[1.0, 3.33], [1.72, 3.66], [2.24, 3.66], [2.24, 3.26], [1.94, 3.2], [1.7, 2.84], [1.7, 1.4], [1.43, 1.4], [1.43, 3.33]], .96, .025), WT], [box(.24, 1.36, 2.0, 1.55, 2.02, 0), W2]); for (let i = 0; i < 9; i++) d.push([box(.27, .035, 2.03, 1.55, 1.42 + i * .15, 0), '#f8f8f5']); d.push([box(.3, .06, 2.2, 1.56, 1.24, 0), WT]);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) d.push([box(.012, .045, .11, 2.262, 3.33 + j * .085, -.34 + i * .17), '#50575c']); for (const z of [-1, 1]) { d.push([box(.36, .2, .012, 1.94, 3.46, z * .485), W2]); for (let i = 0; i < 6; i++) d.push([box(.32, .012, .016, 1.94, 3.38 + i * .032, z * .487), '#a7aaa8']); d.push([disc(.12, .02, 1.58, 3.02, z * .485, 24), W2], [box(.2, .03, .03, 1.58, 3.02, z * .488), WT], [box(.03, .2, .03, 1.58, 3.02, z * .488), WT]); }
+    // 적재함과 짐칸에 실은 택배 상자. 짐칸 문이 열리는 자리는 비워 둔다
+    const load = () => { const b = [], C1 = ['#c89a62', '#b98a54', '#d2a972', '#a97c49'], put = (x, y, z, w, h, l, i) => b.push([box(w, h, l, x, y + h / 2, z), C1[i % 4]], [box(w + .006, h + .006, .07, x, y + h / 2, z), '#e7d3a8'], [box(.012, h * .34, l * .3, x - w / 2 - .003, y + h * .55, z + l * .24), '#f5f5f1']);
+      put(-3.3, Y1, -.72, .6, .42, .7, 0); put(-3.28, Y1, .1, .62, .56, .74, 1); put(-3.32, Y1, .82, .5, .38, .5, 2); put(-2.68, Y1, -.6, .5, .5, .8, 3); put(-2.66, Y1, .42, .5, .34, .8, 2); put(-3.3, Y1 + .42, -.7, .44, .3, .5, 2); put(-2.66, Y1 + .34, .4, .4, .3, .52, 0);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) put(.95 - (j % 2) * .06, Y1 + j * .5, -.82 + i * .55, .62, .48, .5, i + j); for (let i = 0; i < 3; i++) put(.25, Y1, -.72 + i * .7, .55, .44, .6, i + 1); return merge(b); };
+    // 옆면 글씨: 내려받은 글꼴이 준비되면 한 번 더 그린다
+    let art; const signs = () => {
+      if (art) return art; const c = document.createElement('canvas'); c.width = 1024; c.height = 768; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+      const draw = () => { const FN = '"Do Hyeon","Noto Sans KR","Noto Sans CJK KR",Roboto,sans-serif'; x.clearRect(0, 0, 1024, 768); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+        x.fillStyle = '#1f6f86'; x.font = '380px ' + FN; x.fillText('택배', 610, 290, 760);
+        // 달리는 상자 그림
+        x.fillStyle = '#d99a4e'; x.fillRect(60, 200, 170, 160); x.fillStyle = '#b97a35'; x.fillRect(60, 200, 170, 34); x.fillStyle = '#f4e2bd'; x.fillRect(132, 200, 28, 160); x.strokeStyle = '#1f6f86'; x.lineWidth = 14; x.lineCap = 'round'; for (const [y, a] of [[225, 2], [282, 14], [338, 4]]) { x.beginPath(); x.moveTo(a, y); x.lineTo(40, y); x.stroke(); }
+        x.fillStyle = '#1f6f86'; x.font = '120px ' + FN; x.fillText('오늘도 안전 배송', 512, 510, 1000); x.font = '130px ' + FN; x.fillText('택배', 512, 690, 1000); t.needsUpdate = true; };
+      draw(); if (document.fonts && document.fonts.load) document.fonts.load('40px "Do Hyeon"', '택배').then(draw, () => {});
+      const P = [], N = [], U = [], q4 = (q, n, [X, Y, w, h]) => { const uv = [[X, Y + h], [X + w, Y + h], [X + w, Y], [X, Y]]; for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...q[i]); N.push(...n); U.push(uv[i][0] / 1024, 1 - uv[i][1] / 768); } };
+      for (const z of [1, -1]) { const a = z > 0 ? -.34 : 1.32, b = z > 0 ? 1.32 : -.34, Z = z * (HB + .018); q4([[a, 1.9, Z], [b, 1.9, Z], [b, 2.81, Z], [a, 2.81, Z]], [0, 0, z], [0, 40, 1024, 560]); const w = z > 0 ? [2.3, 3.0] : [3.0, 2.3], zs = y => z * (HW * .99 * tap(y) + .034); q4([[w[0], 2.51, zs(2.51)], [w[1], 2.51, zs(2.51)], [w[1], 2.73, zs(2.73)], [w[0], 2.73, zs(2.73)]], [0, 0, z], [292, 618, 440, 138]); }
+      { const X = y => 3.7 - (y - 2.62) * .545; q4([[X(2.69), 2.69, .36], [X(2.69), 2.69, -.36], [X(2.9), 2.9, -.36], [X(2.9), 2.9, .36]], [.88, .47, 0], [292, 618, 440, 138]); }
+      const g = new T.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(k, new T.Float32BufferAttribute(a, s));
+      return art = [[g, new T.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .02, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 })], [lampG, new T.MeshStandardMaterial({ color: OR, emissive: '#ff7a10', emissiveIntensity: .35, roughness: .3 })]];
+    };
+    const extra = hull => { for (const [g, m] of signs()) hull.add(new T.Mesh(g, m)); return {}; };
+    geo.parcel = { extra, lids, load, wing: true, paint: merge(p), detail: merge(d), blink: bl.map(merge), front: merge(front), rear: merge(rear), still: merge([...p, ...d]), wr, hw: 1.06, b: K.base / 2, tail: [0, 0], big: true, axles: [F, R1, R2], plate: [[3.752, .54, .52, .11], [X0 - .034, .78, .52, .11]] };
+  }
   function cargo() {                                     // 짐칸에 실은 상자
     const a = []; let k = 0;
     for (const [x, z, y] of [[-2.05, -.45, 0], [-2.05, .35, 0], [-1.3, -.4, 0], [-1.3, .42, 0], [-.55, -.42, 0], [-.55, .4, 0], [.1, 0, 0], [-1.7, -.05, 1], [-.9, .1, 1]]) { a.push([box(.66, .46, .7, x, 1.07 + y * .47, z), ['#c99a62', '#b98850', '#d6ab76'][k++ % 3]], [box(.67, .47, .08, x, 1.07 + y * .47, z), '#e8d9b8']); }
@@ -1610,6 +1714,7 @@
     }
     if (o.plate) for (const q of g.plate) { const m = new T.Mesh(plateGeo(q), plateMat(o.plate, ev)); hull.add(m); }
     if (o.wing && t === 'truck') { const m = new T.Mesh(cargo(), partMat); m.castShadow = true; hull.add(m); }
+    else if (o.wing && g.load) { const m = new T.Mesh(g.load(), partMat); m.castShadow = true; hull.add(m); }
     else if (o.wing && !g.trailer && !g.wing) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
     if (o.taxi) { const y = geo[t].roofY || (geo[t].paint.computeBoundingBox(), geo[t].roofY = geo[t].paint.boundingBox.max.y), m = new T.Mesh(merge([[box(.22, .13, .62, -.1, y + .06, 0), '#f6f1df'], [box(.225, .05, .4, -.1, y + .065, 0), '#d8701a']]), new T.MeshStandardMaterial({ vertexColors: true, emissive: '#c79a4a', emissiveIntensity: .35 })); hull.add(m); }
@@ -1639,7 +1744,7 @@
     if (gt) return gt; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 8, 32, 32, 32);
     g.addColorStop(0, '#fff'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return gt = new T.CanvasTexture(c);
   }
-  const PAINTS = ['#e23b2e', '#f4f5f6', '#1f5fd6', '#22262c', '#ffc928', '#9aa4ae', '#0d8f86', '#e87a1c', '#7a2fc4', '#e85a9b', '#1b4f9f', '#8a7446', '#6e4434', '#8fd129', '#2a9d4c', '#3a3f49', '#304eb2'];
+  const PAINTS = ['#e23b2e', '#f4f5f6', '#1f5fd6', '#22262c', '#ffc928', '#9aa4ae', '#0d8f86', '#e87a1c', '#7a2fc4', '#e85a9b', '#1b4f9f', '#8a7446', '#6e4434', '#8fd129', '#2a9d4c', '#3a3f49', '#304eb2', '#45c5c0'];
 
   const treeGeo = merge([[cyl(.16, 1.8, 0, .9, 0, 7), '#7b5a3c'], [new T.IcosahedronGeometry(1.45, 1).scale(1, 1.05, 1).translate(0, 2.9, 0), '#4d8f3a'], [new T.IcosahedronGeometry(1, 1).translate(.7, 3.7, .3), '#6bab48'], [new T.IcosahedronGeometry(.9, 1).translate(-.8, 3.3, -.4), '#417d33']]);
   function parked(scene) {

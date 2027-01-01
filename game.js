@@ -60,12 +60,13 @@
 
   // 선루프, 옆문, 트렁크 여닫기 (열리는 차만). to 목표, k 지금 열린 정도, view 열 때 카메라가 돌아가 보여 줄 방향
   const LID = { sun: ['선루프', 1.5, [.55, .62]], door: ['옆문', 1.7, [.72, .1]], gate: ['트렁크', 1.9, [.35, .12]] }, lid = { to: { sun: 0, door: 0, gate: 0 }, k: { sun: 0, door: 0, gate: 0 }, view: null };
-  function lidUI() { for (const b of document.querySelectorAll('[data-lid]')) { const n = b.dataset.lid; b.hidden = !car.lids || !car.lidOf.has(n); b.firstChild.data = LID[n][0] + (lid.to[n] ? ' 닫기' : ' 열기'); b.setAttribute('aria-pressed', !!lid.to[n]); } }
+  const lidName = n => K.lid && K.lid[n] || LID[n][0];
+  function lidUI() { for (const b of document.querySelectorAll('[data-lid]')) { const n = b.dataset.lid; b.hidden = !car.lids || !car.lidOf.has(n); b.firstChild.data = lidName(n) + (lid.to[n] ? ' 닫기' : ' 열기'); b.setAttribute('aria-pressed', !!lid.to[n]); } }
   function lidOff(now) { let was = false; for (const n in LID) { if (n === 'sun' && !now) continue; was = was || !!lid.to[n]; lid.to[n] = 0; if (now) lid.k[n] = 0; } lid.view = null; if (now && car.lids) car.lids(lid.k); lidUI(); return was; }
   function lidGo(n) {
     if (!car.lids || !car.lidOf.has(n) || robo() || onFoot()) return; const up = !lid.to[n];
     if (up && n !== 'sun' && Math.abs(P.v) > .6) return toast('차를 세운 뒤에 열 수 있어요');
-    lid.to[n] = up ? 1 : 0; lidUI(); tone(up ? 880 : 660, .08, .07, 'sine'); if (up && !css.matches) lid.view = LID[n][2]; if ($('gar').hidden) toast(LID[n][0] + (up ? '를 열어요' : '를 닫아요').replace('를', n === 'door' ? '을' : '를'));
+    lid.to[n] = up ? 1 : 0; lidUI(); tone(up ? 880 : 660, .08, .07, 'sine'); if (up && !css.matches) lid.view = K.lid ? LID.gate[2] : LID[n][2]; if ($('gar').hidden) toast(lidName(n) + (up ? '를 열어요' : '를 닫아요').replace('를', K.lid || n === 'door' ? '을' : '를'));
   }
   function lidTick(dt) {
     if (!car.lids) return; if (Math.abs(P.v) > 1.2 && (lid.to.door || lid.to.gate)) { lidOff(); toast('문을 닫고 출발해요'); }
@@ -481,10 +482,10 @@ const p = man.p; p.x = man.x; p.y = man.y; p.a = man.a; p.amp += ((go1 ? 1 : 0) 
   const sw = (id, arr, key, label) => { $(id).innerHTML = arr.map((c, i) => `<button class="sw" data-c="${c}" aria-label="${label} ${i + 1}" aria-pressed="${save[key] === c}" style="background:${c || '#07337f'}">${c ? '' : '끔'}</button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { save[key] = b.dataset.c; build(); garage(); } }; };
   function garage() {
     $('fix').hidden = false; purse();
-    $('gCar').innerHTML = [...new Set(['grand', 'cng', 'truck', 'ys', 'ix', 'carni', 'n74', 'steel', 'trash', 'taxi', 'arti', 'jet', 'tank', 'van', 'coupe', 'boxy', 'cab', 'mini', ...TYPES])].filter(t => !CARS[t].race).map(t => `<button data-t="${t}" aria-pressed="${t === save.type}">${CARS[t].name}${owned(t) ? '' : `<small class="price">동전 ${num(CARS[t].price)}</small>`}</button>`).join(''); buyUI();
-    sw('gPaint', PAINTS, 'paint', '차체 색'); sw('gRim', RIMS, 'rim', '휠 색'); sw('gGlow', GLOW, 'glow', '하부 조명'); $('gWing').setAttribute('aria-pressed', save.wing); $('gWing').textContent = save.type === 'truck' ? '짐 싣기' : '리어 스포일러'; $('gWing').hidden = !!K.tr || !!K.solo || save.type === 'n74' || save.type === 'carni' || save.type === 'grand' || save.type === 'ix' || save.type === 'ys'; $('gCop').hidden = !car.police; $('gCop').setAttribute('aria-pressed', isCop()); $('gCop').textContent = isCop() ? '보통 차로 되돌리기' : '경찰차로 바꾸기'; $('gH').value = save.lift;
+    $('gCar').innerHTML = [...new Set(['parcel', 'grand', 'cng', 'truck', 'ys', 'ix', 'carni', 'n74', 'steel', 'trash', 'taxi', 'arti', 'jet', 'tank', 'van', 'coupe', 'boxy', 'cab', 'mini', ...TYPES])].filter(t => !CARS[t].race).map(t => `<button data-t="${t}" aria-pressed="${t === save.type}">${CARS[t].name}${owned(t) ? '' : `<small class="price">동전 ${num(CARS[t].price)}</small>`}</button>`).join(''); buyUI();
+    sw('gPaint', PAINTS, 'paint', '차체 색'); sw('gRim', RIMS, 'rim', '휠 색'); sw('gGlow', GLOW, 'glow', '하부 조명'); $('gWing').setAttribute('aria-pressed', save.wing); $('gWing').textContent = save.type === 'truck' || save.type === 'parcel' ? '짐 싣기' : '리어 스포일러'; $('gWing').hidden = !!K.tr || !!K.solo && save.type !== 'parcel' || save.type === 'n74' || save.type === 'carni' || save.type === 'grand' || save.type === 'ix' || save.type === 'ys'; $('gCop').hidden = !car.police; $('gCop').setAttribute('aria-pressed', isCop()); $('gCop').textContent = isCop() ? '보통 차로 되돌리기' : '경찰차로 바꾸기'; $('gH').value = save.lift;
   }
-  function swap(t) { save.pt[save.type] = save.paint; save.paint = save.pt[t] || ({ ys: '#f4f5f6', taxi: '#f4f5f6', van: '#22262c', carni: '#f4f5f6', grand: '#22262c', ix: '#9aa4ae', rx: '#e23b2e', coupe: '#1b4f9f', cab: '#8a7446', boxy: '#6e4434', mini: '#e23b2e', jet: '#f4f5f6', steel: '#b9bdc0', n74: '#94979a', tank: '#8fd129', trash: '#2a9d4c', cng: '#304eb2', arti: '#f6f7f8' }[t] || save.paint); save.type = t; turn = 0; build(); P.gear = 0; P.er = 0; leverUI(); }
+  function swap(t) { save.pt[save.type] = save.paint; save.paint = save.pt[t] || ({ ys: '#f4f5f6', taxi: '#f4f5f6', van: '#22262c', carni: '#f4f5f6', grand: '#22262c', ix: '#9aa4ae', rx: '#e23b2e', coupe: '#1b4f9f', cab: '#8a7446', boxy: '#6e4434', mini: '#e23b2e', jet: '#f4f5f6', steel: '#b9bdc0', n74: '#94979a', tank: '#8fd129', trash: '#2a9d4c', cng: '#304eb2', parcel: '#45c5c0', arti: '#f6f7f8' }[t] || save.paint); save.type = t; turn = 0; build(); P.gear = 0; P.er = 0; leverUI(); }
   // 동전으로 사는 차. 사기 전에는 차고에서 구경만 하고(save.peek에 원래 차), 차고를 나가면 원래 차로 돌아온다
   let sure = 0;
   function unpeek() { sure = 0; if (!save.peek) return; const w = save.peek; delete save.peek; swap(w); if (P.h > .3 || K.tr || K.solo) go(wide ? Math.max(0, save.at) : -1); store(); }
