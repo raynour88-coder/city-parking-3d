@@ -1713,8 +1713,8 @@
       police.flash = (on, now) => { if (!G) return; const k = Math.floor(now / 90) % 8; red.emissiveIntensity = on && (k === 0 || k === 2) ? 5 : on ? .5 : 0; blue.emissiveIntensity = on && (k === 4 || k === 6) ? 5 : on ? .5 : 0; };
     }
     if (o.plate) for (const q of g.plate) { const m = new T.Mesh(plateGeo(q), plateMat(o.plate, ev)); hull.add(m); }
-    if (o.wing && t === 'truck') { const m = new T.Mesh(cargo(), partMat); m.castShadow = true; hull.add(m); }
-    else if (o.wing && g.load) { const m = new T.Mesh(g.load(), partMat); m.castShadow = true; hull.add(m); }
+    let stock; if (o.wing && t === 'truck') { const m = new T.Mesh(cargo(), partMat); m.castShadow = true; hull.add(m); }
+    else if (o.wing && g.load) { const m = stock = new T.Mesh(g.load(), partMat); m.castShadow = true; hull.add(m); }
     else if (o.wing && !g.trailer && !g.wing) { const [x, y] = g.tail; hull.add(new T.Mesh(merge([[box(.34, .04, g.hw * 1.8, x + .15, y + .3, 0), '#fff'], [box(.12, .3, .05, x + .2, y + .14, .5), '#fff'], [box(.12, .3, .05, x + .2, y + .14, -.5), '#fff']]), paint)); }
     if (o.glow) { const m = new T.Mesh(new T.PlaneGeometry(CARS[t].L + 1.2, CARS[t].W + 1.2).rotateX(-Math.PI / 2).translate(0, .07, 0), new T.MeshBasicMaterial({ color: o.glow, transparent: true, opacity: .75, map: glowTex(), depthWrite: false, blending: T.AdditiveBlending })); root.add(m); }
     if (o.taxi) { const y = geo[t].roofY || (geo[t].paint.computeBoundingBox(), geo[t].roofY = geo[t].paint.boundingBox.max.y), m = new T.Mesh(merge([[box(.22, .13, .62, -.1, y + .06, 0), '#f6f1df'], [box(.225, .05, .4, -.1, y + .065, 0), '#d8701a']]), new T.MeshStandardMaterial({ vertexColors: true, emissive: '#c79a4a', emissiveIntensity: .35 })); hull.add(m); }
@@ -1725,7 +1725,7 @@
     }
     const more = g.extra ? g.extra(hull, head) : {};
     hull.position.y = (o.lift || 0) / 100;
-    return { root, hull, coat: paint, wheels, trailer, doors, police, lids, lidOf: g.lids && new Set(g.lids.map(q => q.n)), pop: more.pop, arms: more.arms, blink, head, tail, wr: g.wr };
+    return { root, hull, stock, coat: paint, wheels, trailer, doors, police, lids, lidOf: g.lids && new Set(g.lids.map(q => q.n)), pop: more.pop, arms: more.arms, blink, head, tail, wr: g.wr };
   }
   const plateKind = t => geo[t].old ? 2 : !!(CARS[t] || {}).ev && !CARS[t].hy;
   const plateGeo = ([x, y, w, h, z = 0]) => new T.PlaneGeometry(w, h).rotateY(x > 0 ? Math.PI / 2 : -Math.PI / 2).translate(x, y, z);
